@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
 import Link from "next/link";
 import { AuthCenteredShell } from "@/components/auth/auth-centered-shell";
 import { api, ApiError } from "@/lib/api";
@@ -10,19 +11,28 @@ export default function ForgotPasswordPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // Tokens are single-use: a new key remounts the widget for a fresh one after a failed submit.
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (TURNSTILE_ENABLED && !turnstileToken) {
+      setError("Ολοκληρώστε τον έλεγχο ασφαλείας.");
+      return;
+    }
     setSubmitting(true);
 
     try {
       await api("/api/v1/auth/forgot-password", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, turnstileToken }),
       });
       setSent(true);
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileKey((k) => k + 1);
       if (err instanceof ApiError) {
         setError("Σφάλμα. Δοκιμάστε ξανά.");
       } else {
@@ -95,6 +105,8 @@ export default function ForgotPasswordPage() {
             placeholder="you@example.com"
           />
         </div>
+
+        <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} />
 
         <button
           type="submit"

@@ -7,6 +7,7 @@ import { LandingLogo } from "@/components/landing/landing-logo";
 import { AuthEyeIcon } from "@/components/auth/auth-eye-icon";
 import { useAuth } from "@/lib/auth-context";
 import { api, ApiError, getApiErrorCode, getApiErrorMessage } from "@/lib/api";
+import { FormTurnstile } from "@/components/auth/form-turnstile";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,6 +22,11 @@ export default function LoginPage() {
   const [mfaCode, setMfaCode] = useState("");
   const [unverified, setUnverified] = useState(false);
   const [resent, setResent] = useState(false);
+  // The API asks for Turnstile after a few wrong passwords on the same account.
+  const [captchaNeeded, setCaptchaNeeded] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // Tokens are single-use: a new key remounts the widget for a fresh one after a failed submit.
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,15 +35,26 @@ export default function LoginPage() {
     setSubmitting(true);
 
     try {
-      const result = await login(email, password, rememberMe, mfaStep ? mfaCode : undefined);
+      const result = await login(
+        email,
+        password,
+        rememberMe,
+        mfaStep ? mfaCode : undefined,
+        turnstileToken ?? undefined
+      );
       if (result === "mfa") {
         setMfaStep(true);
         return;
       }
       router.push("/dashboard");
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileKey((k) => k + 1);
       if (err instanceof ApiError && getApiErrorCode(err) === "email_not_confirmed") {
         setUnverified(true);
+      } else if (err instanceof ApiError && getApiErrorCode(err) === "captcha_required") {
+        setCaptchaNeeded(true);
+        setError(turnstileToken ? getApiErrorMessage(err) : "Ολοκληρώστε τον έλεγχο ασφαλείας και πατήστε ξανά Σύνδεση.");
       } else if (err instanceof ApiError) {
         setError(
           mfaStep && err.status === 401
@@ -170,6 +187,8 @@ export default function LoginPage() {
             Ξεχάσατε τον κωδικό;
           </Link>
         </div>
+
+        {captchaNeeded ? <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} /> : null}
 
         <button
           type="submit"

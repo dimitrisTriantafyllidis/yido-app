@@ -12,6 +12,7 @@ import {
   primaryVenueTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
+import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
@@ -321,6 +322,7 @@ export function RusticInvitation({ data }: { data: InvitationViewModel }) {
                     />
                   </div>
                 ) : null}
+                <RsvpPrivacyNotice className="mb-3 text-center" />
                 <button
                   type="submit"
                   disabled={

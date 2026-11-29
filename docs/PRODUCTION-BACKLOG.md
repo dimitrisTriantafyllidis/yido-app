@@ -127,19 +127,19 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ### 2.7 Legal and GDPR — 4–5d (plus the lawyer)
 
-- [ ] **P0** `/terms`, `/privacy`, `/cookies` and `/refunds` pages with a version number. Replace the footer mailto
-- [ ] **P0** Accepting the terms is required at sign-up and checkout. Store `TermsVersion` and `AcceptedAt`
-- [ ] **P0** Cookie consent banner. Analytics load only after consent
+- [x] **P0** `/terms`, `/privacy`, `/cookies` and `/refunds` pages with a version number. Replace the footer mailto. Done 29/11/2026 as drafts marked for the lawyer; company details are placeholders in `src/lib/legal.ts`
+- [x] **P0** Accepting the terms is required at sign-up and checkout. Store `TermsVersion` and `AcceptedAt`. Done, also for invited users. Version kept in `Legal:TermsVersion` and `LEGAL_VERSION`
+- [x] **P0** Cookie consent banner. Analytics load only after consent. Done: Plausible loads only after "Accept"; never on invitation pages
 - [x] **P0** `noindex` on `/e/{slug}` (today `e/[slug]/layout.tsx` sets Open Graph tags only, so invitations can be indexed by Google)
-- [ ] **P0** Privacy notice on the RSVP form for guests
-- [ ] **P0** Self-host template fonts. Templates load `fonts.googleapis.com` directly, which sends visitors' IP addresses to Google. Use `next/font` like the main layout does
+- [x] **P0** Privacy notice on the RSVP form for guests. Done in all 12 RSVP forms
+- [x] **P0** Self-host template fonts. Templates load `fonts.googleapis.com` directly, which sends visitors' IP addresses to Google. Use `next/font` like the main layout does. Done with `@fontsource` packages (same family names, so templates are unchanged)
 - [ ] **P1** "Download my data" (JSON + Excel) and "Delete my account" (purged after 30 days)
 - [ ] **P1** Retention jobs: lifecycle purge, soft-deleted records, logs. Orders and tax documents are kept for the legal period
 - [ ] **P1** Double opt-in for the waitlist and newsletter, with an unsubscribe link
 
 ### 2.8 Marketing and growth — 7–9d
 
-- [ ] **P0** Waitlist form (email, event type, event month) with double opt-in, stored in the database and exportable
+- [x] **P0** Waitlist form (email, event type, event month) with double opt-in, stored in the database and exportable. Done: homepage section, double opt-in, unsubscribe link, admin CSV export at `/api/v1/waitlist/export.csv`
 - [ ] **P0** Consent-based analytics. Store the first UTM source, medium and campaign on the tenant at sign-up
 - [ ] **P0** Funnel events in the database: `signed_up`, `event_created`, `invitation_completed`, `purchased`, `published`, `first_rsvp`
 - [ ] **P1** Four Greek landing pages: wedding invitation, baptism invitation, wedding RSVP, event QR. Each has a demo, prices and FAQ
@@ -154,8 +154,8 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 - [x] **P0** Require email verification (`RequireConfirmedEmail = true` in `Infrastructure/DependencyInjection.cs`). Done: unverified accounts get a "verify your email" answer only with the right password, plus a resend link
 - [x] **P0** Admin 2FA: enrolment and login screens (the backend exists), then require it for the Admin role. Done: admin rights need a session that passed 2FA (`Security:RequireAdminMfa`, off in Development)
-- [ ] **P0** CSP without `unsafe-inline` in production (nonce for Next.js)
-- [ ] **P0** Turnstile also on sign-up, forgot password, the waitlist, and login after failed attempts
+- [x] **P0** CSP without `unsafe-inline` in production (nonce for Next.js). Done for scripts (nonce + strict-dynamic in `src/proxy.ts`). `style-src` keeps `unsafe-inline` because templates use inline style attributes, which nonces cannot cover
+- [x] **P0** Turnstile also on sign-up, forgot password, the waitlist, and login after failed attempts. Done: login asks for it after 2 failed passwords on the account
 - [x] **P0** Mask emails and phone numbers in logs
 - [ ] **P1** Dependency scanning (Dependabot), container scanning (Trivy) and code scanning in CI (see §7 for CodeQL on private repos)
 - [ ] **P1** OWASP ZAP baseline scan against staging. Fix every high finding

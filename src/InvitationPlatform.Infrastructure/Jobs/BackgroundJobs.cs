@@ -89,6 +89,23 @@ public static class BackgroundJobs
         await emailSender.SendAsync(toEmail, "Επιβεβαίωση email — YIDO", html, ct);
     }
 
+    public static async Task SendWaitlistConfirmation(
+        IEmailSender emailSender,
+        string toEmail,
+        string confirmUrl,
+        string unsubscribeUrl,
+        CancellationToken ct = default)
+    {
+        var html = $"""
+            <p>Ευχαριστούμε για το ενδιαφέρον σας για το YIDO.</p>
+            <p>Πατήστε για να επιβεβαιώσετε ότι θέλετε να σας ενημερώσουμε όταν ανοίξουμε:</p>
+            <p><a href="{System.Net.WebUtility.HtmlEncode(confirmUrl)}">Επιβεβαίωση</a></p>
+            <p style="font-size:12px;color:#777">Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email.
+            <a href="{System.Net.WebUtility.HtmlEncode(unsubscribeUrl)}">Διαγραφή από τη λίστα</a></p>
+            """;
+        await emailSender.SendAsync(toEmail, "Επιβεβαιώστε την εγγραφή σας — YIDO", html, ct);
+    }
+
     public static async Task SendInvitationEmail(
         ApplicationDbContext db,
         IEmailSender emailSender,
@@ -180,6 +197,9 @@ public class HangfireJobRunner(
 
     public Task SendEmailVerification(string toEmail, string verifyUrl) =>
         BackgroundJobs.SendEmailVerification(emailSender, toEmail, verifyUrl);
+
+    public Task SendWaitlistConfirmation(string toEmail, string confirmUrl, string unsubscribeUrl) =>
+        BackgroundJobs.SendWaitlistConfirmation(emailSender, toEmail, confirmUrl, unsubscribeUrl);
 
     public Task SendInvitationEmail(Guid guestId) =>
         BackgroundJobs.SendInvitationEmail(db, emailSender, FrontendUrl, guestId, logger);

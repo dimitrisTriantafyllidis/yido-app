@@ -1,5 +1,6 @@
 "use client";
 
+import "@/components/invitations/template-fonts";
 import { InvitationRenderer } from "@/components/invitations/templates";
 import { sampleInvitationViewModel } from "@/components/invitations/sample-preview-data";
 import { isInvitationStyleId, type InvitationStyleId } from "@/components/invitations/types";
@@ -72,10 +73,6 @@ export function TemplateGallery({
 
   return (
     <div className="space-y-12">
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap"
-      />
       {ordered.map((group) => (
         <section key={group.type}>
           <div className="mb-5 flex items-end justify-between gap-4">

@@ -30,5 +30,6 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasIndex(o => o.TenantId);
         builder.HasIndex(o => o.StripeSessionId);
+        builder.Property(x => x.TermsVersion).HasMaxLength(50);
     }
 }

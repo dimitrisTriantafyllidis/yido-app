@@ -1,3 +1,4 @@
+using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -28,6 +29,20 @@ public class ApiWebApplicationFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseInMemoryDatabase("InvitationPlatformApiTests"));
+
+            // No SMTP server in tests: record emails instead of sending them.
+            services.AddSingleton<IEmailSender, FakeEmailSender>();
         });
+    }
+}
+
+public sealed class FakeEmailSender : IEmailSender
+{
+    public System.Collections.Concurrent.ConcurrentQueue<(string To, string Subject, string Html)> Sent { get; } = new();
+
+    public Task SendAsync(string toEmail, string subject, string htmlBody, CancellationToken ct = default)
+    {
+        Sent.Enqueue((toEmail, subject, htmlBody));
+        return Task.CompletedTask;
     }
 }

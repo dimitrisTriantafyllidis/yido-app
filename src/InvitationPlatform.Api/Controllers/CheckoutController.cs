@@ -19,13 +19,22 @@ public class CheckoutController(
     IConfiguration configuration,
     IAuditService audit) : ControllerBase
 {
-    public record CreateCheckoutRequest(Guid EventId, Guid PackageId);
-    public record CreateAddOnCheckoutRequest(Guid EventId, Guid AddOnId);
+    public record CreateCheckoutRequest(Guid EventId, Guid PackageId, bool AcceptTerms = false);
+    public record CreateAddOnCheckoutRequest(Guid EventId, Guid AddOnId, bool AcceptTerms = false);
+
+    private string TermsVersion => configuration["Legal:TermsVersion"] ?? "unversioned";
+
+    private BadRequestObjectResult TermsRequired() => BadRequest(new ProblemDetails
+    {
+        Title = "You need to accept the terms before paying.",
+        Extensions = { ["code"] = "terms_required" }
+    });
 
     [HttpPost("create-session")]
     public async Task<IActionResult> CreateSession([FromBody] CreateCheckoutRequest request)
     {
         if (tenantContext.TenantId is null) return Forbid();
+        if (!request.AcceptTerms) return TermsRequired();
 
         var ev = await db.Events
             .FirstOrDefaultAsync(e => e.Id == request.EventId && e.TenantId == tenantContext.TenantId);
@@ -73,7 +82,9 @@ public class CheckoutController(
             OrderType = isUpgrade ? OrderType.Upgrade : OrderType.Package,
             Amount = package.PriceAmount,
             Currency = package.PriceCurrency,
-            Status = OrderStatus.Pending
+            Status = OrderStatus.Pending,
+            TermsVersion = TermsVersion,
+            TermsAcceptedAt = DateTime.UtcNow
         };
         db.Orders.Add(order);
         await db.SaveChangesAsync();
@@ -99,6 +110,7 @@ public class CheckoutController(
     public async Task<IActionResult> CreateAddOnSession([FromBody] CreateAddOnCheckoutRequest request)
     {
         if (tenantContext.TenantId is null) return Forbid();
+        if (!request.AcceptTerms) return TermsRequired();
 
         var addOn = await db.AddOnProducts.FirstOrDefaultAsync(a => a.Id == request.AddOnId && a.IsActive);
         if (addOn is null) return NotFound(new { title = "Add-on not found" });
@@ -114,7 +126,9 @@ public class CheckoutController(
             OrderType = OrderType.AddOn,
             Amount = addOn.PriceAmount,
             Currency = addOn.PriceCurrency,
-            Status = OrderStatus.Pending
+            Status = OrderStatus.Pending,
+            TermsVersion = TermsVersion,
+            TermsAcceptedAt = DateTime.UtcNow
         };
         db.Orders.Add(order);
         await db.SaveChangesAsync();

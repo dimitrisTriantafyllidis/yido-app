@@ -30,7 +30,11 @@ Configure these secrets in your GitHub repository (Settings → Secrets → Acti
 
 ### Frontend Environment
 - `NEXT_PUBLIC_API_URL` - API URL (e.g., `https://ca-api-yido-staging.azurecontainerapps.io`)
-- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` - Cloudflare Turnstile site key
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY` - Cloudflare Turnstile site key (sign-up, login after failed attempts, forgot password, waitlist, RSVP). The API needs the matching `Captcha__Turnstile__SecretKey`
+- `NEXT_PUBLIC_PLAUSIBLE_DOMAIN` (GitHub variable) - site domain in Plausible; analytics load only after cookie consent. Empty = off
+- `NEXT_PUBLIC_MEDIA_ORIGINS` (GitHub variable) - extra media origins (CDN) for the Content Security Policy in `src/proxy.ts`
+- API `Legal__TermsVersion` - must equal `LEGAL_VERSION` in `src/lib/legal.ts`; stored with every sign-up and order
+- API `Media__AllowVideoUpload`, `Media__AllowAudioUpload`, `Media__GuestUploadsEnabled` - all `false` at launch
 
 ## Initial Setup
 

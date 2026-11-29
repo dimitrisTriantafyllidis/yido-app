@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { Inter, Literata } from "next/font/google";
 import { AuthProvider } from "@/lib/auth-context";
+import { CookieConsent } from "@/components/consent/cookie-consent";
 import "./globals.css";
 
 const inter = Inter({
@@ -18,15 +20,18 @@ export const metadata: Metadata = {
   description: "Δημιουργήστε την ψηφιακή σας πρόσκληση για γάμο, βάπτιση και κάθε σημαντική εκδήλωση.",
 };
 
-export default function RootLayout({
+// Every page renders per request so the CSP nonce from proxy.ts can be applied (backlog §2.9).
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection();
   return (
     <html lang="el" className={`${inter.variable} ${literata.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <AuthProvider>{children}</AuthProvider>
+        <CookieConsent />
       </body>
     </html>
   );

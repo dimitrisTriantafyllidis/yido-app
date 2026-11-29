@@ -9,6 +9,7 @@ import { InvitationExtraSections } from "../InvitationExtraSections";
 import { parseSchedule } from "../extra-section-config";
 import { formatEventDateShort, formatVenueLocation, primaryVenueTime } from "../format";
 import { LANDING_FONTS, type LandingTheme } from "./landing-presets";
+import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
 
 const fade = {
   initial: { opacity: 0, y: 20 },
@@ -415,6 +416,7 @@ export function EventLandingInvitation({
                   ))}
                 </div>
                 {rsvp.error ? <p className="text-sm text-red-500">{rsvp.error}</p> : null}
+                <RsvpPrivacyNotice className="mb-3 text-center" />
                 <button
                   type="submit"
                   disabled={rsvp.submitting || data.isPreview}

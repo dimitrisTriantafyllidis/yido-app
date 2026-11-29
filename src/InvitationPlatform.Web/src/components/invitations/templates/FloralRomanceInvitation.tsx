@@ -13,6 +13,7 @@ import {
   formatTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
+import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
 
 const SCRIPT = { fontFamily: '"Great Vibes", cursive' };
 const SERIF = { fontFamily: '"Cormorant Garamond", Georgia, serif' };
@@ -504,6 +505,7 @@ export function FloralRomanceInvitation({ data }: { data: InvitationViewModel })
                     </button>
                   ))}
                 </div>
+                <RsvpPrivacyNotice className="mb-3 text-center" />
                 <button
                   type="submit"
                   disabled={!rsvp.name || !rsvp.attending || rsvp.submitting}

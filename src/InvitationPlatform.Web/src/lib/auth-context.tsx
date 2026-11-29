@@ -14,7 +14,13 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   /** "mfa" means the password was right and a 6-digit code is needed: call again with it. */
-  login: (email: string, password: string, rememberMe?: boolean, mfaCode?: string) => Promise<"ok" | "mfa">;
+  login: (
+    email: string,
+    password: string,
+    rememberMe?: boolean,
+    mfaCode?: string,
+    turnstileToken?: string
+  ) => Promise<"ok" | "mfa">;
   /** "verify" means the account was created and must confirm its email before signing in. */
   register: (data: RegisterData) => Promise<"ok" | "verify">;
   logout: () => Promise<void>;
@@ -28,6 +34,8 @@ interface RegisterData {
   lastName: string;
   organizationName?: string;
   locale?: string;
+  acceptTerms: boolean;
+  turnstileToken?: string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -49,10 +57,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
 
-  const login = async (email: string, password: string, rememberMe = false, mfaCode?: string) => {
+  const login = async (
+    email: string,
+    password: string,
+    rememberMe = false,
+    mfaCode?: string,
+    turnstileToken?: string
+  ) => {
     const data = await api<AuthUser | { requiresMfa: true }>("/api/v1/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password, rememberMe, mfaCode }),
+      body: JSON.stringify({ email, password, rememberMe, mfaCode, turnstileToken }),
     });
     if ("requiresMfa" in data) return "mfa" as const;
     setUser(data);

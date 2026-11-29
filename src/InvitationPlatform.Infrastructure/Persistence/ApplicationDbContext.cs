@@ -18,6 +18,9 @@ public class ApplicationUser : IdentityUser<Guid>
     public DateTime? UpdatedAt { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
+    /// <summary>Version of the terms and privacy policy accepted at sign-up (backlog §2.7).</summary>
+    public string? TermsVersion { get; set; }
+    public DateTime? TermsAcceptedAt { get; set; }
 }
 
 public class ApplicationRole : IdentityRole<Guid>
@@ -73,6 +76,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<RsvpAnswer> RsvpAnswers => Set<RsvpAnswer>();
     public DbSet<GuestWish> GuestWishes => Set<GuestWish>();
     public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
+    public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -81,7 +85,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
 
         // Rename Identity tables
-        modelBuilder.Entity<ApplicationUser>(b => b.ToTable("Users"));
+        modelBuilder.Entity<ApplicationUser>(b =>
+        {
+            b.ToTable("Users");
+            b.Property(u => u.TermsVersion).HasMaxLength(50);
+        });
         modelBuilder.Entity<ApplicationRole>(b => b.ToTable("Roles"));
         modelBuilder.Entity<IdentityUserRole<Guid>>(b => b.ToTable("UserRoles"));
         modelBuilder.Entity<IdentityUserClaim<Guid>>(b => b.ToTable("UserClaims"));

@@ -12,6 +12,7 @@ import {
 } from "./classic-ornaments";
 import { InvitationRenderer } from "@/components/invitations/templates";
 import { resolveInvitationStyle, toInvitationViewModel } from "@/components/invitations/to-view-model";
+import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -1287,6 +1288,7 @@ function PublicInvitationInner() {
                         />
                       </div>
 
+                      <RsvpPrivacyNotice className="mb-3 text-center" />
                       <button
                         type="submit"
                         disabled={

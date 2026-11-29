@@ -11,6 +11,7 @@ import {
   primaryVenueTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
+import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
 
 const F = {
   script: { fontFamily: '"Great Vibes", cursive' },
@@ -519,6 +520,7 @@ export function GeometricFloralInvitation({ data }: { data: InvitationViewModel 
                     </button>
                   ))}
                 </div>
+                <RsvpPrivacyNotice className="mb-3 text-center" />
                 <button
                   type="submit"
                   disabled={!rsvp.name || !rsvp.attending || rsvp.submitting}

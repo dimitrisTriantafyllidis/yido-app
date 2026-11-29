@@ -6,5 +6,7 @@ public record RegisterRequest(
     string FirstName,
     string LastName,
     string? OrganizationName,
-    string Locale = "el"
+    string Locale = "el",
+    bool AcceptTerms = false,
+    string? TurnstileToken = null
 );

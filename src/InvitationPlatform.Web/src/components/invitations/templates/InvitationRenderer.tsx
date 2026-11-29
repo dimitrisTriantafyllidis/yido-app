@@ -1,5 +1,7 @@
 "use client";
 
+import "../template-fonts";
+
 import type { InvitationViewModel } from "../types";
 import { INVITATION_TEMPLATE_COMPONENTS } from "./registry";
 

@@ -17,6 +17,9 @@ public class Order : BaseEntity, ITenantEntity
     public Guid? RelatedEntityId { get; set; }
     public DateTime? PaidAt { get; set; }
     public DateTime? RefundedAt { get; set; }
+    /// <summary>Terms version the customer accepted at checkout, and when (backlog §2.7).</summary>
+    public string? TermsVersion { get; set; }
+    public DateTime? TermsAcceptedAt { get; set; }
 
     public Tenant Tenant { get; set; } = null!;
     public Subscription? Subscription { get; set; }

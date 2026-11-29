@@ -3,12 +3,14 @@ using System.Text;
 using System.Text.Encodings.Web;
 using Hangfire;
 using InvitationPlatform.Application.Auth.DTOs;
+using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Identity;
 using InvitationPlatform.Infrastructure.Jobs;
 using InvitationPlatform.Infrastructure.Persistence;
+using InvitationPlatform.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -28,8 +30,37 @@ public class AuthController(
     IConfiguration configuration,
     IWebHostEnvironment env,
     ITenantContext tenantContext,
-    IQrCodeService qrCodes) : ControllerBase
+    IQrCodeService qrCodes,
+    ITurnstileService turnstile,
+    ILogger<AuthController> logger) : ControllerBase
 {
+    /// <summary>After this many failed passwords, login also needs a Turnstile check.</summary>
+    private const int CaptchaAfterFailedLogins = 2;
+
+    private string TermsVersion => configuration["Legal:TermsVersion"] ?? "unversioned";
+
+    /// <summary>Null when the Turnstile check passed (or Turnstile is not configured).</summary>
+    private async Task<IActionResult?> CheckTurnstileAsync(string? token)
+    {
+        if (!turnstile.IsEnabled) return null;
+        if (string.IsNullOrWhiteSpace(token))
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Please complete the security check.",
+                Status = StatusCodes.Status400BadRequest,
+                Extensions = { ["code"] = "captcha_required" }
+            });
+        var (ok, _) = await turnstile.VerifyAsync(token, HttpContext.Connection.RemoteIpAddress?.ToString());
+        return ok
+            ? null
+            : BadRequest(new ProblemDetails
+            {
+                Title = "The security check failed. Please try again.",
+                Status = StatusCodes.Status400BadRequest,
+                Extensions = { ["code"] = "captcha_required" }
+            });
+    }
+
     [HttpPost("register")]
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
@@ -39,6 +70,15 @@ public class AuthController(
 
         if (string.IsNullOrWhiteSpace(request.FirstName) || string.IsNullOrWhiteSpace(request.LastName))
             return BadRequest(new ProblemDetails { Title = "First name and last name are required." });
+
+        if (!request.AcceptTerms)
+            return BadRequest(new ProblemDetails
+            {
+                Title = "You need to accept the terms and the privacy policy.",
+                Extensions = { ["code"] = "terms_required" }
+            });
+
+        if (await CheckTurnstileAsync(request.TurnstileToken) is { } captcha) return captcha;
 
         var existingUser = await userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
@@ -51,7 +91,9 @@ public class AuthController(
             FirstName = request.FirstName,
             LastName = request.LastName,
             Locale = request.Locale,
-            EmailConfirmed = env.IsDevelopment()
+            EmailConfirmed = env.IsDevelopment(),
+            TermsVersion = TermsVersion,
+            TermsAcceptedAt = DateTime.UtcNow
         };
 
         var result = await userManager.CreateAsync(user, request.Password);
@@ -130,8 +172,17 @@ public class AuthController(
         }
         catch
         {
-            await emailSender.SendAsync(user.Email!, "Επιβεβαίωση email — YIDO",
-                $"<p><a href=\"{HtmlEncoder.Default.Encode(verifyUrl)}\">Επιβεβαίωση</a></p>");
+            // No Hangfire (tests, misconfiguration): send directly. The account already exists, so a
+            // mail failure must not fail the request; the user can ask for a new link from login.
+            try
+            {
+                await emailSender.SendAsync(user.Email!, "Επιβεβαίωση email — YIDO",
+                    $"<p><a href=\"{HtmlEncoder.Default.Encode(verifyUrl)}\">Επιβεβαίωση</a></p>");
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Could not send the verification email to {Email}", PiiMask.Email(user.Email));
+            }
         }
     }
 
@@ -170,6 +221,11 @@ public class AuthController(
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user == null || user.IsDeleted)
             return Unauthorized(new ProblemDetails { Title = "Invalid email or password." });
+
+        // After a few wrong passwords the account also needs the Turnstile check (backlog §2.9).
+        if (user.AccessFailedCount >= CaptchaAfterFailedLogins
+            && await CheckTurnstileAsync(request.TurnstileToken) is { } captcha)
+            return captcha;
 
         var result = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
 
@@ -287,6 +343,8 @@ public class AuthController(
     [EnableRateLimiting("auth")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)
     {
+        if (await CheckTurnstileAsync(request.TurnstileToken) is { } captcha) return captcha;
+
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user != null)
         {
@@ -423,6 +481,12 @@ public class AuthController(
         {
             if (string.IsNullOrWhiteSpace(request.Password) || string.IsNullOrWhiteSpace(request.FirstName))
                 return BadRequest(new ProblemDetails { Title = "New users must provide name and password." });
+            if (!request.AcceptTerms)
+                return BadRequest(new ProblemDetails
+                {
+                    Title = "You need to accept the terms and the privacy policy.",
+                    Extensions = { ["code"] = "terms_required" }
+                });
 
             user = new ApplicationUser
             {
@@ -430,7 +494,9 @@ public class AuthController(
                 Email = email,
                 FirstName = request.FirstName,
                 LastName = request.LastName ?? "",
-                EmailConfirmed = true
+                EmailConfirmed = true,
+                TermsVersion = TermsVersion,
+                TermsAcceptedAt = DateTime.UtcNow
             };
             var create = await userManager.CreateAsync(user, request.Password);
             if (!create.Succeeded)
@@ -562,6 +628,6 @@ public class AuthController(
 
 public record VerifyEmailRequest(string Email, string Token);
 public record InviteUserRequest(string Email, string? Role);
-public record AcceptInviteRequest(string Token, string Email, string? Password, string? FirstName, string? LastName);
+public record AcceptInviteRequest(string Token, string Email, string? Password, string? FirstName, string? LastName, bool AcceptTerms = false);
 public record MfaVerifyRequest(string Code);
 public record ResendVerificationRequest(string Email);

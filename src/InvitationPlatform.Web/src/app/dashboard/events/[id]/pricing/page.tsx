@@ -146,6 +146,8 @@ export default function PricingPage() {
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [loading, setLoading] = useState(true);
   const [purchasing, setPurchasing] = useState<string | null>(null);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [termsError, setTermsError] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -167,13 +169,19 @@ export default function PricingPage() {
   }, [fetchData]);
 
   async function handlePurchase(packageId: string) {
+    // Terms must be accepted before every purchase; the API stores the version on the order.
+    if (!acceptTerms) {
+      setTermsError(true);
+      document.getElementById("checkout-terms")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     setPurchasing(packageId);
     try {
       const result = await api<{ checkoutUrl?: string; message?: string }>(
         "/api/v1/checkout/create-session",
         {
           method: "POST",
-          body: JSON.stringify({ eventId, packageId }),
+          body: JSON.stringify({ eventId, packageId, acceptTerms }),
         }
       );
       if (result.checkoutUrl) {
@@ -232,6 +240,34 @@ export default function PricingPage() {
           </p>
         </div>
       ) : null}
+
+      <label
+        id="checkout-terms"
+        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-4 text-sm leading-relaxed ${
+          termsError && !acceptTerms ? "border-red-300 bg-red-50 text-red-800" : "border-[#EDE8E3] bg-white text-[#1C1516]"
+        }`}
+      >
+        <input
+          type="checkbox"
+          checked={acceptTerms}
+          onChange={(e) => {
+            setAcceptTerms(e.target.checked);
+            setTermsError(false);
+          }}
+          className="mt-0.5 size-[18px] shrink-0 accent-[#C4993D]"
+        />
+        <span>
+          Αποδέχομαι τους{" "}
+          <Link href="/terms" target="_blank" className="font-semibold text-[#A87D2C] underline">
+            όρους χρήσης
+          </Link>{" "}
+          και την{" "}
+          <Link href="/refunds" target="_blank" className="font-semibold text-[#A87D2C] underline">
+            πολιτική επιστροφών
+          </Link>{" "}
+          για την αγορά πακέτου.
+        </span>
+      </label>
 
       <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {packages.map((pkg) => {

@@ -7,6 +7,7 @@ import { LandingLogo } from "@/components/landing/landing-logo";
 import { AuthEyeIcon } from "@/components/auth/auth-eye-icon";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError, getApiErrorMessage, getApiFieldErrors } from "@/lib/api";
+import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -25,6 +26,10 @@ export default function RegisterPage() {
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [verifyEmailSent, setVerifyEmailSent] = useState(false);
+  const [acceptTerms, setAcceptTerms] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  // Tokens are single-use: a new key remounts the widget for a fresh one after a failed submit.
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   const update = (field: string, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -38,6 +43,14 @@ export default function RegisterPage() {
       setError("Οι κωδικοί δεν ταιριάζουν.");
       return;
     }
+    if (!acceptTerms) {
+      setError("Για να συνεχίσετε, αποδεχτείτε τους όρους χρήσης και την πολιτική απορρήτου.");
+      return;
+    }
+    if (TURNSTILE_ENABLED && !turnstileToken) {
+      setError("Ολοκληρώστε τον έλεγχο ασφαλείας.");
+      return;
+    }
 
     setSubmitting(true);
 
@@ -49,6 +62,8 @@ export default function RegisterPage() {
         lastName: form.lastName,
         organizationName: form.organizationName || undefined,
         locale: "el",
+        acceptTerms,
+        turnstileToken: turnstileToken ?? undefined,
       });
       if (result === "verify") {
         setVerifyEmailSent(true);
@@ -56,6 +71,8 @@ export default function RegisterPage() {
       }
       router.push("/dashboard");
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileKey((k) => k + 1);
       if (err instanceof ApiError) {
         setError(getApiErrorMessage(err, "Σφάλμα εγγραφής. Δοκιμάστε ξανά."));
         setFieldErrors(getApiFieldErrors(err));
@@ -234,6 +251,29 @@ export default function RegisterPage() {
             </button>
           </div>
         </div>
+
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-[#1F0F12]">
+          <input
+            type="checkbox"
+            required
+            checked={acceptTerms}
+            onChange={(e) => setAcceptTerms(e.target.checked)}
+            className="mt-0.5 size-[18px] shrink-0 rounded border-[#E6DFD5] accent-[#4A1221]"
+          />
+          <span>
+            Αποδέχομαι τους{" "}
+            <Link href="/terms" target="_blank" className="font-semibold text-[#4A1221] underline">
+              όρους χρήσης
+            </Link>{" "}
+            και έχω διαβάσει την{" "}
+            <Link href="/privacy" target="_blank" className="font-semibold text-[#4A1221] underline">
+              πολιτική απορρήτου
+            </Link>
+            .
+          </span>
+        </label>
+
+        <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} />
 
         <div className="space-y-4 pt-2">
           <button

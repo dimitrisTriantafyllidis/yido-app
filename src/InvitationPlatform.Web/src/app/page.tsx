@@ -3,6 +3,8 @@ import Link from "next/link";
 import { CheckIcon, FeatureIcon, SocialIcon } from "@/components/landing/landing-icons";
 import { LandingLogo } from "@/components/landing/landing-logo";
 import { LandingNav } from "@/components/landing/landing-nav";
+import { WaitlistForm } from "@/components/landing/waitlist-form";
+import { CookieSettingsButton } from "@/components/consent/cookie-settings-button";
 
 const FEATURES = [
   {
@@ -221,6 +223,18 @@ export default function Home() {
           </div>
         </section>
 
+        <section id="waitlist" className="scroll-mt-24 bg-[#F4EDE2] px-5 py-20 md:px-10 md:py-24 lg:px-20">
+          <div className="mx-auto max-w-xl">
+            <SectionHeader kicker="Σύντομα" title="Μάθετε πρώτοι πότε ανοίγουμε" />
+            <p className="mt-4 text-center text-sm text-[#6E5B60]">
+              Αφήστε το email σας και θα σας ειδοποιήσουμε μόλις το YIDO είναι διαθέσιμο.
+            </p>
+            <div className="mt-8">
+              <WaitlistForm />
+            </div>
+          </div>
+        </section>
+
         <section id="faq" className="scroll-mt-24 bg-[#FBF9F4] px-5 py-20 md:px-10 md:py-24 lg:px-20">
           <div className="mx-auto max-w-3xl">
             <SectionHeader kicker="FAQ" title="Συχνές ερωτήσεις" />
@@ -279,8 +293,15 @@ export default function Home() {
                 links={[
                   { href: "#faq", label: "Συχνές Ερωτήσεις" },
                   { href: "mailto:hello@yido.gr", label: "Επικοινωνία" },
-                  { href: "mailto:hello@yido.gr", label: "Όροι Χρήσης" },
-                  { href: "mailto:hello@yido.gr", label: "Προσωπικά Δεδομένα" },
+                ]}
+              />
+              <FooterCol
+                title="Νομικά"
+                links={[
+                  { href: "/terms", label: "Όροι Χρήσης" },
+                  { href: "/privacy", label: "Προσωπικά Δεδομένα" },
+                  { href: "/cookies", label: "Cookies" },
+                  { href: "/refunds", label: "Επιστροφές" },
                 ]}
               />
               <div className="flex flex-col gap-4">
@@ -298,7 +319,10 @@ export default function Home() {
           </div>
 
           <div className="border-t border-[#EADFCB] pt-8">
-            <p className="text-[13px] text-[#6E5B60]">© 2026 YIDO. Όλα τα δικαιώματα διατηρούνται.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[13px] text-[#6E5B60]">© 2026 YIDO. Όλα τα δικαιώματα διατηρούνται.</p>
+              <CookieSettingsButton className="text-[13px] text-[#6E5B60] underline hover:text-[#4A1221]" />
+            </div>
           </div>
         </div>
       </footer>
