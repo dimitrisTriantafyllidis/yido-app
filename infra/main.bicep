@@ -36,6 +36,14 @@ param apiImageTag string = 'latest'
 @description('Web container image tag')
 param webImageTag string = 'latest'
 
+@description('Email that receives monitoring alerts. Empty = no alerts are created.')
+param alertEmail string = ''
+
+@description('Days of point-in-time restore for Azure SQL (Basic tier allows 1-7).')
+@minValue(1)
+@maxValue(7)
+param sqlBackupRetentionDays int = 7
+
 var keyVaultName = 'kvyido${take(uniqueString(resourceGroup().id), 16)}'
 // Container Apps secrets cannot be empty strings.
 var stripeKeyValue = empty(stripeSecretKey) ? 'not-configured' : stripeSecretKey
@@ -111,6 +119,25 @@ resource sqlDatabase 'Microsoft.Sql/servers/databases@2022-05-01-preview' = {
   }
 }
 
+// Azure SQL backups (backlog §6): point-in-time restore for the last days, plus a monthly
+// long-term backup kept for a year. The monthly restore test in docs/OPERATOR.md uses them.
+resource sqlShortTermBackup 'Microsoft.Sql/servers/databases/backupShortTermRetentionPolicies@2022-05-01-preview' = {
+  parent: sqlDatabase
+  name: 'default'
+  properties: {
+    retentionDays: sqlBackupRetentionDays
+  }
+}
+
+resource sqlLongTermBackup 'Microsoft.Sql/servers/databases/backupLongTermRetentionPolicies@2022-05-01-preview' = {
+  parent: sqlDatabase
+  name: 'default'
+  properties: {
+    monthlyRetention: 'P12M'
+    weekOfYear: 1
+  }
+}
+
 // Storage Account for Blob Storage
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' = {
   name: 'styido${take(uniqueString(resourceGroup().id), 10)}'
@@ -124,9 +151,27 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' = {
   }
 }
 
+// Blob service (backlog §6): deleted or overwritten files can be recovered for 14 days.
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-01-01' = {
+  parent: storageAccount
+  name: 'default'
+  properties: {
+    isVersioningEnabled: true
+    deleteRetentionPolicy: {
+      enabled: true
+      days: 14
+    }
+    containerDeleteRetentionPolicy: {
+      enabled: true
+      days: 14
+    }
+  }
+}
+
 // Blob Container for uploads
 resource blobContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-01-01' = {
-  name: '${storageAccount.name}/default/uploads'
+  parent: blobService
+  name: 'uploads'
   properties: {
     publicAccess: 'Blob'
   }
@@ -359,6 +404,208 @@ resource webApp 'Microsoft.App/containerApps@2023-05-01' = {
 }
 
 // Outputs
+// ---------------------------------------------------------------------------
+// Monitoring alerts (backlog §6). Created only when alertEmail is set.
+// The API writes to the console; Container Apps ships that to Log Analytics
+// (ContainerAppConsoleLogs_CL), which the log alerts below query.
+// ---------------------------------------------------------------------------
+var alertsEnabled = !empty(alertEmail)
+
+resource alertGroup 'Microsoft.Insights/actionGroups@2023-01-01' = if (alertsEnabled) {
+  name: 'ag-yido-${environmentName}'
+  location: 'global'
+  properties: {
+    groupShortName: 'yido-${take(environmentName, 6)}'
+    enabled: true
+    emailReceivers: [
+      { name: 'owner', emailAddress: alertEmail, useCommonAlertSchema: true }
+    ]
+  }
+}
+
+// External uptime check: Azure pings the API health probe and the web home page from 3 regions.
+resource apiUptimeTest 'Microsoft.Insights/webtests@2022-06-15' = if (alertsEnabled) {
+  name: 'wt-api-health-${environmentName}'
+  location: location
+  tags: { 'hidden-link:${appInsights.id}': 'Resource' }
+  kind: 'standard'
+  properties: {
+    SyntheticMonitorId: 'wt-api-health-${environmentName}'
+    Name: 'API /health (${environmentName})'
+    Kind: 'standard'
+    Enabled: true
+    Frequency: 300
+    Timeout: 30
+    RetryEnabled: true
+    Locations: [
+      { Id: 'emea-nl-ams-azr' }
+      { Id: 'emea-gb-db3-azr' }
+      { Id: 'emea-fr-pra-edge' }
+    ]
+    Request: {
+      RequestUrl: '${apiPublicUrl}/health'
+      HttpVerb: 'GET'
+      ParseDependentRequests: false
+    }
+    ValidationRules: {
+      ExpectedHttpStatusCode: 200
+      SSLCheck: true
+      SSLCertRemainingLifetimeCheck: 14
+    }
+  }
+}
+
+resource webUptimeTest 'Microsoft.Insights/webtests@2022-06-15' = if (alertsEnabled) {
+  name: 'wt-web-home-${environmentName}'
+  location: location
+  tags: { 'hidden-link:${appInsights.id}': 'Resource' }
+  kind: 'standard'
+  properties: {
+    SyntheticMonitorId: 'wt-web-home-${environmentName}'
+    Name: 'Web home page (${environmentName})'
+    Kind: 'standard'
+    Enabled: true
+    Frequency: 300
+    Timeout: 30
+    RetryEnabled: true
+    Locations: [
+      { Id: 'emea-nl-ams-azr' }
+      { Id: 'emea-gb-db3-azr' }
+      { Id: 'emea-fr-pra-edge' }
+    ]
+    Request: {
+      RequestUrl: webPublicUrl
+      HttpVerb: 'GET'
+      ParseDependentRequests: false
+    }
+    ValidationRules: {
+      ExpectedHttpStatusCode: 200
+      SSLCheck: true
+      SSLCertRemainingLifetimeCheck: 14
+    }
+  }
+}
+
+resource apiUptimeAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
+  name: 'alert-api-down-${environmentName}'
+  location: 'global'
+  properties: {
+    description: 'API health probe failing from 2 or more locations'
+    severity: 1
+    enabled: true
+    scopes: [apiUptimeTest.id, appInsights.id]
+    evaluationFrequency: 'PT1M'
+    windowSize: 'PT5M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.WebtestLocationAvailabilityCriteria'
+      webTestId: apiUptimeTest.id
+      componentId: appInsights.id
+      failedLocationCount: 2
+    }
+    actions: [{ actionGroupId: alertGroup.id }]
+  }
+}
+
+resource webUptimeAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
+  name: 'alert-web-down-${environmentName}'
+  location: 'global'
+  properties: {
+    description: 'Web home page failing from 2 or more locations'
+    severity: 1
+    enabled: true
+    scopes: [webUptimeTest.id, appInsights.id]
+    evaluationFrequency: 'PT1M'
+    windowSize: 'PT5M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.WebtestLocationAvailabilityCriteria'
+      webTestId: webUptimeTest.id
+      componentId: appInsights.id
+      failedLocationCount: 2
+    }
+    actions: [{ actionGroupId: alertGroup.id }]
+  }
+}
+
+// 5xx responses from the API container.
+resource api5xxAlert 'Microsoft.Insights/metricAlerts@2018-03-01' = if (alertsEnabled) {
+  name: 'alert-api-5xx-${environmentName}'
+  location: 'global'
+  properties: {
+    description: 'More than 10 server errors (5xx) from the API in 5 minutes'
+    severity: 2
+    enabled: true
+    scopes: [apiApp.id]
+    evaluationFrequency: 'PT1M'
+    windowSize: 'PT5M'
+    criteria: {
+      'odata.type': 'Microsoft.Azure.Monitor.SingleResourceMultipleMetricCriteria'
+      allOf: [
+        {
+          name: 'server-errors'
+          criterionType: 'StaticThresholdCriterion'
+          metricName: 'Requests'
+          metricNamespace: 'Microsoft.App/containerApps'
+          dimensions: [
+            { name: 'statusCodeCategory', operator: 'Include', values: ['5xx'] }
+          ]
+          operator: 'GreaterThan'
+          threshold: 10
+          timeAggregation: 'Total'
+        }
+      ]
+    }
+    actions: [{ actionGroupId: alertGroup.id }]
+  }
+}
+
+// Log alerts on the API's console output.
+var logAlerts = [
+  {
+    key: 'hangfire'
+    description: 'A Hangfire background job failed'
+    query: 'ContainerAppConsoleLogs_CL | where ContainerAppName_s == "ca-api-yido-${environmentName}" | where Log_s has "Hangfire" and (Log_s has "failed" or Log_s has "exception")'
+    severity: 2
+  }
+  {
+    key: 'stripe'
+    description: 'A Stripe webhook could not be read or processed'
+    query: 'ContainerAppConsoleLogs_CL | where ContainerAppName_s == "ca-api-yido-${environmentName}" | where Log_s has "Stripe webhook" and (Log_s has "Failed" or Log_s has "not configured")'
+    severity: 1
+  }
+  {
+    key: 'unhandled'
+    description: 'Unhandled exceptions in the API'
+    query: 'ContainerAppConsoleLogs_CL | where ContainerAppName_s == "ca-api-yido-${environmentName}" | where Log_s has "Unhandled exception" or Log_s has "fail: Microsoft.AspNetCore"'
+    severity: 2
+  }
+]
+
+resource logAlertRules 'Microsoft.Insights/scheduledQueryRules@2023-03-15-preview' = [for a in logAlerts: if (alertsEnabled) {
+  name: 'alert-${a.key}-${environmentName}'
+  location: location
+  properties: {
+    displayName: '${a.description} (${environmentName})'
+    description: a.description
+    severity: a.severity
+    enabled: true
+    scopes: [logAnalytics.id]
+    evaluationFrequency: 'PT5M'
+    windowSize: 'PT15M'
+    criteria: {
+      allOf: [
+        {
+          query: a.query
+          timeAggregation: 'Count'
+          operator: 'GreaterThan'
+          threshold: 0
+          failingPeriods: { numberOfEvaluationPeriods: 1, minFailingPeriodsToAlert: 1 }
+        }
+      ]
+    }
+    actions: { actionGroups: [alertGroup.id] }
+  }
+}]
+
 output containerRegistryLoginServer string = containerRegistry.properties.loginServer
 output containerRegistryName string = containerRegistry.name
 output apiFqdn string = apiApp.properties.configuration.ingress.fqdn

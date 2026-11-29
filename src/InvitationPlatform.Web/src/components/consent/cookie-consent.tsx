@@ -10,6 +10,7 @@ import {
   saveConsent,
   type Consent,
 } from "@/lib/consent";
+import { captureFirstTouchUtm, clearFirstTouchUtm } from "@/lib/utm";
 
 const PLAUSIBLE_DOMAIN = process.env.NEXT_PUBLIC_PLAUSIBLE_DOMAIN ?? "";
 const PLAUSIBLE_SRC = process.env.NEXT_PUBLIC_PLAUSIBLE_SRC ?? "https://plausible.io/js/script.js";
@@ -41,7 +42,10 @@ export function CookieConsent() {
     // Reading browser storage has to happen after mount (it does not exist on the server).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setConsent(current);
-    if (current?.analytics) loadPlausible();
+    if (current?.analytics) {
+      loadPlausible();
+      captureFirstTouchUtm();
+    }
 
     const onOpen = () => setOpen(true);
     window.addEventListener(OPEN_CONSENT_EVENT, onOpen);
@@ -51,8 +55,13 @@ export function CookieConsent() {
   useEffect(() => {
     const onChange = (e: Event) => {
       const next = (e as CustomEvent<Consent>).detail;
-      if (next.analytics) loadPlausible();
-      else if (document.getElementById("plausible-script")) window.location.reload();
+      if (next.analytics) {
+        loadPlausible();
+        captureFirstTouchUtm();
+        return;
+      }
+      clearFirstTouchUtm();
+      if (document.getElementById("plausible-script")) window.location.reload();
     };
     window.addEventListener(CONSENT_CHANGED_EVENT, onChange);
     return () => window.removeEventListener(CONSENT_CHANGED_EVENT, onChange);

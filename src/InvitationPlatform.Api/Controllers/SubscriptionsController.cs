@@ -89,6 +89,7 @@ public class SubscriptionsController(
     public async Task<IActionResult> GetEventFeatures(Guid eventId)
     {
         if (tenantContext.TenantId is null) return Forbid();
+        if (!await db.Events.AnyAsync(e => e.Id == eventId && e.TenantId == tenantContext.TenantId)) return NotFound();
 
         var features = await entitlements.GetEffectiveFeaturesAsync(tenantContext.TenantId.Value, eventId);
         var subscription = await db.Subscriptions

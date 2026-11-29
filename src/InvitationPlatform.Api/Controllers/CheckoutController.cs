@@ -1,3 +1,5 @@
+using InvitationPlatform.Domain.Common;
+using InvitationPlatform.Infrastructure.Services;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Catalog;
 using InvitationPlatform.Domain.Entities;
@@ -17,7 +19,8 @@ public class CheckoutController(
     ITenantContext tenantContext,
     IStripeCheckoutService stripe,
     IConfiguration configuration,
-    IAuditService audit) : ControllerBase
+    IAuditService audit,
+    FunnelTracker funnel) : ControllerBase
 {
     public record CreateCheckoutRequest(Guid EventId, Guid PackageId, bool AcceptTerms = false);
     public record CreateAddOnCheckoutRequest(Guid EventId, Guid AddOnId, bool AcceptTerms = false);
@@ -354,6 +357,8 @@ public class CheckoutController(
             order.StripePaymentIntentId = paymentIntentId;
 
         await db.SaveChangesAsync();
+        await funnel.TrackAsync(FunnelSteps.Purchased, order.TenantId, eventId, key: order.Id.ToString(),
+            detail: $"{order.OrderType}:{order.Amount:0.##}");
         await audit.LogAsync("checkout.activated", tenantId: order.TenantId, eventId: eventId,
             entityType: "Order", entityId: order.Id.ToString(), details: $"type={order.OrderType}");
         return eventId;

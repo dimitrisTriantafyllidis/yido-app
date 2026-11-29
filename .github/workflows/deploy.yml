@@ -139,6 +139,7 @@ jobs:
             turnstileSecretKey=${{ secrets.TURNSTILE_SECRET_KEY }}
             apiImageTag=${{ github.sha }}
             webImageTag=${{ github.sha }}
+            alertEmail=${{ vars.ALERT_EMAIL }}
           failOnStdErr: false
 
   deploy-apps:

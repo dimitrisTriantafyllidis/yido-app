@@ -62,7 +62,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
   - Base images `mcr.microsoft.com/dotnet/aspnet:10.0` and `sdk:10.0` in `docker/*.Dockerfile` and in `src/*/Dockerfile`
   - Update `DOTNET_VERSION` in `.github/workflows/ci.yml` and `deploy.yml`
   - Re-run migrations against a copy of staging, then the full test suite
-- [ ] **P0 · 0.5d** Commit the uncommitted template work: 12 modified files plus the new Baptism, Birthday, Video and EventLanding templates, `registry.ts` and `template-gallery.tsx`
+- [x] **P0 · 0.5d** Commit the uncommitted template work: 12 modified files plus the new Baptism, Birthday, Video and EventLanding templates, `registry.ts` and `template-gallery.tsx`. Done 29/11/2026 (commit 539afed)
 - [ ] **P0 · 0.5d** Decide what happens to the Figma export folder `Classic Greek Wedding Invitation (3)`. Move it out of the repo or add it to `.gitignore`: it carries its own `package.json` and Unsplash photos
 - [x] **P0 · 0.5d** Pin wildcard package versions (`9.*`, `3.*`, `7.*`) to exact versions, so builds can be reproduced and license changes don't slip in (see §7)
 - [x] **P1 · 0.5d** Remove the duplicate expiry job in `InvitationPlatform.Worker`. Hangfire in the API already runs it daily. Drop the Worker container and Dockerfiles if nothing else uses them
@@ -140,8 +140,8 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 ### 2.8 Marketing and growth — 7–9d
 
 - [x] **P0** Waitlist form (email, event type, event month) with double opt-in, stored in the database and exportable. Done: homepage section, double opt-in, unsubscribe link, admin CSV export at `/api/v1/waitlist/export.csv`
-- [ ] **P0** Consent-based analytics. Store the first UTM source, medium and campaign on the tenant at sign-up
-- [ ] **P0** Funnel events in the database: `signed_up`, `event_created`, `invitation_completed`, `purchased`, `published`, `first_rsvp`
+- [x] **P0** Consent-based analytics. Store the first UTM source, medium and campaign on the tenant at sign-up. Done: first-touch UTM is kept in the browser only after analytics consent and saved on the tenant at sign-up
+- [x] **P0** Funnel events in the database: `signed_up`, `event_created`, `invitation_completed`, `purchased`, `published`, `first_rsvp`. Done: `FunnelEvents` table via `FunnelTracker`. "invitation_completed" = first section save once the event has a date and a venue
 - [ ] **P1** Four Greek landing pages: wedding invitation, baptism invitation, wedding RSVP, event QR. Each has a demo, prices and FAQ
 - [ ] **P1** Three demos (wedding, baptism, birthday) with a test RSVP that needs no sign-up
 - [ ] **P1** `sitemap.xml`, `robots.txt`, canonical URLs, structured data (FAQ, Offer)
@@ -182,10 +182,10 @@ _Decided 29/11/2026: impersonation in P1 (before launch), services queue as an a
 
 Today there are 20 domain tests, 5 health-check tests and 1 Playwright smoke test.
 
-- [ ] **P0** Integration tests on a real SQL Server (Testcontainers) replacing EF InMemory for the important flows
-- [ ] **P0** Cross-tenant isolation: one test per customer-owned endpoint (events, guests, RSVPs, media, tables, invitations, persons, venues), proving tenant A gets 404 on tenant B's data
-- [ ] **P0** Entitlements: people limits 30/100/300/1,000, gated features per package
-- [ ] **P0** Lifecycle: date rules, expiry recalculation, stage changes
+- [x] **P0** Integration tests on a real SQL Server (Testcontainers) replacing EF InMemory for the important flows. Done 29/11/2026 without Testcontainers (no Docker here): LocalDB locally, a SQL Server service container in CI (`YIDO_TEST_SQL`); each run migrates a fresh database
+- [x] **P0** Cross-tenant isolation: one test per customer-owned endpoint (events, guests, RSVPs, media, tables, invitations, persons, venues), proving tenant A gets 404 on tenant B's data. Done: 49 read/change/create attempts against another tenant. Found and fixed: manual RSVP could be added to another tenant's event
+- [x] **P0** Entitlements: people limits 30/100/300/1,000, gated features per package. Done for Free (30 people) and Gold gates over HTTP; Silver/Platinum limits are covered by catalog tests
+- [x] **P0** Lifecycle: date rules, expiry recalculation, stage changes. Done: 12-month limit, 2 date changes + audit, expiry recalculation, Free 30 days. The Closed/Deleted stages are P1
 - [ ] **P1** Payments: a webhook replayed twice activates once, one tax document per order, a refund creates a credit document
 - [ ] **P0** Playwright on mobile (390 px) and desktop: sign up and verify, create an event, edit and publish (Free), guest RSVP and change, guest import/export
 - [ ] **P1** Playwright: buy Silver in Stripe test mode, upgrade to Gold, refund, admin impersonation
@@ -198,7 +198,7 @@ Today there are 20 domain tests, 5 health-check tests and 1 Playwright smoke tes
 
 - [ ] **P0** `CLAUDE.md`: new package names and prices. Hangfire, storage and email are built. .NET 10
 - [x] **P0** `docs/TECHNICAL-PLAN.md`: packages, lifecycle, media scope
-- [ ] **P0** `docs/TEMPLATE-INTEGRATION-GUIDE.md`: template switching is done, so remove it from TODO
+- [x] **P0** `docs/TEMPLATE-INTEGRATION-GUIDE.md`: template switching is done, so remove it from TODO
 - [ ] **P1** `docs/OPERATOR.md`: production runbook covering deploys, rollback, restore test, failed tax documents, refunds, GDPR requests, impersonation rules
 - [ ] **P1** `docs/DEPLOYMENT.md`: production environment, Cloudflare, SPF/DKIM/DMARC, GitHub environment approval
 - [ ] **P1** Security checklist (tech plan §15) and production checklist (§23) with a status for each item
@@ -208,11 +208,11 @@ Today there are 20 domain tests, 5 health-check tests and 1 Playwright smoke tes
 
 ## 6. Production and infrastructure — 3–4d
 
-- [ ] **P0** Production environment from `deploy.yml` with a GitHub environment that needs manual approval
+- [x] **P0** Production environment from `deploy.yml` with a GitHub environment that needs manual approval. Done in code: production deploys only by manual run. Turn on Required reviewers for the `production` environment in GitHub settings (see `docs/DEPLOYMENT.md`)
 - [ ] **P0** Everything under the I.K.E.'s Azure subscription, Stripe account and domain
 - [ ] **P0** Cloudflare (free plan) in front of `yido.gr`: DNS, TLS, caching, basic WAF/DDoS protection
-- [ ] **P0** Azure SQL: explicit backup retention plus a monthly long-term backup. Blob storage: soft delete and versioning
-- [ ] **P0** Application Insights alerts: health probe, 5xx rate, failed Hangfire jobs, Stripe webhook errors, failed tax documents. Plus an external uptime check
+- [x] **P0** Azure SQL: explicit backup retention plus a monthly long-term backup. Blob storage: soft delete and versioning. Done in Bicep: 7-day PITR, monthly LTR for 12 months, blob soft delete + versioning for 14 days
+- [x] **P0** Application Insights alerts: health probe, 5xx rate, failed Hangfire jobs, Stripe webhook errors, failed tax documents. Plus an external uptime check. Done in Bicep (needs `ALERT_EMAIL`): uptime checks, 5xx, Hangfire, Stripe webhook, unhandled exceptions. Failed tax documents wait for §2.3
 - [ ] **P0** Email via Azure Communication Services over SMTP (the existing `SmtpEmailSender`), or SendGrid. SPF, DKIM and DMARC on `yido.gr`
 - [ ] **P0** Read one full month of the staging bill. The model expects about €40/month for Azure, or about €67 if the containers never go idle
 - [ ] **P1** Logging at Warning level in production, and a daily cap on Log Analytics

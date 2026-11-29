@@ -1,3 +1,5 @@
+using InvitationPlatform.Domain.Common;
+using InvitationPlatform.Infrastructure.Services;
 using Hangfire;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
@@ -94,6 +96,13 @@ public class RsvpsController(ApplicationDbContext db, ITenantContext tenantConte
     public async Task<IActionResult> ManualEntry(Guid eventId, [FromBody] ManualRsvpRequest request)
     {
         if (tenantContext.TenantId is null) return Forbid();
+        var tenantId = tenantContext.TenantId.Value;
+
+        // The event and the guest must both belong to the caller's tenant (found by the isolation tests).
+        if (!await db.Events.AnyAsync(e => e.Id == eventId && e.TenantId == tenantId)) return NotFound();
+        if (request.GuestId is Guid guestId
+            && !await db.Guests.AnyAsync(g => g.Id == guestId && g.EventId == eventId && g.TenantId == tenantId))
+            return NotFound(new ProblemDetails { Title = "Guest not found." });
 
         var rsvp = new Rsvp
         {
@@ -122,7 +131,10 @@ public class RsvpsController(ApplicationDbContext db, ITenantContext tenantConte
 [Route("api/v1/public")]
 [AllowAnonymous]
 [EnableRateLimiting("public-rsvp")]
-public class PublicRsvpController(ApplicationDbContext db, Infrastructure.Services.ITurnstileService turnstile) : ControllerBase
+public class PublicRsvpController(
+    ApplicationDbContext db,
+    Infrastructure.Services.ITurnstileService turnstile,
+    FunnelTracker funnel) : ControllerBase
 {
     [HttpPost("rsvp")]
     public async Task<IActionResult> SubmitRsvp([FromBody] PublicRsvpRequest request)
@@ -254,6 +266,7 @@ public class PublicRsvpController(ApplicationDbContext db, Infrastructure.Servic
             }
         }
 
+        await funnel.TrackAsync(FunnelSteps.FirstRsvp, evt.TenantId, evt.Id);
         return Ok(new { rsvp.Id, updateToken });
     }
 

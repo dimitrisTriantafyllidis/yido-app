@@ -14,6 +14,20 @@ jobs:
   backend:
     name: Backend Build & Test
     runs-on: ubuntu-latest
+    # Real SQL Server for the integration tests in tests/InvitationPlatform.Api.Tests/Sql (backlog §4).
+    services:
+      mssql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Yido_Test_Passw0rd!"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Yido_Test_Passw0rd!' -C -Q 'SELECT 1'"
+          --health-interval 10s --health-timeout 5s --health-retries 12
+    env:
+      YIDO_TEST_SQL: "Server=localhost,1433;User Id=sa;Password=Yido_Test_Passw0rd!;TrustServerCertificate=True"
     steps:
       - uses: actions/checkout@v4
 

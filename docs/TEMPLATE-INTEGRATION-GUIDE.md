@@ -16,62 +16,17 @@ This guide explains how to integrate the new Figma templates and enable section 
    - `PUT /api/v1/events/{eventId}/invitation/sections/reorder` - Reorder sections
    - `PATCH /api/v1/events/{eventId}/invitation/theme` - Change theme
 
+3. **Template Switching** - Done
+   - `PATCH /api/v1/events/{eventId}/invitation/template` rebuilds the draft's sections from the new
+     template and checks the package tier (`MinPackageTier`); used by the editor page
+
 ### 🚧 In Progress
-1. **Template Switching** - Need to add API endpoint
-2. **New Section Components** - Need to copy from Figma folder
-3. **Editor Integration** - Need to add SectionManager to editor page
+1. **New Section Components** - Need to copy from Figma folder
+2. **Editor Integration** - Need to add SectionManager to editor page
 
 ### 📋 TODO
 
-#### 1. Add Template Switching API Endpoint
-
-```csharp
-// In InvitationsController.cs
-[HttpPatch("template")]
-public async Task<IActionResult> UpdateTemplate(Guid eventId, [FromBody] UpdateTemplateRequest request)
-{
-    if (tenantContext.TenantId is null) return Forbid();
-
-    var version = await EnsureEditableDraftAsync(eventId);
-    if (version is null) return NotFound();
-
-    var template = await db.InvitationTemplates
-        .Include(t => t.SectionDefinitions)
-        .Where(t => t.Id == request.TemplateId && t.IsActive)
-        .FirstOrDefaultAsync();
-    if (template is null) return BadRequest(new { title = "Template not found." });
-
-    // Remove old sections
-    var oldSections = await db.InvitationSections
-        .Where(s => s.InvitationVersionId == version.Id)
-        .ToListAsync();
-    db.InvitationSections.RemoveRange(oldSections);
-
-    // Add new sections from template
-    foreach (var def in template.SectionDefinitions.OrderBy(s => s.DefaultSortOrder))
-    {
-        db.InvitationSections.Add(new InvitationSection
-        {
-            Id = Guid.NewGuid(),
-            TenantId = tenantContext.TenantId.Value,
-            InvitationVersionId = version.Id,
-            SectionType = def.SectionType,
-            SortOrder = def.DefaultSortOrder,
-            IsEnabled = def.IsEnabledByDefault,
-            ConfigurationJson = def.DefaultConfigJson
-        });
-    }
-
-    version.TemplateId = request.TemplateId;
-    await db.SaveChangesAsync();
-
-    return Ok(new { version.Id, templateId = version.TemplateId });
-}
-
-public record UpdateTemplateRequest(Guid TemplateId);
-```
-
-#### 2. Integrate SectionManager into Editor
+#### 1. Integrate SectionManager into Editor
 
 Update `src/InvitationPlatform.Web/src/app/dashboard/events/[id]/editor/page.tsx`:
 
@@ -109,7 +64,7 @@ import { SectionManager } from "@/components/invitations/SectionManager";
 </Tabs>
 ```
 
-#### 3. Add Template Selector Component
+#### 2. Add Template Selector Component
 
 ```typescript
 // src/InvitationPlatform.Web/src/components/invitations/TemplateSwitcher.tsx
@@ -196,7 +151,7 @@ export function TemplateSwitcher({
 }
 ```
 
-#### 4. Copy New Section Components from Figma
+#### 3. Copy New Section Components from Figma
 
 Copy these files from `Classic Greek Wedding Invitation/src/components/wedding/` to `src/InvitationPlatform.Web/src/components/invitations/sections/`:
 
@@ -209,7 +164,7 @@ Copy these files from `Classic Greek Wedding Invitation/src/components/wedding/`
 
 Then update the section type definitions in the database seeder to include these new types.
 
-#### 5. Update Database Seed Data
+#### 4. Update Database Seed Data
 
 Add new section types to templates in `DatabaseSeeder.cs`:
 

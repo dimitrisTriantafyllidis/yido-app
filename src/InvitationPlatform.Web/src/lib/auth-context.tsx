@@ -36,6 +36,9 @@ interface RegisterData {
   locale?: string;
   acceptTerms: boolean;
   turnstileToken?: string;
+  utmSource?: string;
+  utmMedium?: string;
+  utmCampaign?: string;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);

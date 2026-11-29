@@ -26,5 +26,8 @@ public class TenantConfiguration : IEntityTypeConfiguration<Tenant>
             .HasFilter("[IsDeleted] = 0");
 
         builder.HasQueryFilter(t => !t.IsDeleted);
+        builder.Property(x => x.UtmSource).HasMaxLength(100);
+        builder.Property(x => x.UtmMedium).HasMaxLength(100);
+        builder.Property(x => x.UtmCampaign).HasMaxLength(100);
     }
 }

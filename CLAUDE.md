@@ -31,7 +31,7 @@ src/
 tests/
   InvitationPlatform.Domain.Tests/
   InvitationPlatform.Application.Tests/
-  InvitationPlatform.Api.Tests/
+  InvitationPlatform.Api.Tests/      # Sql/ = real SQL Server tests (LocalDB locally, container in CI)
 ```
 
 ## Key Conventions

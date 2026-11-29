@@ -8,6 +8,7 @@ import { AuthEyeIcon } from "@/components/auth/auth-eye-icon";
 import { useAuth } from "@/lib/auth-context";
 import { ApiError, getApiErrorMessage, getApiFieldErrors } from "@/lib/api";
 import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
+import { readFirstTouchUtm } from "@/lib/utm";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -64,6 +65,7 @@ export default function RegisterPage() {
         locale: "el",
         acceptTerms,
         turnstileToken: turnstileToken ?? undefined,
+        ...readFirstTouchUtm(),
       });
       if (result === "verify") {
         setVerifyEmailSent(true);

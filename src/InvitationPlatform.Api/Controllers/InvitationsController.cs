@@ -1,5 +1,6 @@
 using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
+using InvitationPlatform.Domain.Common;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
@@ -18,7 +19,8 @@ public class InvitationsController(
     ITenantContext tenantContext,
     IFileStorageService fileStorage,
     IFeatureEntitlementService entitlements,
-    EventLifecycleService lifecycle) : ControllerBase
+    EventLifecycleService lifecycle,
+    FunnelTracker funnel) : ControllerBase
 {
     /// <summary>Get the current invitation (latest version) for an event.</summary>
     [HttpGet]
@@ -265,6 +267,13 @@ public class InvitationsController(
 
         await db.SaveChangesAsync();
 
+        // Funnel: the invitation counts as completed once it has a template, a date and a venue.
+        var tenantId = tenantContext.TenantId.Value;
+        var ready = await db.Events.AnyAsync(e => e.Id == eventId && e.TenantId == tenantId && e.EventDate != null)
+                    && await db.Venues.AnyAsync(v => v.EventId == eventId && v.TenantId == tenantId);
+        if (ready)
+            await funnel.TrackAsync(FunnelSteps.InvitationCompleted, tenantId, eventId);
+
         return Ok(new
         {
             section.Id,
@@ -333,6 +342,7 @@ public class InvitationsController(
             evt.Slug = await GenerateUniqueEventSlug(evt.Title);
 
         await db.SaveChangesAsync();
+        await funnel.TrackAsync(FunnelSteps.Published, tenantId, eventId);
 
         return Ok(new
         {

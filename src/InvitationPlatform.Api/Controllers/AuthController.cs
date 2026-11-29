@@ -5,6 +5,7 @@ using Hangfire;
 using InvitationPlatform.Application.Auth.DTOs;
 using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
+using InvitationPlatform.Domain.Common;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Identity;
@@ -32,7 +33,8 @@ public class AuthController(
     ITenantContext tenantContext,
     IQrCodeService qrCodes,
     ITurnstileService turnstile,
-    ILogger<AuthController> logger) : ControllerBase
+    ILogger<AuthController> logger,
+    FunnelTracker funnel) : ControllerBase
 {
     /// <summary>After this many failed passwords, login also needs a Turnstile check.</summary>
     private const int CaptchaAfterFailedLogins = 2;
@@ -117,7 +119,10 @@ public class AuthController(
             Name = tenantName,
             Slug = slug,
             Status = TenantStatus.Active,
-            Locale = request.Locale
+            Locale = request.Locale,
+            UtmSource = Clip(request.UtmSource),
+            UtmMedium = Clip(request.UtmMedium),
+            UtmCampaign = Clip(request.UtmCampaign)
         };
         db.Tenants.Add(tenant);
 
@@ -135,6 +140,7 @@ public class AuthController(
         db.UserTenants.Add(userTenant);
 
         await db.SaveChangesAsync();
+        await funnel.TrackAsync(FunnelSteps.SignedUp, tenant.Id, detail: tenant.UtmSource);
 
         if (!user.EmailConfirmed)
         {
@@ -608,6 +614,9 @@ public class AuthController(
             adminMfaRequired
         );
     }
+
+    private static string? Clip(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim()[..Math.Min(value.Trim().Length, 100)];
 
     private static string GenerateSlug(string name)
     {

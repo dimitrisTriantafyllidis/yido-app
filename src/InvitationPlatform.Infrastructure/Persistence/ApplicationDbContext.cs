@@ -77,6 +77,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<GuestWish> GuestWishes => Set<GuestWish>();
     public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
+    public DbSet<FunnelEvent> FunnelEvents => Set<FunnelEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

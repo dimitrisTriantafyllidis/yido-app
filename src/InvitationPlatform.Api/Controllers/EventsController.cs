@@ -1,5 +1,6 @@
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Catalog;
+using InvitationPlatform.Domain.Common;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
@@ -18,7 +19,8 @@ public class EventsController(
     ITenantContext tenantContext,
     IFileStorageService fileStorage,
     EventLifecycleService lifecycle,
-    IAuditService audit) : ControllerBase
+    IAuditService audit,
+    FunnelTracker funnel) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAll()
@@ -141,6 +143,7 @@ public class EventsController(
         db.Events.Add(evt);
         lifecycle.AddFreeSubscription(evt);
         await db.SaveChangesAsync();
+        await funnel.TrackAsync(FunnelSteps.EventCreated, evt.TenantId, evt.Id);
 
         return CreatedAtAction(nameof(GetById), new { id = evt.Id }, new { evt.Id, evt.Title, Status = evt.Status.ToString() });
     }
@@ -284,9 +287,11 @@ public class EventsController(
             lifecycle.OnPublished(evt, sub);
         }
 
+        var publishing = request.Status == EventStatus.Published && evt.Status != EventStatus.Published;
         evt.Status = request.Status;
 
         await db.SaveChangesAsync();
+        if (publishing) await funnel.TrackAsync(FunnelSteps.Published, evt.TenantId, evt.Id);
 
         return Ok(new { evt.Id, Status = evt.Status.ToString() });
     }

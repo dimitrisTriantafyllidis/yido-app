@@ -227,3 +227,16 @@ az containerapp revision activate \
   --resource-group rg-yido-staging \
   --revision <REVISION_NAME>
 ```
+
+
+## Production safety (backlog §6)
+
+- **Manual approval:** in GitHub → Settings → Environments → `production`, turn on *Required reviewers*
+  and add at least one partner. Production deploys only from a manual *Run workflow* with
+  `environment: production`; pushes always deploy to staging.
+- **Alerts:** set the repository variable `ALERT_EMAIL`. The deployment then creates an action group,
+  external uptime checks (API `/health` and the web home page, from 3 European regions), a 5xx alert on
+  the API, and log alerts for failed Hangfire jobs, Stripe webhook errors and unhandled exceptions.
+  With `ALERT_EMAIL` empty, no alerts are created. Failed tax documents get an alert once that feature exists (§2.3).
+- **Backups:** Azure SQL keeps point-in-time restore for 7 days and one monthly long-term backup for
+  12 months. Blob storage keeps deleted or overwritten files for 14 days (soft delete + versioning).

@@ -10,6 +10,10 @@ public class Tenant : BaseEntity, ISoftDeletable
     public TenantStatus Status { get; set; } = TenantStatus.Active;
     public string Locale { get; set; } = "el";
     public string? Settings { get; set; }
+    /// <summary>First-touch campaign the customer came from (backlog §2.8), only if they accepted analytics.</summary>
+    public string? UtmSource { get; set; }
+    public string? UtmMedium { get; set; }
+    public string? UtmCampaign { get; set; }
     public byte[] RowVersion { get; set; } = [];
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
