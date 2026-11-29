@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Mail;
+using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -29,11 +30,11 @@ public class SmtpEmailSender(IConfiguration configuration, ILogger<SmtpEmailSend
         try
         {
             await client.SendMailAsync(message, ct);
-            logger.LogInformation("Email sent to {To} subject {Subject}", toEmail, subject);
+            logger.LogInformation("Email sent to {To} subject {Subject}", PiiMask.Email(toEmail), subject);
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Failed to send email to {To}", toEmail);
+            logger.LogError(ex, "Failed to send email to {To}", PiiMask.Email(toEmail));
             throw;
         }
     }

@@ -1,3 +1,4 @@
+using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
@@ -155,7 +156,7 @@ public static class BackgroundJobs
         guest.InvitationSentVia = SentVia.Email;
         await db.SaveChangesAsync(ct);
 
-        logger?.LogInformation("Sent invitation email to guest {GuestId} ({Email})", guestId, guest.Email);
+        logger?.LogInformation("Sent invitation email to guest {GuestId} ({Email})", guestId, PiiMask.Email(guest.Email));
     }
 }
 

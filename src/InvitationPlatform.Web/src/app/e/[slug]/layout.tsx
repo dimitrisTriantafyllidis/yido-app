@@ -4,6 +4,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// Invitations are private pages shared by link: keep them out of search engines.
+const NO_INDEX: Metadata["robots"] = {
+  index: false,
+  follow: false,
+  googleBot: { index: false, follow: false },
+};
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
 
@@ -12,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       next: { revalidate: 60 },
     });
     if (!res.ok) {
-      return { title: "Πρόσκληση | YIDO" };
+      return { title: "Πρόσκληση | YIDO", robots: NO_INDEX };
     }
 
     const data = await res.json();
@@ -25,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return {
       title: `${title} | YIDO`,
       description,
+      robots: NO_INDEX,
       openGraph: {
         title,
         description,
@@ -39,7 +47,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       },
     };
   } catch {
-    return { title: "Πρόσκληση | YIDO" };
+    return { title: "Πρόσκληση | YIDO", robots: NO_INDEX };
   }
 }
 

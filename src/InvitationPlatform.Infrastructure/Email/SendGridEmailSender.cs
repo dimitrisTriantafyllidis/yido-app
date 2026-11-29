@@ -1,3 +1,4 @@
+using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -30,19 +31,19 @@ public class SendGridEmailSender(IConfiguration configuration, ILogger<SendGridE
             
             if (response.IsSuccessStatusCode)
             {
-                logger.LogInformation("SendGrid: Email sent to {To} subject {Subject}", toEmail, subject);
+                logger.LogInformation("SendGrid: Email sent to {To} subject {Subject}", PiiMask.Email(toEmail), subject);
             }
             else
             {
                 var body = await response.Body.ReadAsStringAsync(ct);
                 logger.LogError("SendGrid: Failed to send email to {To}. Status: {Status}, Body: {Body}", 
-                    toEmail, response.StatusCode, body);
+                    PiiMask.Email(toEmail), response.StatusCode, body);
                 throw new InvalidOperationException($"SendGrid returned {response.StatusCode}: {body}");
             }
         }
         catch (Exception ex) when (ex is not InvalidOperationException)
         {
-            logger.LogError(ex, "SendGrid: Exception sending email to {To}", toEmail);
+            logger.LogError(ex, "SendGrid: Exception sending email to {To}", PiiMask.Email(toEmail));
             throw;
         }
     }

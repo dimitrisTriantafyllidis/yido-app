@@ -72,6 +72,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<RsvpQuestion> RsvpQuestions => Set<RsvpQuestion>();
     public DbSet<RsvpAnswer> RsvpAnswers => Set<RsvpAnswer>();
     public DbSet<GuestWish> GuestWishes => Set<GuestWish>();
+    public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

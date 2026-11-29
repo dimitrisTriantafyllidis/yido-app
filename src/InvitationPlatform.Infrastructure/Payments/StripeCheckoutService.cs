@@ -133,7 +133,7 @@ public class StripeCheckoutService(IConfiguration configuration, ILogger<StripeC
             }
 
             return Task.FromResult<StripeWebhookResult?>(
-                new StripeWebhookResult(stripeEvent.Type, sessionId, paymentIntentId, metadata));
+                new StripeWebhookResult(stripeEvent.Id, stripeEvent.Type, sessionId, paymentIntentId, metadata));
         }
         catch (Exception ex)
         {

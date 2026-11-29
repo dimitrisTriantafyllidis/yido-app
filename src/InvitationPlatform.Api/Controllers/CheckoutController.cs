@@ -168,6 +168,12 @@ public class CheckoutController(
             return Ok(new { orderId = order.Id, subscriptionId = subscription?.Id, status = "pending", checkoutUrl = session.Url });
         }
 
+        if (!configuration.GetValue("Stripe:AllowDevBypass", false))
+            return Problem(
+                title: "Payments are not available",
+                detail: "Stripe is not configured and the development bypass is disabled.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+
         order.StripeSessionId = $"dev_{order.Id:N}";
         if (subscription is not null) subscription.StripeSessionId = order.StripeSessionId;
         await db.SaveChangesAsync();
@@ -186,7 +192,7 @@ public class CheckoutController(
     [AllowAnonymous]
     public async Task<IActionResult> DevComplete(Guid orderId)
     {
-        if (!configuration.GetValue("Stripe:AllowDevBypass", true))
+        if (!configuration.GetValue("Stripe:AllowDevBypass", false))
             return NotFound();
 
         var eventId = await ActivateOrderAsync(orderId, "dev_bypass", null);
@@ -208,22 +214,49 @@ public class CheckoutController(
         if (parsed is null)
             return BadRequest(new { title = "Invalid webhook signature" });
 
-        if (parsed.EventType is "checkout.session.completed" or "payment_intent.succeeded")
+        // Stripe can deliver the same event more than once. Record each event id so a
+        // replay never activates an order twice (the primary key also guards against races).
+        if (await db.ProcessedStripeEvents.AnyAsync(e => e.StripeEventId == parsed.EventId))
+            return Ok();
+
+        db.ProcessedStripeEvents.Add(new ProcessedStripeEvent
         {
-            if (parsed.Metadata.TryGetValue("orderId", out var orderIdStr)
+            StripeEventId = parsed.EventId,
+            EventType = parsed.EventType
+        });
+
+        try
+        {
+            if (parsed.EventType is "checkout.session.completed" or "payment_intent.succeeded"
+                && parsed.Metadata.TryGetValue("orderId", out var orderIdStr)
                 && Guid.TryParse(orderIdStr, out var orderId))
             {
+                // Saves the processed-event row in the same SaveChanges as the activation.
                 await ActivateOrderAsync(orderId, parsed.SessionId, parsed.PaymentIntentId);
             }
+
+            if (db.ChangeTracker.HasChanges())
+                await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            // A concurrent delivery of the same event won the race; nothing more to do.
+            var alreadyProcessed = await db.ProcessedStripeEvents.AsNoTracking()
+                .AnyAsync(e => e.StripeEventId == parsed.EventId);
+            if (!alreadyProcessed) throw;
         }
 
         return Ok();
     }
 
+    /// <summary>
+    /// Marks an order paid. Called from the anonymous Stripe webhook and dev bypass, where no
+    /// tenant is resolved, so tenant query filters are bypassed and the order is found by id.
+    /// </summary>
     /// <returns>EventId for redirect, or null if failed.</returns>
     private async Task<Guid?> ActivateOrderAsync(Guid orderId, string? sessionId, string? paymentIntentId)
     {
-        var order = await db.Orders.FirstOrDefaultAsync(o => o.Id == orderId);
+        var order = await db.Orders.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == orderId);
         if (order is null || order.Status == OrderStatus.Paid) return null;
 
         Guid? eventId = null;
@@ -231,6 +264,7 @@ public class CheckoutController(
         if (order.OrderType is OrderType.Package or OrderType.Upgrade)
         {
             var subscription = await db.Subscriptions
+                .IgnoreQueryFilters()
                 .Include(s => s.Package)
                 .FirstOrDefaultAsync(s => s.Id == order.SubscriptionId);
             if (subscription is null) return null;
@@ -239,6 +273,7 @@ public class CheckoutController(
             if (order.OrderType == OrderType.Upgrade)
             {
                 var previous = await db.Subscriptions
+                    .IgnoreQueryFilters()
                     .Where(s => s.TenantId == subscription.TenantId
                                 && s.EventId == subscription.EventId
                                 && s.Status == SubscriptionStatus.Active
@@ -262,7 +297,7 @@ public class CheckoutController(
             if (!string.IsNullOrEmpty(paymentIntentId))
                 subscription.StripePaymentIntentId = paymentIntentId;
 
-            var evt = await db.Events.FirstOrDefaultAsync(e => e.Id == subscription.EventId);
+            var evt = await db.Events.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == subscription.EventId && !e.IsDeleted);
             if (evt is not null)
                 evt.ExpiresAt = subscription.ExpiresAt;
         }

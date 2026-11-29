@@ -153,6 +153,11 @@ builder.Services.AddCors(options =>
     });
 });
 
+// The dev bypass marks orders paid without Stripe. It must never be on in production.
+if (builder.Environment.IsProduction() && builder.Configuration.GetValue("Stripe:AllowDevBypass", false))
+    throw new InvalidOperationException(
+        "Stripe:AllowDevBypass is enabled in Production. Set Stripe__AllowDevBypass=false.");
+
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())

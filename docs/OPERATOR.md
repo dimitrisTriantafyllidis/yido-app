@@ -6,7 +6,6 @@ Short runbook for local and early Azure operations.
 
 - **API:** `dotnet run --project src/InvitationPlatform.Api --urls "http://localhost:5000"`
 - **Web:** `cd src/InvitationPlatform.Web && npm run dev`
-- **Worker:** `dotnet run --project src/InvitationPlatform.Worker`
 - **DB:** SQL Server LocalDB (see `appsettings.Development.json`) or Docker Compose `sqlserver`
 - **Mail:** Mailpit on `:1025` SMTP / `:8025` UI (`docker compose up mailpit`)
 - **Swagger:** http://localhost:5000/swagger
@@ -29,12 +28,11 @@ dotnet ef database update --project src/InvitationPlatform.Infrastructure --star
 docker compose up --build
 ```
 
-Services: SQL Server, Mailpit, API (`:5000`), Web (`:3000`), Worker.
+Services: SQL Server, Mailpit, API (`:5000`), Web (`:3000`).
 
 ## Background jobs
 
 - **API Hangfire:** daily recurring `expire-events-subscriptions`
-- **Worker:** hourly expiry via scoped `ApplicationDbContext`
 - Email jobs: RSVP confirmation, password reset, email verification (SMTP / Mailpit)
 
 ## Feature entitlements

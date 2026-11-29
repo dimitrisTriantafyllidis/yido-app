@@ -33,19 +33,6 @@ services:
       - sqlserver
       - mailpit
 
-  worker:
-    build:
-      context: .
-      dockerfile: src/InvitationPlatform.Worker/Dockerfile
-    environment:
-      DOTNET_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Server=sqlserver;Database=InvitationPlatform;User Id=sa;Password=Your_strong_Password123;TrustServerCertificate=True"
-      Email__SmtpHost: mailpit
-      Email__SmtpPort: "1025"
-    depends_on:
-      - sqlserver
-      - mailpit
-
   web:
     build:
       context: .

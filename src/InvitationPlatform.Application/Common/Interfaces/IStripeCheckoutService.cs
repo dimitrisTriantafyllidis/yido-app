@@ -33,6 +33,7 @@ public interface IStripeCheckoutService
 public sealed record StripeCheckoutSessionResult(string SessionId, string Url);
 
 public sealed record StripeWebhookResult(
+    string EventId,
     string EventType,
     string? SessionId,
     string? PaymentIntentId,

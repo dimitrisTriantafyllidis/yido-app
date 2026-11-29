@@ -15,7 +15,7 @@ Multi-tenant SaaS platform for digital invitations (weddings, baptisms, parties,
 - **Hosting:** Azure (Container Apps, Azure SQL, Blob Storage, Key Vault)
 
 ## Architecture
-- Modular monolith: Domain → Application → Infrastructure → Api / Worker
+- Modular monolith: Domain → Application → Infrastructure → Api (Hangfire runs background jobs in the API)
 - Multi-tenant: shared database with TenantId discriminator + EF Core query filters
 - BFF auth pattern: ASP.NET Core Identity with HttpOnly cookies
 - Next.js is the frontend only — all business logic in ASP.NET Core
@@ -27,7 +27,6 @@ src/
   InvitationPlatform.Application/   # Use cases, commands, queries, DTOs (empty, to be built)
   InvitationPlatform.Infrastructure/ # EF Core, Identity, storage, email, Stripe
   InvitationPlatform.Api/           # REST API, auth, OpenAPI/Swagger
-  InvitationPlatform.Worker/        # Background jobs (skeleton)
   InvitationPlatform.Web/           # Next.js 16 frontend (Tailwind v4)
 tests/
   InvitationPlatform.Domain.Tests/

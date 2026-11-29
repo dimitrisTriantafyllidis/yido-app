@@ -953,6 +953,29 @@ namespace InvitationPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("PackageFeatures", (string)null);
                 });
 
+            modelBuilder.Entity("InvitationPlatform.Domain.Entities.ProcessedStripeEvent", b =>
+                {
+                    b.Property<string>("StripeEventId")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.HasKey("StripeEventId");
+
+                    b.HasIndex("ProcessedAt");
+
+                    b.ToTable("ProcessedStripeEvents", (string)null);
+                });
+
             modelBuilder.Entity("InvitationPlatform.Domain.Entities.Rsvp", b =>
                 {
                     b.Property<Guid>("Id")
