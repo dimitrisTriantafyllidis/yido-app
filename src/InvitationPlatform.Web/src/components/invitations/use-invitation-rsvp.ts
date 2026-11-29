@@ -23,6 +23,7 @@ export function useInvitationRsvp(data: InvitationViewModel) {
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (data.isPreview) return;
     if (!name.trim() || !attending) return;
     setSubmitting(true);
     setError("");

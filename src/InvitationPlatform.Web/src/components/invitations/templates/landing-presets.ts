@@ -1,0 +1,198 @@
+import type { InvitationStyleId } from "../types";
+
+export const LANDING_FONTS = {
+  display: { fontFamily: '"Fraunces", "Playfair Display", Georgia, serif' },
+  body: { fontFamily: '"DM Sans", system-ui, sans-serif' },
+  mono: { fontFamily: '"DM Mono", ui-monospace, monospace' },
+  cinzel: { fontFamily: '"Cinzel", Georgia, serif' },
+};
+
+export interface LandingTheme {
+  bg: string;
+  surface: string;
+  card: string;
+  accent: string;
+  accent2: string;
+  text: string;
+  muted: string;
+  border: string;
+  dark: boolean;
+  fallbackPhoto: string;
+  categoryLabel: string;
+  defaultEyebrow: string;
+}
+
+export const LANDING_THEMES: Record<string, LandingTheme> = {
+  baptism: {
+    bg: "#F8FBFF",
+    surface: "#EEF5FC",
+    card: "#FFFFFF",
+    accent: "#4A90D9",
+    accent2: "#C5A55A",
+    text: "#1A2A3A",
+    muted: "#6A8AA0",
+    border: "rgba(74,144,217,0.15)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1578926078693-4f7a5dfe39f0?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Βάπτιση",
+    defaultEyebrow: "Προσκλητήριο Βάπτισης",
+  },
+  birthday: {
+    bg: "#0D0808",
+    surface: "#1F1212",
+    card: "#1A0E0E",
+    accent: "#FF6B4A",
+    accent2: "#FFD166",
+    text: "#F5EEE8",
+    muted: "rgba(245,238,232,0.55)",
+    border: "rgba(255,107,74,0.15)",
+    dark: true,
+    fallbackPhoto: "https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Γενέθλια",
+    defaultEyebrow: "It's a celebration",
+  },
+  corporate: {
+    bg: "#0B1220",
+    surface: "#121A2C",
+    card: "#182238",
+    accent: "#4A90E2",
+    accent2: "#D4B896",
+    text: "#F4F7FB",
+    muted: "rgba(244,247,251,0.55)",
+    border: "rgba(74,144,226,0.18)",
+    dark: true,
+    fallbackPhoto: "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Εταιρική Εκδήλωση",
+    defaultEyebrow: "Corporate Invitation",
+  },
+  conference: {
+    bg: "#0C0B14",
+    surface: "#161428",
+    card: "#1D1A32",
+    accent: "#9B8AFF",
+    accent2: "#E8D5A3",
+    text: "#F6F3FF",
+    muted: "rgba(246,243,255,0.55)",
+    border: "rgba(155,138,255,0.2)",
+    dark: true,
+    fallbackPhoto: "https://images.unsplash.com/photo-1505373877841-8d25f7d46678?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Συνέδριο",
+    defaultEyebrow: "Conference",
+  },
+  engagement: {
+    bg: "#FBF6F7",
+    surface: "#F4E8EB",
+    card: "#FFFFFF",
+    accent: "#C46A7A",
+    accent2: "#C4A060",
+    text: "#2A1618",
+    muted: "rgba(42,22,24,0.55)",
+    border: "rgba(196,106,122,0.18)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Αρραβώνας",
+    defaultEyebrow: "Engagement",
+  },
+  graduation: {
+    bg: "#FAF8FF",
+    surface: "#EFE8FA",
+    card: "#FFFFFF",
+    accent: "#6D3CC9",
+    accent2: "#C4A060",
+    text: "#1B1230",
+    muted: "rgba(27,18,48,0.55)",
+    border: "rgba(109,60,201,0.16)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1523580846011-d3a5bc25702b?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Αποφοίτηση",
+    defaultEyebrow: "Graduation",
+  },
+  anniversary: {
+    bg: "#FAFAF7",
+    surface: "#F1F0EA",
+    card: "#FFFFFF",
+    accent: "#2E5A4C",
+    accent2: "#A88B5A",
+    text: "#1A1A18",
+    muted: "rgba(26,26,24,0.58)",
+    border: "rgba(46,90,76,0.16)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Επέτειος",
+    defaultEyebrow: "Anniversary",
+  },
+  babyshower: {
+    bg: "#FAFAF7",
+    surface: "#EEF3EF",
+    card: "#FFFFFF",
+    accent: "#5C8A7A",
+    accent2: "#D9C9A8",
+    text: "#1A1A18",
+    muted: "rgba(26,26,24,0.58)",
+    border: "rgba(92,138,122,0.2)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Baby Shower",
+    defaultEyebrow: "Baby Shower",
+  },
+  holiday: {
+    bg: "#14201B",
+    surface: "#1A2A23",
+    card: "#20332B",
+    accent: "#B8473D",
+    accent2: "#D9C9A8",
+    text: "#FAFAF7",
+    muted: "rgba(250,250,247,0.55)",
+    border: "rgba(250,250,247,0.12)",
+    dark: true,
+    fallbackPhoto: "https://images.unsplash.com/photo-1481437156560-3205f6a55735?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Εορταστικό Πάρτι",
+    defaultEyebrow: "Holiday Party",
+  },
+  nameday: {
+    bg: "#FAFAF7",
+    surface: "#F3F1EC",
+    card: "#FFFFFF",
+    accent: "#7A5A7A",
+    accent2: "#2E5A4C",
+    text: "#1A1A18",
+    muted: "rgba(26,26,24,0.58)",
+    border: "rgba(122,90,122,0.18)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Ονομαστική Εορτή",
+    defaultEyebrow: "Χρόνια Πολλά",
+  },
+  kidsparty: {
+    bg: "#FFFDF7",
+    surface: "#FFF3DE",
+    card: "#FFFFFF",
+    accent: "#E07A2E",
+    accent2: "#2E8A9A",
+    text: "#1A1A18",
+    muted: "rgba(26,26,24,0.58)",
+    border: "rgba(224,122,46,0.22)",
+    dark: false,
+    fallbackPhoto: "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Παιδικό Πάρτι",
+    defaultEyebrow: "Kids Party",
+  },
+  video: {
+    bg: "#0C0C0A",
+    surface: "#161614",
+    card: "#1E1E1A",
+    accent: "#D4B896",
+    accent2: "#F0EDE8",
+    text: "#F0EDE8",
+    muted: "rgba(240,237,232,0.42)",
+    border: "rgba(212,184,150,0.14)",
+    dark: true,
+    fallbackPhoto: "https://images.unsplash.com/photo-1737682599438-319b61711b5f?w=1600&h=1000&fit=crop&auto=format",
+    categoryLabel: "Cinematic",
+    defaultEyebrow: "Wedding Film",
+  },
+};
+
+export function landingThemeFor(styleId: InvitationStyleId): LandingTheme {
+  return LANDING_THEMES[styleId] ?? LANDING_THEMES.anniversary;
+}

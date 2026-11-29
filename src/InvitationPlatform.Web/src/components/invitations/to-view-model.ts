@@ -1,6 +1,8 @@
 import {
+  isInvitationStyleId,
   isWeddingStyleId,
   type InvitationSectionState,
+  type InvitationStyleId,
   type InvitationViewModel,
   type PublicInvitationPayload,
   type WeddingStyleId,
@@ -18,11 +20,12 @@ function parseConfig(json: string | null): Record<string, unknown> {
 
 function getSectionState(
   payload: PublicInvitationPayload,
-  sectionType: string
+  sectionType: string,
+  defaultEnabled = false
 ): InvitationSectionState {
   const section = payload.invitation.sections.find((s) => s.sectionType === sectionType);
   return {
-    enabled: section?.isEnabled ?? false,
+    enabled: section?.isEnabled ?? defaultEnabled,
     config: parseConfig(section?.configurationJson ?? null),
   };
 }
@@ -41,7 +44,7 @@ function str(config: Record<string, unknown>, key: string): string | null {
 
 export function toInvitationViewModel(
   payload: PublicInvitationPayload,
-  styleId: WeddingStyleId
+  styleId: InvitationStyleId
 ): InvitationViewModel {
   const welcome = sectionConfig(payload, "welcome_text");
   const details = sectionConfig(payload, "event_details");
@@ -69,7 +72,7 @@ export function toInvitationViewModel(
   return {
     title: str(hero, "title") || payload.event.title,
     eventDate: payload.event.eventDate,
-    description: payload.event.description,
+    description: str(hero, "intro") || payload.event.description,
     coverImageUrl: payload.event.coverImageUrl,
     locale: payload.event.locale || "el",
     slug: payload.event.slug,
@@ -98,6 +101,13 @@ export function toInvitationViewModel(
       createdAt: w.createdAt,
     })),
     sections: {
+      hero: getSectionState(payload, "hero", true),
+      welcome: getSectionState(payload, "welcome_text", true),
+      countdown: getSectionState(payload, "countdown", true),
+      details: getSectionState(payload, "event_details", true),
+      venue: getSectionState(payload, "venue", true),
+      rsvp: getSectionState(payload, "rsvp", true),
+      footer: getSectionState(payload, "footer", true),
       video: getSectionState(payload, "video"),
       coupleGallery: getSectionState(payload, "gallery"),
       weddingCast: getSectionState(payload, "participants"),
@@ -113,4 +123,11 @@ export function resolveWeddingStyle(
 ): WeddingStyleId | null {
   const c = (category ?? "").toLowerCase();
   return isWeddingStyleId(c) ? c : null;
+}
+
+export function resolveInvitationStyle(
+  category: string | null | undefined
+): InvitationStyleId | null {
+  const c = (category ?? "").toLowerCase();
+  return isInvitationStyleId(c) ? c : null;
 }

@@ -105,3 +105,32 @@ export function emptyQuizQuestion(): QuizQuestionConfig {
 export function emptyVendor(): VendorConfig {
   return { name: "", category: "", website: "", description: "" };
 }
+
+export interface ScheduleItem {
+  time: string;
+  title: string;
+  description?: string;
+}
+
+export function parseSchedule(config: Record<string, unknown>): ScheduleItem[] {
+  const raw = config.schedule;
+  if (!Array.isArray(raw)) return [];
+
+  const items: ScheduleItem[] = [];
+  for (const item of raw) {
+    const rec = asRecord(item);
+    if (!rec) continue;
+    const title = typeof rec.title === "string" ? rec.title.trim() : "";
+    if (!title) continue;
+    items.push({
+      time: typeof rec.time === "string" ? rec.time.trim() : "",
+      title,
+      description: typeof rec.description === "string" ? rec.description.trim() : "",
+    });
+  }
+  return items;
+}
+
+export function emptyScheduleItem(): ScheduleItem {
+  return { time: "", title: "", description: "" };
+}

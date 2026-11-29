@@ -502,7 +502,7 @@ public class InvitationsController(
                 InvitationVersionId = version.Id,
                 SectionType = def.SectionType,
                 SortOrder = def.DefaultSortOrder > maxSort ? def.DefaultSortOrder : maxSort,
-                IsEnabled = false,
+                IsEnabled = def.IsEnabledByDefault,
                 ConfigurationJson = def.DefaultConfigJson
             };
             db.InvitationSections.Add(section);

@@ -6,7 +6,11 @@ import { useParams } from "next/navigation";
 import { DashboardIcon } from "@/components/dashboard/dashboard-icons";
 import { WeddingTemplateEditor } from "@/components/invitations/WeddingTemplateEditor";
 import { isWeddingStyleId } from "@/components/invitations/types";
-import type { InvitationPerson } from "@/components/invitations/types";
+import type {
+  InvitationGalleryItem,
+  InvitationPerson,
+  InvitationVenue,
+} from "@/components/invitations/types";
 import {
   PersonsEditor,
   QuizQuestionsEditor,
@@ -14,13 +18,18 @@ import {
   WishesInbox,
 } from "@/components/invitations/ExtraSectionEditors";
 import {
+  emptyScheduleItem,
   parseQuizQuestions,
+  parseSchedule,
   parseVendors,
   type GuestWishItem,
   type QuizQuestionConfig,
+  type ScheduleItem,
   type VendorConfig,
 } from "@/components/invitations/extra-section-config";
-import { TemplatePreviewImage } from "@/components/templates/template-preview";
+import { TemplateGallery } from "@/components/templates/template-gallery";
+import { InvitationRenderer } from "@/components/invitations/templates";
+import { toInvitationViewModel, resolveInvitationStyle } from "@/components/invitations/to-view-model";
 import { api } from "@/lib/api";
 
 interface ThemeData {
@@ -76,6 +85,8 @@ interface ThemeListItem {
   isPremium: boolean;
 }
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+
 const EVENT_TYPE_LABELS: Record<string, string> = {
   Wedding: "Γάμος",
   Baptism: "Βάπτιση",
@@ -123,6 +134,17 @@ export default function EditorPage() {
   const [saved, setSaved] = useState(false);
 
   const [eventType, setEventType] = useState<string | null>(null);
+  const [eventMeta, setEventMeta] = useState<{
+    title: string;
+    eventDate: string | null;
+    description: string | null;
+    slug: string | null;
+    locale: string;
+    coverImageUrl: string | null;
+  } | null>(null);
+  const [previewVenues, setPreviewVenues] = useState<InvitationVenue[]>([]);
+  const [previewPersons, setPreviewPersons] = useState<InvitationPerson[]>([]);
+  const [previewMedia, setPreviewMedia] = useState<InvitationGalleryItem[]>([]);
 
   const loadInvitation = useCallback(async () => {
     try {
@@ -144,18 +166,67 @@ export default function EditorPage() {
     loadInvitation();
   }, [loadInvitation]);
 
-  useEffect(() => {
-    api<{ eventType: string }>(`/api/v1/events/${eventId}`)
-      .then((e) => setEventType(e.eventType))
-      .catch(() => setEventType(null));
+  const loadEventAssets = useCallback(async () => {
+    try {
+      const [e, media] = await Promise.all([
+        api<{
+          eventType: string;
+          title: string;
+          eventDate: string | null;
+          description: string | null;
+          slug: string | null;
+          locale: string;
+          coverImageUrl: string | null;
+          venues?: InvitationVenue[];
+          persons?: InvitationPerson[];
+        }>(`/api/v1/events/${eventId}`),
+        api<
+          {
+            id: string;
+            mediaType: string;
+            url: string;
+            thumbnailUrl: string | null;
+            altText: string | null;
+            sortOrder: number;
+          }[]
+        >(`/api/v1/events/${eventId}/media?source=owner`).catch(() => []),
+      ]);
+      setEventType(e.eventType);
+      setEventMeta({
+        title: e.title,
+        eventDate: e.eventDate,
+        description: e.description,
+        slug: e.slug,
+        locale: e.locale,
+        coverImageUrl: e.coverImageUrl,
+      });
+      setPreviewVenues(e.venues ?? []);
+      setPreviewPersons(e.persons ?? []);
+      setPreviewMedia(
+        media
+          .filter((m) => m.mediaType === "Image")
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((m) => ({
+            id: m.id,
+            url: m.url,
+            thumbnailUrl: m.thumbnailUrl,
+            altText: m.altText,
+          }))
+      );
+    } catch {
+      setEventType(null);
+    }
   }, [eventId]);
 
   useEffect(() => {
+    void loadEventAssets();
+  }, [loadEventAssets]);
+
+  useEffect(() => {
     if (needsTemplate) {
-      const qs = eventType ? `?eventType=${encodeURIComponent(eventType)}` : "";
-      api<TemplateListItem[]>(`/api/v1/templates${qs}`).then(setTemplates);
+      api<TemplateListItem[]>("/api/v1/templates").then(setTemplates);
     }
-  }, [needsTemplate, eventType]);
+  }, [needsTemplate]);
 
   const loadThemes = async () => {
     const data = await api<ThemeListItem[]>("/api/v1/templates/themes");
@@ -197,8 +268,7 @@ export default function EditorPage() {
   };
 
   const loadTemplates = async () => {
-    const qs = eventType ? `?eventType=${encodeURIComponent(eventType)}` : "";
-    const data = await api<TemplateListItem[]>(`/api/v1/templates${qs}`);
+    const data = await api<TemplateListItem[]>("/api/v1/templates");
     setTemplates(data);
   };
 
@@ -280,32 +350,14 @@ export default function EditorPage() {
         <div>
           <h1 className="font-display text-[28px] text-[#1C1516] sm:text-[32px]">Επιλέξτε πρότυπο</h1>
           <p className="mt-1 text-sm text-[#6E6263]">
-            Διαλέξτε ένα πρότυπο για την πρόσκλησή σας
+            Δείτε κάθε πρότυπο ως ολοκληρωμένη σελίδα πρόσκλησης και διαλέξτε αυτό που σας ταιριάζει.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {templates.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => selectTemplate(t.id)}
-              className="cursor-pointer rounded-xl border border-[#EDE8E3] bg-white p-4 text-left transition-all hover:border-[#C4993D]/40 hover:shadow-sm sm:p-6"
-            >
-              <TemplatePreviewImage
-                category={t.category}
-                name={t.name}
-                remoteUrl={t.previewImageUrl}
-                className="mb-4 h-40 w-full rounded-lg"
-              />
-              <h3 className="font-display text-lg text-[#1C1516]">{t.name}</h3>
-              <p className="mt-1 text-sm text-[#6E6263]">{t.description}</p>
-              <div className="mt-3 flex flex-wrap gap-3 text-xs text-[#9C9293]">
-                <span>{EVENT_TYPE_LABELS[t.eventType] ?? t.eventType}</span>
-                <span>{t.sectionCount} ενότητες</span>
-              </div>
-            </button>
-          ))}
-        </div>
+        <TemplateGallery
+          templates={templates}
+          preferredEventType={eventType}
+          onSelect={selectTemplate}
+        />
       </main>
     );
   }
@@ -325,8 +377,50 @@ export default function EditorPage() {
   }
 
   const enabledSections = invitation.sections.filter((s) => s.isEnabled);
+  const landingStyle = resolveInvitationStyle(invitation.template.category);
 
-  const previewContent = (
+  const landingPreview = landingStyle
+    ? toInvitationViewModel(
+        {
+          event: {
+            id: eventId,
+            title: eventMeta?.title ?? invitation.template.name,
+            eventType: eventType ?? invitation.template.eventType,
+            eventDate: eventMeta?.eventDate ?? null,
+            slug: eventMeta?.slug ?? "preview",
+            locale: eventMeta?.locale ?? "el",
+            description: eventMeta?.description ?? null,
+            coverImageUrl: eventMeta?.coverImageUrl ?? null,
+            venues: previewVenues,
+            persons: previewPersons,
+          },
+          invitation: {
+            id: invitation.id,
+            template: invitation.template,
+            sections: invitation.sections,
+          },
+          media: previewMedia.map((m, i) => ({
+            id: m.id,
+            mediaType: "Image",
+            altText: m.altText,
+            sortOrder: i,
+            url: m.url,
+            thumbnailUrl: m.thumbnailUrl,
+          })),
+        },
+        landingStyle
+      )
+    : null;
+
+  const previewContent = landingPreview ? (
+    <div
+      className={`overflow-hidden ${
+        previewMode === "mobile" ? "w-full" : "w-full max-w-3xl rounded-xl border border-[#EDE8E3] shadow-sm"
+      }`}
+    >
+      <InvitationRenderer data={{ ...landingPreview, isPreview: true }} />
+    </div>
+  ) : (
     <div
       className={`overflow-hidden transition-all ${
         previewMode === "mobile" ? "w-full" : "w-full max-w-3xl rounded-xl border border-[#EDE8E3] shadow-sm"
@@ -600,6 +694,9 @@ export default function EditorPage() {
               eventId={eventId}
               section={selectedSection}
               onSave={(json) => updateSectionConfig(selectedSection.id, json)}
+              persons={previewPersons}
+              onPersonsChange={setPreviewPersons}
+              onAssetsChanged={loadEventAssets}
             />
           </aside>
         ) : null}
@@ -848,10 +945,16 @@ function SectionEditor({
   eventId,
   section,
   onSave,
+  persons,
+  onPersonsChange,
+  onAssetsChanged,
 }: {
   eventId: string;
   section: SectionData;
   onSave: (json: string) => void;
+  persons: InvitationPerson[];
+  onPersonsChange: (next: InvitationPerson[]) => void;
+  onAssetsChanged: () => void;
 }) {
   const config = section.configurationJson
     ? JSON.parse(section.configurationJson)
@@ -951,6 +1054,49 @@ function SectionEditor({
               className="w-full accent-[#C4993D]"
             />
           </div>
+          <div>
+            <label className={labelClass}>Κείμενο εισαγωγής</label>
+            <textarea
+              value={(fields.intro as string) ?? ""}
+              onChange={(e) => update("intro", e.target.value)}
+              rows={3}
+              className={inputClass}
+              placeholder="Σύντομο κείμενο κάτω από τον τίτλο"
+            />
+          </div>
+          <CoverImageField eventId={eventId} onChanged={onAssetsChanged} />
+        </>
+      )}
+
+      {section.sectionType === "countdown" && (
+        <>
+          <label className="flex items-center gap-2 text-sm text-[#1C1516] cursor-pointer">
+            <input
+              type="checkbox"
+              checked={(fields.showSeconds as boolean) ?? true}
+              onChange={(e) => update("showSeconds", e.target.checked)}
+              className="rounded border-border accent-accent"
+            />
+            Εμφάνιση δευτερολέπτων
+          </label>
+          {(
+            [
+              ["daysLabel", "Ετικέτα ημερών"],
+              ["hoursLabel", "Ετικέτα ωρών"],
+              ["minutesLabel", "Ετικέτα λεπτών"],
+              ["secondsLabel", "Ετικέτα δευτερολέπτων"],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key}>
+              <label className={labelClass}>{label}</label>
+              <input
+                type="text"
+                value={(fields[key] as string) ?? ""}
+                onChange={(e) => update(key, e.target.value)}
+                className={inputClass}
+              />
+            </div>
+          ))}
         </>
       )}
 
@@ -1012,6 +1158,19 @@ function SectionEditor({
               className={inputClass}
             />
           </div>
+          <div>
+            <label className={labelClass}>Ετικέτα τοποθεσίας</label>
+            <input
+              type="text"
+              value={(fields.placeLabel as string) ?? ""}
+              onChange={(e) => update("placeLabel", e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <ScheduleFields
+            items={parseSchedule(fields)}
+            onChange={(schedule) => update("schedule", schedule)}
+          />
           <div>
             <label className={labelClass}>
               Σύνδεσμος χάρτη
@@ -1289,7 +1448,14 @@ function SectionEditor({
       )}
 
       {section.sectionType === "participants" && (
-        <ParticipantsFields eventId={eventId} />
+        <ParticipantsFields
+          eventId={eventId}
+          persons={persons}
+          onChange={(next) => {
+            onPersonsChange(next);
+            onAssetsChanged();
+          }}
+        />
       )}
 
       {section.sectionType === "vendors" && (
@@ -1340,6 +1506,7 @@ function SectionEditor({
             <option value={4}>4</option>
           </select>
         </div>
+        <GalleryMediaField eventId={eventId} onChanged={onAssetsChanged} />
         </>
       )}
 
@@ -1366,6 +1533,7 @@ function SectionEditor({
             />
             Εμφάνιση χάρτη
           </label>
+          <VenueFields eventId={eventId} onChanged={onAssetsChanged} />
         </>
       )}
 
@@ -1380,16 +1548,282 @@ function SectionEditor({
   );
 }
 
-function ParticipantsFields({ eventId }: { eventId: string }) {
-  const [persons, setPersons] = useState<InvitationPerson[]>([]);
+function ParticipantsFields({
+  eventId,
+  persons,
+  onChange,
+}: {
+  eventId: string;
+  persons: InvitationPerson[];
+  onChange: (next: InvitationPerson[]) => void;
+}) {
+  return <PersonsEditor eventId={eventId} persons={persons} onChange={onChange} />;
+}
+
+function ScheduleFields({
+  items,
+  onChange,
+}: {
+  items: ScheduleItem[];
+  onChange: (next: ScheduleItem[]) => void;
+}) {
+  const updateItem = (index: number, key: keyof ScheduleItem, value: string) => {
+    onChange(items.map((item, i) => (i === index ? { ...item, [key]: value } : item)));
+  };
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-between">
+        <label className="text-xs font-semibold text-[#6E6263]">Πρόγραμμα</label>
+        <button
+          type="button"
+          onClick={() => onChange([...items, emptyScheduleItem()])}
+          className="text-xs font-semibold text-[#C4993D]"
+        >
+          + Στάδιο
+        </button>
+      </div>
+      {items.map((item, index) => (
+        <div key={`${item.title}-${index}`} className="space-y-2 rounded-md border border-[#EDE8E3] p-3">
+          <input
+            type="text"
+            value={item.time}
+            onChange={(e) => updateItem(index, "time", e.target.value)}
+            placeholder="Ώρα π.χ. 18:00"
+            className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]"
+          />
+          <input
+            type="text"
+            value={item.title}
+            onChange={(e) => updateItem(index, "title", e.target.value)}
+            placeholder="Τίτλος"
+            className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]"
+          />
+          <input
+            type="text"
+            value={item.description ?? ""}
+            onChange={(e) => updateItem(index, "description", e.target.value)}
+            placeholder="Περιγραφή"
+            className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]"
+          />
+          <button
+            type="button"
+            onClick={() => onChange(items.filter((_, i) => i !== index))}
+            className="text-xs text-red-500"
+          >
+            Διαγραφή
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function VenueFields({ eventId, onChanged }: { eventId: string; onChanged: () => void }) {
+  const [venues, setVenues] = useState<InvitationVenue[]>([]);
+  const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [time, setTime] = useState("");
+  const [maps, setMaps] = useState("");
+  const [venueType, setVenueType] = useState("Reception");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    api<InvitationPerson[]>(`/api/v1/events/${eventId}/persons`)
-      .then(setPersons)
-      .catch(() => setPersons([]));
+    api<InvitationVenue[]>(`/api/v1/events/${eventId}/venues`)
+      .then(setVenues)
+      .catch(() => setVenues([]));
   }, [eventId]);
 
-  return <PersonsEditor eventId={eventId} persons={persons} onChange={setPersons} />;
+  const add = async () => {
+    if (!name.trim()) return;
+    setSaving(true);
+    try {
+      const created = await api<InvitationVenue>(`/api/v1/events/${eventId}/venues`, {
+        method: "POST",
+        body: JSON.stringify({
+          name: name.trim(),
+          venueType,
+          address: address || null,
+          city: city || null,
+          googleMapsUrl: maps || null,
+          time: time || null,
+        }),
+      });
+      setVenues((prev) => [...prev, created]);
+      setName("");
+      setAddress("");
+      setCity("");
+      setTime("");
+      setMaps("");
+      onChanged();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (venueId: string) => {
+    await api(`/api/v1/events/${eventId}/venues/${venueId}`, { method: "DELETE" });
+    setVenues((prev) => prev.filter((v) => v.id !== venueId));
+    onChanged();
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold text-[#6E6263]">Χώροι εκδήλωσης</p>
+      {venues.map((v) => (
+        <div key={v.id} className="flex items-start justify-between gap-2 rounded-md border border-[#EDE8E3] p-3">
+          <div>
+            <p className="text-sm font-medium text-[#1C1516]">{v.name}</p>
+            <p className="text-xs text-[#6E6263]">{[v.city, v.address, v.time].filter(Boolean).join(" · ")}</p>
+          </div>
+          <button type="button" onClick={() => remove(v.id)} className="text-xs text-red-500">
+            Διαγραφή
+          </button>
+        </div>
+      ))}
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Όνομα χώρου" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
+      <select value={venueType} onChange={(e) => setVenueType(e.target.value)} className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]">
+        <option value="Church">Εκκλησία</option>
+        <option value="Reception">Δεξίωση</option>
+        <option value="Ceremony">Τελετή</option>
+        <option value="Party">Πάρτι</option>
+        <option value="Custom">Άλλο</option>
+      </select>
+      <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Διεύθυνση" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
+      <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Πόλη" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
+      <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="Ώρα π.χ. 18:00" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
+      <input value={maps} onChange={(e) => setMaps(e.target.value)} placeholder="Google Maps URL" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
+      <button
+        type="button"
+        onClick={add}
+        disabled={saving}
+        className="w-full rounded-md border border-[#C4993D] px-3 py-2 text-xs font-semibold text-[#C4993D]"
+      >
+        Προσθήκη χώρου
+      </button>
+    </div>
+  );
+}
+
+function CoverImageField({ eventId, onChanged }: { eventId: string; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false);
+
+  const upload = async (file: File) => {
+    setBusy(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`${API_BASE}/api/v1/events/${eventId}/media?sortOrder=0`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      if (!res.ok) return;
+      const media = (await res.json()) as { id: string };
+      await api(`/api/v1/events/${eventId}/cover`, {
+        method: "PUT",
+        body: JSON.stringify({ mediaId: media.id }),
+      });
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div>
+      <label className="mb-1.5 block text-xs font-semibold text-[#6E6263]">Κεντρική φωτογραφία</label>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={busy}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void upload(file);
+          e.target.value = "";
+        }}
+        className="block w-full text-xs text-[#6E6263]"
+      />
+    </div>
+  );
+}
+
+function GalleryMediaField({ eventId, onChanged }: { eventId: string; onChanged: () => void }) {
+  const [items, setItems] = useState<InvitationGalleryItem[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const reload = async () => {
+    const media = await api<
+      { id: string; mediaType: string; url: string; thumbnailUrl: string | null; altText: string | null; sortOrder: number }[]
+    >(`/api/v1/events/${eventId}/media?source=owner`);
+    setItems(
+      media
+        .filter((m) => m.mediaType === "Image")
+        .sort((a, b) => a.sortOrder - b.sortOrder)
+        .map((m) => ({ id: m.id, url: m.url, thumbnailUrl: m.thumbnailUrl, altText: m.altText }))
+    );
+  };
+
+  useEffect(() => {
+    void reload().catch(() => setItems([]));
+  }, [eventId]);
+
+  const upload = async (file: File) => {
+    setBusy(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch(`${API_BASE}/api/v1/events/${eventId}/media`, {
+        method: "POST",
+        credentials: "include",
+        body: formData,
+      });
+      if (!res.ok) return;
+      await reload();
+      onChanged();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (mediaId: string) => {
+    await api(`/api/v1/events/${eventId}/media/${mediaId}`, { method: "DELETE" });
+    setItems((prev) => prev.filter((i) => i.id !== mediaId));
+    onChanged();
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold text-[#6E6263]">Φωτογραφίες γκαλερί</p>
+      <div className="grid grid-cols-3 gap-2">
+        {items.map((item) => (
+          <div key={item.id} className="relative overflow-hidden rounded-md">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={item.thumbnailUrl || item.url} alt="" className="aspect-square w-full object-cover" />
+            <button
+              type="button"
+              onClick={() => remove(item.id)}
+              className="absolute right-1 top-1 rounded bg-black/60 px-1.5 py-0.5 text-[10px] text-white"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+      </div>
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={busy}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) void upload(file);
+          e.target.value = "";
+        }}
+        className="block w-full text-xs text-[#6E6263]"
+      />
+    </div>
+  );
 }
 
 function WishesFields({ eventId }: { eventId: string }) {

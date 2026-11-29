@@ -11,12 +11,38 @@ export const WEDDING_STYLE_IDS = [
   "dusty",
   "greengold",
   "geometric",
+  "video",
+] as const;
+
+export const EVENT_LANDING_STYLE_IDS = [
+  "baptism",
+  "birthday",
+  "corporate",
+  "conference",
+  "engagement",
+  "graduation",
+  "anniversary",
+  "babyshower",
+  "holiday",
+  "nameday",
+  "kidsparty",
+] as const;
+
+export const INVITATION_STYLE_IDS = [
+  ...WEDDING_STYLE_IDS,
+  ...EVENT_LANDING_STYLE_IDS,
 ] as const;
 
 export type WeddingStyleId = (typeof WEDDING_STYLE_IDS)[number];
+export type EventLandingStyleId = (typeof EVENT_LANDING_STYLE_IDS)[number];
+export type InvitationStyleId = (typeof INVITATION_STYLE_IDS)[number];
 
 export function isWeddingStyleId(value: string | null | undefined): value is WeddingStyleId {
   return !!value && (WEDDING_STYLE_IDS as readonly string[]).includes(value);
+}
+
+export function isInvitationStyleId(value: string | null | undefined): value is InvitationStyleId {
+  return !!value && (INVITATION_STYLE_IDS as readonly string[]).includes(value);
 }
 
 export interface InvitationVenue {
@@ -74,7 +100,7 @@ export interface InvitationViewModel {
   coverImageUrl: string | null;
   locale: string;
   slug: string;
-  styleId: WeddingStyleId;
+  styleId: InvitationStyleId;
   isPreview?: boolean;
   /** Short hero line above the title (from hero.subtitle). */
   eyebrow: string | null;
@@ -93,6 +119,13 @@ export interface InvitationViewModel {
   };
   wishes: GuestWishItem[];
   sections: {
+    hero: InvitationSectionState;
+    welcome: InvitationSectionState;
+    countdown: InvitationSectionState;
+    details: InvitationSectionState;
+    venue: InvitationSectionState;
+    rsvp: InvitationSectionState;
+    footer: InvitationSectionState;
     video: InvitationSectionState;
     coupleGallery: InvitationSectionState;
     weddingCast: InvitationSectionState;

@@ -1,41 +1,18 @@
-import type { ComponentType } from "react";
-import type { InvitationViewModel, WeddingStyleId } from "../types";
-import { RusticInvitation } from "./RusticInvitation";
-import { BohoInvitation } from "./BohoInvitation";
-import { MinimalInvitation } from "./MinimalInvitation";
-import { VintageInvitation } from "./VintageInvitation";
-import { ElegantInvitation } from "./ElegantInvitation";
-import { FloralRomanceInvitation } from "./FloralRomanceInvitation";
-import { BotanicalWreathInvitation } from "./BotanicalWreathInvitation";
-import { DustyBlueInvitation } from "./DustyBlueInvitation";
-import { GreenGoldInvitation } from "./GreenGoldInvitation";
-import { GeometricFloralInvitation } from "./GeometricFloralInvitation";
-
-export const WEDDING_TEMPLATE_COMPONENTS: Record<
-  WeddingStyleId,
-  ComponentType<{ data: InvitationViewModel }>
-> = {
-  rustic: RusticInvitation,
-  boho: BohoInvitation,
-  minimal: MinimalInvitation,
-  vintage: VintageInvitation,
-  elegant: ElegantInvitation,
-  floral: FloralRomanceInvitation,
-  wreath: BotanicalWreathInvitation,
-  dusty: DustyBlueInvitation,
-  greengold: GreenGoldInvitation,
-  geometric: GeometricFloralInvitation,
-};
-
 export {
-  RusticInvitation,
-  BohoInvitation,
-  MinimalInvitation,
-  VintageInvitation,
-  ElegantInvitation,
-  FloralRomanceInvitation,
-  BotanicalWreathInvitation,
-  DustyBlueInvitation,
-  GreenGoldInvitation,
-  GeometricFloralInvitation,
-};
+  INVITATION_TEMPLATE_COMPONENTS,
+  WEDDING_TEMPLATE_COMPONENTS,
+} from "./registry";
+export { InvitationRenderer } from "./InvitationRenderer";
+export { RusticInvitation } from "./RusticInvitation";
+export { BohoInvitation } from "./BohoInvitation";
+export { MinimalInvitation } from "./MinimalInvitation";
+export { VintageInvitation } from "./VintageInvitation";
+export { ElegantInvitation } from "./ElegantInvitation";
+export { FloralRomanceInvitation } from "./FloralRomanceInvitation";
+export { BotanicalWreathInvitation } from "./BotanicalWreathInvitation";
+export { DustyBlueInvitation } from "./DustyBlueInvitation";
+export { GreenGoldInvitation } from "./GreenGoldInvitation";
+export { GeometricFloralInvitation } from "./GeometricFloralInvitation";
+export { VideoInvitation } from "./VideoInvitation";
+export { BaptismInvitation } from "./BaptismInvitation";
+export { BirthdayInvitation } from "./BirthdayInvitation";

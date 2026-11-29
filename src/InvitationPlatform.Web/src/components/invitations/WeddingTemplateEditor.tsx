@@ -27,7 +27,7 @@ import {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 const WEDDING_FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Great+Vibes&family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Raleway:wght@300;400;500;600&display=swap";
+  "https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;1,6..96,400&family=Cinzel:wght@400;600&family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Great+Vibes&family=Lato:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Raleway:wght@300;400;500;600&display=swap";
 
 interface SectionData {
   id: string;
@@ -153,6 +153,11 @@ const STYLE_IMAGE_SLOTS: Record<WeddingStyleId, ImageSlot[]> = {
   dusty: [{ sortOrder: 0, label: "Κάρτα / εξώφυλλο", hint: "Κύρια εικόνα" }],
   greengold: [{ sortOrder: 0, label: "Κάρτα / εξώφυλλο", hint: "Κύρια εικόνα" }],
   geometric: [{ sortOrder: 0, label: "Κάρτα / εξώφυλλο", hint: "Κύρια εικόνα" }],
+  video: [
+    { sortOrder: 0, label: "Κινηματογραφικό εξώφυλλο", hint: "Hero / poster" },
+    { sortOrder: 1, label: "Film still", hint: "Δεύτερη εικόνα" },
+    { sortOrder: 2, label: "Τοποθεσία", hint: "Τρίτη εικόνα" },
+  ],
 };
 
 const VENUE_TYPES = ["Church", "Reception", "Ceremony", "Party", "Custom"] as const;
@@ -419,6 +424,13 @@ export function WeddingTemplateEditor({
     },
     wishes,
     sections: {
+      hero: sectionState(invitation.sections, "hero"),
+      welcome: sectionState(invitation.sections, "welcome_text"),
+      countdown: sectionState(invitation.sections, "countdown"),
+      details: sectionState(invitation.sections, "event_details"),
+      venue: sectionState(invitation.sections, "venue"),
+      rsvp: sectionState(invitation.sections, "rsvp"),
+      footer: sectionState(invitation.sections, "footer"),
       video: {
         ...sectionState(invitation.sections, "video"),
         config: {

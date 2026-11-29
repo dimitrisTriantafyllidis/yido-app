@@ -10,8 +10,8 @@ import {
   coupleInitials,
   cfg,
 } from "./classic-ornaments";
-import { WEDDING_TEMPLATE_COMPONENTS } from "@/components/invitations/templates";
-import { resolveWeddingStyle, toInvitationViewModel } from "@/components/invitations/to-view-model";
+import { InvitationRenderer } from "@/components/invitations/templates";
+import { resolveInvitationStyle, toInvitationViewModel } from "@/components/invitations/to-view-model";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -260,11 +260,9 @@ function PublicInvitationInner() {
 
   const { event, invitation } = data;
   const media = data.media ?? [];
-  const weddingStyle = resolveWeddingStyle(invitation.template?.category);
-  if (weddingStyle) {
-    const viewModel = toInvitationViewModel(data, weddingStyle);
-    const Template = WEDDING_TEMPLATE_COMPONENTS[weddingStyle];
-    return <Template data={viewModel} />;
+  const invitationStyle = resolveInvitationStyle(invitation.template?.category);
+  if (invitationStyle) {
+    return <InvitationRenderer data={toInvitationViewModel(data, invitationStyle)} />;
   }
 
   const images = media.filter((m) => m.mediaType === "Image");

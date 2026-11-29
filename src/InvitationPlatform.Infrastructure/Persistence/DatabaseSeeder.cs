@@ -285,6 +285,7 @@ public static class DatabaseSeeder
                 (Guid.Parse("00000000-0000-0000-0000-000000000217"), "dusty", "Dusty Blue", "Απαλό μπλε & ροζ υδατογραφία", 7, "/templates/dusty.svg"),
                 (Guid.Parse("00000000-0000-0000-0000-000000000218"), "greengold", "Green & Gold", "Editorial Save the Date, πράσινο & χρυσό", 8, "/templates/greengold.svg"),
                 (Guid.Parse("00000000-0000-0000-0000-000000000219"), "geometric", "Geometric Floral", "Γεωμετρικό πλαίσιο & peony", 9, "/templates/geometric.svg"),
+                (Guid.Parse("00000000-0000-0000-0000-000000000220"), "video", "Cinematic", "Κινηματογραφική αφήγηση & dark aesthetic", 10, "/templates/elegant.svg"),
             };
 
             var rusticTemplate = null as InvitationTemplate;
@@ -337,7 +338,7 @@ public static class DatabaseSeeder
                 Name = "Βάπτιση",
                 Description = "Χαρούμενη πρόσκληση βάπτισης",
                 EventType = EventType.Baptism,
-                Category = "classic",
+                Category = "baptism",
                 PreviewImageUrl = "/templates/classic.svg",
                 DefaultThemeId = baptismTheme.Id,
                 SortOrder = 20
@@ -773,6 +774,7 @@ public static class DatabaseSeeder
 
         await SeedBirthdayTemplateIfMissingAsync(context);
         await SeedClassicGreekWeddingTemplatesAsync(context);
+        await SeedEventLandingTemplatesAsync(context);
         await ApplyClassicFigmaSkinAsync(context);
 
         // Demo seed: enable guest uploads + seating on the sample wedding
@@ -831,6 +833,7 @@ public static class DatabaseSeeder
             (Guid.Parse("00000000-0000-0000-0000-000000000217"), "dusty", "Dusty Blue", "Απαλό μπλε & ροζ υδατογραφία", 7, "/templates/dusty.svg"),
             (Guid.Parse("00000000-0000-0000-0000-000000000218"), "greengold", "Green & Gold", "Editorial Save the Date, πράσινο & χρυσό", 8, "/templates/greengold.svg"),
             (Guid.Parse("00000000-0000-0000-0000-000000000219"), "geometric", "Geometric Floral", "Γεωμετρικό πλαίσιο & peony", 9, "/templates/geometric.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000220"), "video", "Cinematic", "Κινηματογραφική αφήγηση & dark aesthetic", 10, "/templates/elegant.svg"),
         };
 
         var sectionTypes = new[]
@@ -944,6 +947,132 @@ public static class DatabaseSeeder
         }
     }
 
+    private static async Task SeedEventLandingTemplatesAsync(ApplicationDbContext context)
+    {
+        var theme = await context.Themes.FirstOrDefaultAsync(t =>
+            t.Id == Guid.Parse("00000000-0000-0000-0000-000000000100"));
+        theme ??= await context.Themes.FirstOrDefaultAsync();
+        if (theme is null) return;
+
+        var landing = new (Guid id, string category, string name, string description, EventType type, int sort, string preview)[]
+        {
+            (Guid.Parse("00000000-0000-0000-0000-000000000221"), "corporate", "Εταιρική", "Επαγγελματική σελίδα εκδήλωσης", EventType.Corporate, 40, "/templates/minimal.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000222"), "conference", "Συνέδριο", "Μοντέρνα πρόσκληση συνεδρίου", EventType.Corporate, 41, "/templates/minimal.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000223"), "engagement", "Αρραβώνας", "Ρομαντική πρόσκληση αρραβώνα", EventType.Engagement, 42, "/templates/floral.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000224"), "graduation", "Αποφοίτηση", "Εορταστική πρόσκληση αποφοίτησης", EventType.Custom, 43, "/templates/classic.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000225"), "anniversary", "Επέτειος", "Χρυσή ή ασημένια επέτειος", EventType.Custom, 44, "/templates/classic.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000226"), "babyshower", "Baby Shower", "Απαλή πρόσκληση καλωσορίσματος", EventType.Party, 45, "/templates/vintage.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000227"), "holiday", "Εορταστικό Πάρτι", "Χριστουγεννιάτικη & γιορτινή σελίδα", EventType.Party, 46, "/templates/elegant.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000228"), "nameday", "Ονομαστική Εορτή", "Ζεστή πρόσκληση γιορτής", EventType.Party, 47, "/templates/vintage.svg"),
+            (Guid.Parse("00000000-0000-0000-0000-000000000229"), "kidsparty", "Παιδικό Πάρτι", "Πολύχρωμη παιδική γιορτή", EventType.Party, 48, "/templates/birthday.svg"),
+        };
+
+        var sectionTypes = EventLandingSectionCatalog();
+
+        foreach (var (id, category, name, description, type, sort, preview) in landing)
+        {
+            var existing = await context.InvitationTemplates.FirstOrDefaultAsync(t => t.Id == id);
+            if (existing is null)
+            {
+                context.InvitationTemplates.Add(new InvitationTemplate
+                {
+                    Id = id,
+                    Name = name,
+                    Description = description,
+                    EventType = type,
+                    Category = category,
+                    PreviewImageUrl = preview,
+                    DefaultThemeId = theme.Id,
+                    SortOrder = sort,
+                    IsActive = true
+                });
+                foreach (var (sectionType, sortOrder, isRequired, isEnabled, defaultConfig) in sectionTypes)
+                {
+                    context.TemplateSectionDefinitions.Add(new TemplateSectionDefinition
+                    {
+                        TemplateId = id,
+                        SectionType = sectionType,
+                        DefaultSortOrder = sortOrder,
+                        IsRequired = isRequired,
+                        IsEnabledByDefault = isEnabled,
+                        DefaultConfigJson = defaultConfig
+                    });
+                }
+            }
+            else
+            {
+                existing.Name = name;
+                existing.Description = description;
+                existing.Category = category;
+                existing.EventType = type;
+                existing.PreviewImageUrl = preview;
+                existing.SortOrder = sort;
+                existing.IsActive = true;
+            }
+        }
+
+        await context.SaveChangesAsync();
+        await SyncEventLandingSectionCatalogAsync(context);
+        await context.SaveChangesAsync();
+    }
+
+    private static (string sectionType, int sortOrder, bool isRequired, bool isEnabled, string defaultConfig)[] EventLandingSectionCatalog() =>
+    [
+        ("hero", 0, true, true, "{\"title\":\"\",\"subtitle\":\"Σας προσκαλούμε\",\"overlayOpacity\":0.35}"),
+        ("welcome_text", 1, false, true, "{\"heading\":\"Καλώς ήρθατε\",\"text\":\"\"}"),
+        ("event_details", 2, true, true, "{\"heading\":\"Λεπτομέρειες\",\"dateLabel\":\"Ημερομηνία\",\"timeLabel\":\"Ώρα\",\"placeLabel\":\"Τοποθεσία\"}"),
+        ("countdown", 3, false, true, "{\"heading\":\"Αντίστροφη μέτρηση\",\"showSeconds\":true}"),
+        ("venue", 4, true, true, "{\"heading\":\"Τοποθεσία\",\"showMap\":true,\"mapsLabel\":\"Οδηγίες (Google Maps)\"}"),
+        ("participants", 5, false, false, "{\"heading\":\"Πρόσωπα\",\"title\":\"Πρόσωπα\",\"subtitle\":\"\"}"),
+        ("gallery", 6, false, true, "{\"heading\":\"Φωτογραφίες\",\"columns\":3}"),
+        ("video", 7, false, false, "{\"heading\":\"Βίντεο\",\"title\":\"Βίντεο\",\"subtitle\":\"\"}"),
+        ("rsvp", 8, false, true, "{\"heading\":\"RSVP\",\"showPlusOne\":true,\"attendingYes\":\"Θα έρθω\",\"attendingNo\":\"Δεν μπορώ\",\"submitLabel\":\"Αποστολή\"}"),
+        ("wishes", 9, false, false, "{\"heading\":\"Ευχές\",\"title\":\"Ευχές\",\"subtitle\":\"Βιβλίο Ευχών\"}"),
+        ("quiz", 10, false, false, "{\"heading\":\"Κουίζ\",\"title\":\"Κουίζ\",\"subtitle\":\"\"}"),
+        ("vendors", 11, false, false, "{\"heading\":\"Συνεργάτες\",\"title\":\"Συνεργάτες\",\"subtitle\":\"\"}"),
+        ("footer", 12, true, true, "{\"text\":\"Σας περιμένουμε με χαρά!\"}")
+    ];
+
+    private static async Task EnsureTemplateSectionDefsAsync(
+        ApplicationDbContext context,
+        Guid templateId,
+        (string sectionType, int sortOrder, bool isRequired, bool isEnabled, string defaultConfig)[] sectionTypes)
+    {
+        var existingTypes = await context.TemplateSectionDefinitions
+            .Where(d => d.TemplateId == templateId)
+            .Select(d => d.SectionType)
+            .ToListAsync();
+        foreach (var (sectionType, sortOrder, isRequired, isEnabled, defaultConfig) in sectionTypes)
+        {
+            if (existingTypes.Contains(sectionType)) continue;
+            context.TemplateSectionDefinitions.Add(new TemplateSectionDefinition
+            {
+                TemplateId = templateId,
+                SectionType = sectionType,
+                DefaultSortOrder = sortOrder,
+                IsRequired = isRequired,
+                IsEnabledByDefault = isEnabled,
+                DefaultConfigJson = defaultConfig
+            });
+        }
+    }
+
+    private static async Task SyncEventLandingSectionCatalogAsync(ApplicationDbContext context)
+    {
+        var landingCategories = new[]
+        {
+            "baptism", "birthday", "corporate", "conference", "engagement",
+            "graduation", "anniversary", "babyshower", "holiday", "nameday", "kidsparty"
+        };
+        var ids = await context.InvitationTemplates
+            .Where(t => t.Category != null && landingCategories.Contains(t.Category))
+            .Select(t => t.Id)
+            .ToListAsync();
+        var catalog = EventLandingSectionCatalog();
+        foreach (var id in ids)
+            await EnsureTemplateSectionDefsAsync(context, id, catalog);
+    }
+
     private static async Task SeedBirthdayTemplateIfMissingAsync(ApplicationDbContext context)
     {
         var baptismThemeId = Guid.Parse("00000000-0000-0000-0000-000000000103");
@@ -972,6 +1101,7 @@ public static class DatabaseSeeder
         {
             if (baptismTemplate.DefaultThemeId != baptismThemeId)
                 baptismTemplate.DefaultThemeId = baptismThemeId;
+            baptismTemplate.Category = "baptism";
             baptismTemplate.PreviewImageUrl = "/templates/classic.svg";
             await context.SaveChangesAsync();
         }
