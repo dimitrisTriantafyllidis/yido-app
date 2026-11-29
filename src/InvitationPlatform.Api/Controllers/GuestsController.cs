@@ -175,8 +175,10 @@ public class GuestsController(
 
         try
         {
-            var currentCount = await db.Guests.CountAsync(g => g.EventId == eventId && g.TenantId == tenantId);
-            await entitlements.EnsureWithinIntegerLimitAsync(tenantId, eventId, "max_guests", currentCount);
+            // max_guests counts invited people: each guest plus the companions they may bring.
+            var currentPeople = await CountInvitedPeopleAsync(tenantId, eventId);
+            await entitlements.EnsureCapacityAsync(tenantId, eventId, "max_guests",
+                currentPeople, PeopleFor(request.AllowedPlusOnes));
         }
         catch (EntitlementException ex)
         {
@@ -221,6 +223,25 @@ public class GuestsController(
             .FirstOrDefaultAsync();
 
         if (guest is null) return NotFound();
+
+        var addedPeople = PeopleFor(request.AllowedPlusOnes) - PeopleFor(guest.AllowedPlusOnes);
+        if (addedPeople > 0)
+        {
+            try
+            {
+                var currentPeople = await CountInvitedPeopleAsync(tenantContext.TenantId.Value, eventId);
+                await entitlements.EnsureCapacityAsync(tenantContext.TenantId.Value, eventId, "max_guests",
+                    currentPeople, addedPeople);
+            }
+            catch (EntitlementException ex)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+                {
+                    Title = ex.Message,
+                    Status = StatusCodes.Status403Forbidden
+                });
+            }
+        }
 
         guest.FirstName = request.FirstName;
         guest.LastName = request.LastName;
@@ -361,6 +382,13 @@ public class GuestsController(
 
         return Ok(new { queued = guestsToSend.Count, message = $"Αποστέλλονται {guestsToSend.Count} προσκλήσεις..." });
     }
+
+    private static int PeopleFor(int allowedPlusOnes) => 1 + Math.Max(0, allowedPlusOnes);
+
+    private Task<int> CountInvitedPeopleAsync(Guid tenantId, Guid eventId) =>
+        db.Guests
+            .Where(g => g.EventId == eventId && g.TenantId == tenantId)
+            .SumAsync(g => 1 + (g.AllowedPlusOnes > 0 ? g.AllowedPlusOnes : 0));
 }
 
 public record SendInvitationsRequest(

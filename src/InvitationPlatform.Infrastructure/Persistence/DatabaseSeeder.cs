@@ -1,3 +1,4 @@
+using InvitationPlatform.Domain.Catalog;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
@@ -511,155 +512,48 @@ public static class DatabaseSeeder
             }
         }
 
-        // Seed packages and features
-        if (!await context.Packages.AnyAsync())
+        // Packages and features: synced on every start, so the catalog in code is the source of truth.
+        await SyncPackageCatalogAsync(context);
+
+        // Events created before the Free tier existed get a Free subscription, so they can publish.
+        var eventsWithoutSub = await context.Events
+            .IgnoreQueryFilters()
+            .Where(e => !e.IsDeleted && !context.Subscriptions.IgnoreQueryFilters().Any(s => s.EventId == e.Id))
+            .Where(e => e.Id != Guid.Parse("00000000-0000-0000-0000-000000000010"))
+            .Select(e => new { e.Id, e.TenantId })
+            .ToListAsync();
+        foreach (var e in eventsWithoutSub)
         {
-            // Features
-            var features = new (string key, string name, string category, FeatureValueType vt)[]
+            context.Subscriptions.Add(new Subscription
             {
-                ("custom_slug", "Custom URL slug", "invitation", FeatureValueType.Boolean),
-                ("rsvp_full", "Full RSVP (meal, questions, +1)", "rsvp", FeatureValueType.Boolean),
-                ("max_guests", "Maximum guests", "guests", FeatureValueType.Integer),
-                ("gallery", "Photo gallery", "media", FeatureValueType.Boolean),
-                ("max_photos", "Maximum gallery photos", "media", FeatureValueType.Integer),
-                ("video_section", "Video invitation section", "media", FeatureValueType.Boolean),
-                ("background_audio", "Background audio", "media", FeatureValueType.Boolean),
-                ("qr_code", "QR code generation", "sharing", FeatureValueType.Boolean),
-                ("gift_list", "Gift list / IBAN", "features", FeatureValueType.Boolean),
-                ("custom_colors", "Custom color palette", "design", FeatureValueType.Boolean),
-                ("custom_fonts", "Custom font selection", "design", FeatureValueType.String),
-                ("premium_templates", "Premium templates", "design", FeatureValueType.Boolean),
-                ("printable_upload", "Printable invitation upload", "media", FeatureValueType.Boolean),
-                ("guest_photo_uploads", "Guest photo uploads via QR", "media", FeatureValueType.Boolean),
-                ("excel_export", "Excel export", "data", FeatureValueType.Boolean),
-                ("max_emails", "Email notifications limit", "notifications", FeatureValueType.Integer),
-                ("event_duration_months", "Event active duration (months)", "lifecycle", FeatureValueType.Integer),
-                ("seating_plan", "Reception seating / table management", "guests", FeatureValueType.Boolean),
-            };
+                TenantId = e.TenantId,
+                EventId = e.Id,
+                PackageId = PackageCatalog.FreeId,
+                Status = SubscriptionStatus.Active,
+                PaidAmount = 0m,
+                PaidCurrency = "EUR",
+                ActivatedAt = DateTime.UtcNow
+            });
+        }
+        if (eventsWithoutSub.Count > 0) await context.SaveChangesAsync();
 
-            var featureEntities = new Dictionary<string, Feature>();
-            foreach (var (key, name, category, vt) in features)
+        // Demo subscription for the demo event
+        var demoEventForSub = await context.Events.FirstOrDefaultAsync(e => e.Id == Guid.Parse("00000000-0000-0000-0000-000000000010"));
+        if (demoEventForSub != null && !await context.Subscriptions.AnyAsync(s => s.EventId == demoEventForSub.Id))
+        {
+            context.Subscriptions.Add(new Subscription
             {
-                var f = new Feature { Key = key, Name = name, Category = category, ValueType = vt };
-                context.Features.Add(f);
-                featureEntities[key] = f;
-            }
+                TenantId = demoEventForSub.TenantId,
+                EventId = demoEventForSub.Id,
+                PackageId = PackageCatalog.GoldId,
+                Status = SubscriptionStatus.Active,
+                PaidAmount = 119m,
+                PaidCurrency = "EUR",
+                PaidAt = DateTime.UtcNow,
+                ActivatedAt = DateTime.UtcNow,
+                ExpiresAt = demoEventForSub.EventDate?.AddMonths(3)
+            });
             await context.SaveChangesAsync();
-
-            // Packages
-            var mini = new Package
-            {
-                Id = Guid.Parse("00000000-0000-0000-0000-000000000401"),
-                Name = "mini",
-                DisplayName = "Mini",
-                Description = "Ιδανικό για μικρές εκδηλώσεις με βασικές ανάγκες",
-                Tier = PackageTier.Mini,
-                PriceAmount = 49m,
-                SortOrder = 0
-            };
-            var digital = new Package
-            {
-                Id = Guid.Parse("00000000-0000-0000-0000-000000000402"),
-                Name = "digital",
-                DisplayName = "Digital",
-                Description = "Η πλήρης ψηφιακή πρόσκληση με όλα τα εργαλεία",
-                Tier = PackageTier.Digital,
-                PriceAmount = 99m,
-                SortOrder = 1
-            };
-            var video = new Package
-            {
-                Id = Guid.Parse("00000000-0000-0000-0000-000000000403"),
-                Name = "video",
-                DisplayName = "Video",
-                Description = "Η premium εμπειρία με video, audio και απεριόριστες δυνατότητες",
-                Tier = PackageTier.Video,
-                PriceAmount = 179m,
-                SortOrder = 2
-            };
-            context.Packages.AddRange(mini, digital, video);
-            await context.SaveChangesAsync();
-
-            // Package features - Mini
-            AddFeature(context, mini.Id, featureEntities, "custom_slug", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "rsvp_full", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "max_guests", intVal: 100);
-            AddFeature(context, mini.Id, featureEntities, "gallery", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "max_photos", intVal: 0);
-            AddFeature(context, mini.Id, featureEntities, "video_section", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "background_audio", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "qr_code", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "gift_list", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "custom_colors", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "custom_fonts", strVal: "none");
-            AddFeature(context, mini.Id, featureEntities, "premium_templates", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "printable_upload", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "guest_photo_uploads", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "excel_export", boolVal: false);
-            AddFeature(context, mini.Id, featureEntities, "max_emails", intVal: 0);
-            AddFeature(context, mini.Id, featureEntities, "event_duration_months", intVal: 3);
-            AddFeature(context, mini.Id, featureEntities, "seating_plan", boolVal: false);
-
-            // Package features - Digital
-            AddFeature(context, digital.Id, featureEntities, "custom_slug", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "rsvp_full", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "max_guests", intVal: 300);
-            AddFeature(context, digital.Id, featureEntities, "gallery", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "max_photos", intVal: 20);
-            AddFeature(context, digital.Id, featureEntities, "video_section", boolVal: false);
-            AddFeature(context, digital.Id, featureEntities, "background_audio", boolVal: false);
-            AddFeature(context, digital.Id, featureEntities, "qr_code", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "gift_list", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "custom_colors", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "custom_fonts", strVal: "limited");
-            AddFeature(context, digital.Id, featureEntities, "premium_templates", boolVal: false);
-            AddFeature(context, digital.Id, featureEntities, "printable_upload", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "guest_photo_uploads", boolVal: false);
-            AddFeature(context, digital.Id, featureEntities, "excel_export", boolVal: true);
-            AddFeature(context, digital.Id, featureEntities, "max_emails", intVal: 100);
-            AddFeature(context, digital.Id, featureEntities, "event_duration_months", intVal: 6);
-            AddFeature(context, digital.Id, featureEntities, "seating_plan", boolVal: false);
-
-            // Package features - Video
-            AddFeature(context, video.Id, featureEntities, "custom_slug", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "rsvp_full", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "max_guests", intVal: 500);
-            AddFeature(context, video.Id, featureEntities, "gallery", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "max_photos", intVal: 50);
-            AddFeature(context, video.Id, featureEntities, "video_section", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "background_audio", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "qr_code", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "gift_list", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "custom_colors", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "custom_fonts", strVal: "full");
-            AddFeature(context, video.Id, featureEntities, "premium_templates", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "printable_upload", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "guest_photo_uploads", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "excel_export", boolVal: true);
-            AddFeature(context, video.Id, featureEntities, "max_emails", intVal: 300);
-            AddFeature(context, video.Id, featureEntities, "event_duration_months", intVal: 12);
-            AddFeature(context, video.Id, featureEntities, "seating_plan", boolVal: true);
-
-            await context.SaveChangesAsync();
-
-            // Create demo subscription for the demo event
-            var demoEvent = await context.Events.FirstOrDefaultAsync(e => e.Id == Guid.Parse("00000000-0000-0000-0000-000000000010"));
-            if (demoEvent != null)
-            {
-                context.Subscriptions.Add(new Subscription
-                {
-                    TenantId = demoEvent.TenantId,
-                    EventId = demoEvent.Id,
-                    PackageId = digital.Id,
-                    Status = SubscriptionStatus.Active,
-                    PaidAmount = 99m,
-                    PaidCurrency = "EUR",
-                    PaidAt = DateTime.UtcNow,
-                    ActivatedAt = DateTime.UtcNow,
-                    ExpiresAt = DateTime.UtcNow.AddMonths(6)
-                });
-                await context.SaveChangesAsync();
-            }
         }
 
         if (await context.Packages.AnyAsync() && !await context.AddOnProducts.AnyAsync())
@@ -715,60 +609,6 @@ public static class DatabaseSeeder
                 BooleanValue = true,
                 SortOrder = 2
             });
-            await context.SaveChangesAsync();
-        }
-
-        // Idempotent: ensure guest_photo_uploads feature exists on existing DBs
-        if (!await context.Features.AnyAsync(f => f.Key == "guest_photo_uploads"))
-        {
-            var feature = new Feature
-            {
-                Id = Guid.NewGuid(),
-                Key = "guest_photo_uploads",
-                Name = "Guest photo uploads via QR",
-                Category = "media",
-                ValueType = FeatureValueType.Boolean
-            };
-            context.Features.Add(feature);
-            await context.SaveChangesAsync();
-
-            var packages = await context.Packages.ToListAsync();
-            foreach (var pkg in packages)
-            {
-                context.PackageFeatures.Add(new PackageFeature
-                {
-                    PackageId = pkg.Id,
-                    FeatureId = feature.Id,
-                    BooleanValue = pkg.Tier == PackageTier.Video
-                });
-            }
-            await context.SaveChangesAsync();
-        }
-
-        // Idempotent: ensure seating_plan feature exists on existing DBs (Video = max plan only)
-        if (!await context.Features.AnyAsync(f => f.Key == "seating_plan"))
-        {
-            var feature = new Feature
-            {
-                Id = Guid.NewGuid(),
-                Key = "seating_plan",
-                Name = "Reception seating / table management",
-                Category = "guests",
-                ValueType = FeatureValueType.Boolean
-            };
-            context.Features.Add(feature);
-            await context.SaveChangesAsync();
-
-            var packages = await context.Packages.ToListAsync();
-            foreach (var pkg in packages)
-            {
-                context.PackageFeatures.Add(new PackageFeature
-                {
-                    PackageId = pkg.Id,
-                    FeatureId = feature.Id,
-                    BooleanValue = pkg.Tier == PackageTier.Video
-                });
-            }
             await context.SaveChangesAsync();
         }
 
@@ -1240,22 +1080,74 @@ public static class DatabaseSeeder
         return current.ToJsonString();
     }
 
-    private static void AddFeature(
-        ApplicationDbContext context,
-        Guid packageId,
-        Dictionary<string, Feature> features,
-        string key,
-        bool? boolVal = null,
-        int? intVal = null,
-        string? strVal = null)
+    /// <summary>Upserts the features, packages and package values from <see cref="PackageCatalog"/>.</summary>
+    public static async Task SyncPackageCatalogAsync(ApplicationDbContext context)
     {
-        context.PackageFeatures.Add(new PackageFeature
+        // Features
+        var features = await context.Features.ToDictionaryAsync(f => f.Key);
+        foreach (var (key, name, category, valueType) in PackageCatalog.Features)
         {
-            PackageId = packageId,
-            FeatureId = features[key].Id,
-            BooleanValue = boolVal,
-            IntegerValue = intVal,
-            StringValue = strVal
-        });
+            if (!features.TryGetValue(key, out var feature))
+            {
+                feature = new Feature { Id = Guid.NewGuid(), Key = key };
+                context.Features.Add(feature);
+                features[key] = feature;
+            }
+            feature.Name = name;
+            feature.Category = category;
+            feature.ValueType = valueType;
+        }
+
+        // Retired features (and their package values)
+        foreach (var key in PackageCatalog.RetiredFeatures)
+        {
+            if (!features.TryGetValue(key, out var retired)) continue;
+            context.PackageFeatures.RemoveRange(
+                await context.PackageFeatures.Where(pf => pf.FeatureId == retired.Id).ToListAsync());
+            context.Features.Remove(retired);
+            features.Remove(key);
+        }
+        await context.SaveChangesAsync();
+
+        // Packages
+        var packages = await context.Packages.ToDictionaryAsync(p => p.Id);
+        foreach (var def in PackageCatalog.Packages)
+        {
+            if (!packages.TryGetValue(def.Id, out var package))
+            {
+                package = new Package { Id = def.Id };
+                context.Packages.Add(package);
+                packages[def.Id] = package;
+            }
+            package.Name = def.Name;
+            package.DisplayName = def.DisplayName;
+            package.Description = def.Description;
+            package.Tier = def.Tier;
+            package.PriceAmount = def.Price;
+            package.PriceCurrency = "EUR";
+            package.SortOrder = (int)def.Tier;
+            package.IsActive = true;
+        }
+        await context.SaveChangesAsync();
+
+        // Package feature values
+        var existing = await context.PackageFeatures.ToListAsync();
+        foreach (var def in PackageCatalog.Packages)
+        {
+            foreach (var (key, value) in def.Values)
+            {
+                var featureId = features[key].Id;
+                var pf = existing.FirstOrDefault(x => x.PackageId == def.Id && x.FeatureId == featureId);
+                if (pf is null)
+                {
+                    pf = new PackageFeature { PackageId = def.Id, FeatureId = featureId };
+                    context.PackageFeatures.Add(pf);
+                }
+                pf.BooleanValue = value as bool?;
+                pf.IntegerValue = value as int?;
+                pf.StringValue = value as string;
+            }
+        }
+        await context.SaveChangesAsync();
     }
 }

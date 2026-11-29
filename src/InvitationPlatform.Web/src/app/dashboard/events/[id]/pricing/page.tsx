@@ -37,33 +37,45 @@ interface SubscriptionInfo {
   expiresAt: string | null;
 }
 
+// Tier order, lowest first. Packages can only be upgraded, never downgraded.
+const TIER_RANK: Record<string, number> = { Free: 0, Silver: 1, Gold: 2, Platinum: 3 };
+
 const CARD_FEATURE_KEYS = [
-  "guest_photo_uploads",
-  "rsvp_full",
-  "background_audio",
   "max_guests",
-  "premium_templates",
+  "rsvp_full",
+  "gift_list",
   "custom_slug",
+  "premium_templates",
+  "background_audio",
 ] as const;
 
 const COMPARISON_KEYS = [
+  "max_guests",
   "rsvp_full",
-  "background_audio",
-  "video_section",
+  "gift_list",
   "custom_slug",
+  "custom_colors",
   "gallery",
-  "premium_templates",
+  "excel_export",
   "seating_plan",
+  "premium_templates",
+  "video_section",
+  "background_audio",
+  "remove_branding",
 ] as const;
 
 const FEATURE_LABELS: Record<string, string> = {
   custom_slug: "Προσαρμοσμένο URL",
   rsvp_full: "Πλήρες RSVP",
-  max_guests: "Μέγιστος αριθμός καλεσμένων",
+  max_guests: "Άτομα (καλεσμένοι και συνοδοί)",
+  gift_list: "Λίστα δώρων / IBAN",
+  custom_colors: "Δικά σας χρώματα",
+  excel_export: "Εξαγωγή σε Excel",
+  remove_branding: "Χωρίς «Made with YIDO»",
   guest_photo_uploads: "Φωτογραφίες καλεσμένων (QR)",
   gallery: "Γκαλερί φωτογραφιών",
   max_photos: "Μέγιστος αριθμός φωτογραφιών",
-  video_section: "Ενότητα βίντεο",
+  video_section: "Βίντεο (σύνδεσμος YouTube/Vimeo)",
   background_audio: "Μουσική υπόκρουση",
   premium_templates: "Premium πρότυπα",
   seating_plan: "Κατανομή τραπεζιών",
@@ -86,7 +98,7 @@ function formatCardFeatureValue(f: FeatureInfo | undefined, key: string, tier: s
 
   if (key === "guest_photo_uploads") {
     if (!f.booleanValue) return "Όχι";
-    return tier === "Video" ? "Απεριόριστες" : "Ναι";
+    return tier === "Platinum" ? "Απεριόριστες" : "Ναι";
   }
 
   if (key === "max_guests") {
@@ -106,13 +118,12 @@ function formatCardFeatureValue(f: FeatureInfo | undefined, key: string, tier: s
 function formatComparisonValue(
   f: FeatureInfo | undefined,
   key: string,
-  tier: string
+  pkg: PackageInfo
 ): string {
   if (key === "gallery") {
-    if (tier === "Video" && featureIncluded(f)) return "Premium με Video";
-    if (tier === "Digital" && featureIncluded(f)) return "Premium";
-    if (tier === "Mini") return "Βασική";
-    return featureIncluded(f) ? "Premium" : "Όχι";
+    if (!featureIncluded(f)) return "Όχι";
+    const photos = pkg.features.find((feat) => feat.key === "max_photos")?.integerValue;
+    return photos ? `${photos} φωτογραφίες` : "Ναι";
   }
 
   if (!f) return "—";
@@ -222,11 +233,14 @@ export default function PricingPage() {
         </div>
       ) : null}
 
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {packages.map((pkg) => {
           const isActive =
             subscription?.packageTier === pkg.tier && subscription?.status === "Active";
-          const isPopular = pkg.tier === "Digital";
+          const isPopular = pkg.tier === "Gold";
+          const currentRank =
+            subscription?.status === "Active" ? (TIER_RANK[subscription.packageTier] ?? -1) : -1;
+          const isFree = pkg.tier === "Free";
 
           return (
             <PricingCard
@@ -235,7 +249,8 @@ export default function PricingPage() {
               isActive={isActive}
               isPopular={isPopular}
               purchasing={purchasing === pkg.id}
-              disabled={!!purchasing || (!!subscription && !isActive)}
+              isFree={isFree}
+              disabled={!!purchasing || isFree || (TIER_RANK[pkg.tier] ?? 0) <= currentRank}
               onSelect={() => handlePurchase(pkg.id)}
             />
           );
@@ -278,7 +293,7 @@ export default function PricingPage() {
                     const f = pkg.features.find((feat) => feat.key === key);
                     return (
                       <td key={pkg.id} className="px-4 py-3 text-center text-[#6E6263]">
-                        {formatComparisonValue(f, key, pkg.tier)}
+                        {formatComparisonValue(f, key, pkg)}
                       </td>
                     );
                   })}
@@ -297,6 +312,7 @@ function PricingCard({
   isActive,
   isPopular,
   purchasing,
+  isFree,
   disabled,
   onSelect,
 }: {
@@ -304,6 +320,7 @@ function PricingCard({
   isActive: boolean;
   isPopular: boolean;
   purchasing: boolean;
+  isFree: boolean;
   disabled: boolean;
   onSelect: () => void;
 }) {
@@ -379,7 +396,7 @@ function PricingCard({
                 : "border border-[#C4993D] bg-white text-[#C4993D] hover:bg-[#FAF3DF]"
             }`}
           >
-            {purchasing ? "Αγορά..." : "Επιλογή"}
+            {purchasing ? "Αγορά..." : isFree ? "Περιλαμβάνεται" : "Επιλογή"}
           </button>
         )}
       </div>

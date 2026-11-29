@@ -187,28 +187,35 @@ export default function Home() {
         <section id="packages" className="scroll-mt-24 bg-[#F4EDE2] px-5 py-20 md:px-10 md:py-24 lg:px-20">
           <div className="mx-auto max-w-[1100px]">
             <SectionHeader kicker="Πακέτα" title="Επιλέξτε το ιδανικό πλάνο για εσάς" />
-            <div className="mt-16 grid items-start gap-8 lg:grid-cols-3">
+            <div className="mt-16 grid items-start gap-6 sm:grid-cols-2 xl:grid-cols-4">
               <PricingCard
-                name="Mini"
-                blurb="Για απλές εκδηλώσεις"
-                price="€49"
-                items={["Ψηφιακό προσκλητήριο", "Χάρτης & τοποθεσίες", "Βασική φόρμα RSVP", "Έως 100 καλεσμένοι"]}
-                cta="Επιλογή Mini"
+                name="Free"
+                blurb="Για να ξεκινήσετε"
+                price="€0"
+                items={["Ψηφιακό προσκλητήριο", "Χάρτης & QR Code", "Βασικό RSVP", "Έως 30 άτομα", "Online για 30 ημέρες"]}
+                cta="Ξεκινήστε δωρεάν"
               />
               <PricingCard
-                name="Digital"
+                name="Silver"
+                blurb="Για μικρές εκδηλώσεις"
+                price="€49"
+                items={["Όλα του Free", "Έως 100 άτομα", "Λίστα δώρων / IBAN", "Online έως 3 μήνες μετά την εκδήλωση"]}
+                cta="Επιλογή Silver"
+              />
+              <PricingCard
+                name="Gold"
                 blurb="Για γάμους & βαπτίσεις"
-                price="€99"
-                items={["Όλα του Mini", "Gallery φωτογραφιών", "QR Code", "Πλήρες RSVP"]}
-                cta="Επιλογή Digital"
+                price="€119"
+                items={["Όλα του Silver", "Έως 300 άτομα", "Πλήρες RSVP & γκαλερί", "Δικό σας URL, χρώματα & τραπέζια"]}
+                cta="Επιλογή Gold"
                 featured
               />
               <PricingCard
-                name="Video"
+                name="Platinum"
                 blurb="Η απόλυτη εμπειρία"
-                price="€179"
-                items={["Όλα του Digital", "Video background", "Premium templates", "Προτεραιότητα υποστήριξης"]}
-                cta="Επιλογή Video"
+                price="€199"
+                items={["Όλα του Gold", "Έως 1.000 άτομα", "Βίντεο & μουσική", "Premium templates"]}
+                cta="Επιλογή Platinum"
               />
             </div>
           </div>

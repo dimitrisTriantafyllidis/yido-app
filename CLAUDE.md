@@ -9,9 +9,9 @@ Multi-tenant SaaS platform for digital invitations (weddings, baptisms, parties,
 - **Backend:** ASP.NET Core Web API (.NET 9, modular monolith) + C# + Entity Framework Core 9
 - **Database:** SQL Server (LocalDB for development)
 - **Payments:** Stripe
-- **Background Jobs:** Hangfire (SQL Server storage) — not yet implemented
-- **File Storage:** Azure Blob Storage (local filesystem for now) — not yet implemented
-- **Email:** SendGrid (not yet implemented)
+- **Background Jobs:** Hangfire (SQL Server storage), hosted in the API
+- **File Storage:** Azure Blob Storage in Staging/Production, local filesystem in Development
+- **Email:** SendGrid in production, SMTP (Mailpit) locally
 - **Hosting:** Azure (Container Apps, Azure SQL, Blob Storage, Key Vault)
 
 ## Architecture
@@ -37,7 +37,9 @@ tests/
 ## Key Conventions
 - Every tenant-owned entity has TenantId — never trust client-sent TenantId
 - Event slugs for public URLs: `/e/{slug}`
-- Package tiers: Mini (49 EUR), Digital (99 EUR), Video (179 EUR)
+- Package tiers: Free (0), Silver (49 EUR), Gold (119 EUR), Platinum (199 EUR); limits 30/100/300/1,000 invited people (guest + allowed companions). Catalog lives in `Domain/Catalog/PackageCatalog.cs` and is synced by the seeder
+- Every new event gets an active Free subscription. Free stays published 30 days from first publish; paid access ends at event date + 3 months (`EventLifecycle`)
+- Event dates at most 12 months ahead; owners get 2 date changes, then support
 - Greek locale default, English supported
 - All API errors use ProblemDetails (RFC 7807)
 - Feature entitlements checked server-side, never only in frontend

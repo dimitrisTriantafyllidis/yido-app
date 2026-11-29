@@ -58,6 +58,8 @@ public class StripeCheckoutService(IConfiguration configuration, ILogger<StripeC
         var options = new SessionCreateOptions
         {
             Mode = "payment",
+            // Beta and partner codes (a 100% code completes checkout with nothing to pay).
+            AllowPromotionCodes = true,
             SuccessUrl = successUrl,
             CancelUrl = cancelUrl,
             ClientReferenceId = orderId.ToString(),

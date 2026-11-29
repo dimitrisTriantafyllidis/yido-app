@@ -19,6 +19,8 @@ public class Event : BaseEntity, ITenantEntity, ISoftDeletable
     public string? Settings { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
+    /// <summary>Owner date changes so far; after PackageCatalog.FreeDateChanges, support must make them.</summary>
+    public int DateChangeCount { get; set; }
     public byte[] RowVersion { get; set; } = [];
     public Guid? CreatedBy { get; set; }
     public bool IsDeleted { get; set; }

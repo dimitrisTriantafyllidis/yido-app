@@ -1,4 +1,5 @@
 using InvitationPlatform.Application.Common.Interfaces;
+using InvitationPlatform.Domain.Catalog;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
@@ -32,6 +33,8 @@ public class CheckoutController(
 
         var package = await db.Packages.FirstOrDefaultAsync(p => p.Id == request.PackageId && p.IsActive);
         if (package is null) return NotFound(new { title = "Package not found" });
+        if (package.Tier == PackageTier.Free || package.PriceAmount <= 0)
+            return BadRequest(new { title = "The Free package is included with every event and cannot be purchased" });
 
         var activeSub = await db.Subscriptions
             .Include(s => s.Package)
@@ -283,23 +286,25 @@ public class CheckoutController(
                     p.Status = SubscriptionStatus.Cancelled;
             }
 
-            var months = await db.PackageFeatures
-                .Where(pf => pf.PackageId == subscription.PackageId && pf.Feature.Key == "event_duration_months")
-                .Select(pf => pf.IntegerValue)
-                .FirstOrDefaultAsync();
+            var evt = await db.Events.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == subscription.EventId && !e.IsDeleted);
 
             subscription.Status = SubscriptionStatus.Active;
             subscription.ActivatedAt = DateTime.UtcNow;
             subscription.PaidAt = DateTime.UtcNow;
-            subscription.ExpiresAt = DateTime.UtcNow.AddMonths(months is > 0 ? months.Value : 12);
+            // Paid access follows the event date (event + 3 months), not the purchase date.
+            subscription.ExpiresAt = EventLifecycle.PaidExpiry(evt?.EventDate, DateTime.UtcNow);
             if (!string.IsNullOrEmpty(sessionId) && !sessionId.StartsWith("dev_"))
                 subscription.StripeSessionId = sessionId;
             if (!string.IsNullOrEmpty(paymentIntentId))
                 subscription.StripePaymentIntentId = paymentIntentId;
 
-            var evt = await db.Events.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == subscription.EventId && !e.IsDeleted);
             if (evt is not null)
+            {
                 evt.ExpiresAt = subscription.ExpiresAt;
+                // A Free invitation that went offline after 30 days comes back once paid.
+                if (evt.Status == EventStatus.Expired)
+                    evt.Status = EventStatus.Published;
+            }
         }
         else if (order.OrderType == OrderType.AddOn && order.RelatedEntityId is Guid addOnId)
         {

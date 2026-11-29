@@ -26,6 +26,7 @@ with the existing Next.js frontend. Every new backend piece below is a .NET libr
 | Documentation | §5 | 2–3 | P1 |
 | Production & infrastructure | §6 | 3–4 | P0 |
 | Licenses | §7 | 0.5 | P0 |
+| Printed invitation conversion (not in the total) | §9 | 7–10 | P1/P2 |
 | **Total** | | **56–72** | |
 
 The total is higher than the guide's 50–65 days because it adds the .NET 10 upgrade and counts documentation and guest work separately.
@@ -34,14 +35,25 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ## 0. Decisions needed before coding (partners)
 
-- [ ] **P0** Final packages: Free / Silver 49€ / Gold 119€ / Platinum 199€, with limits of 30 / 100 / 300 / 1,000 people, and the feature matrix (guide §4)
-- [ ] **P0** Beta free (a 100% promo code) or discounted. Recommended: free, so tax documents can wait until soft launch
-- [ ] **P0** Development hours: about 20 h/week until April, or accept an autumn 2027 launch
-- [ ] **P0** Tax documents through a certified provider API (recommended) or your own myDATA integration
-- [ ] **P0** Media at launch: cover, people photos and a small gallery. Video as links only. Guest uploads hidden
-- [ ] **P0** What happens to data after an event: offline at event + 3 months, export until + 6 months, then deleted (lawyer to confirm)
-- [ ] **P1** First three paid services: design 59€, done-for-you 79€, print suite 29€
-- [ ] **P1** The I.K.E. owns the domain, Stripe, Azure, the email provider and the code (written assignment of rights)
+- [x] **P0** _Decided 29/11/2026: business plan tiers._ Final packages: Free / Silver 49€ / Gold 119€ / Platinum 199€, with limits of 30 / 100 / 300 / 1,000 people, and the feature matrix (guide §4)
+- [x] **P0** _Decided 29/11/2026: free beta via 100% promo code._ Beta free (a 100% promo code) or discounted. Recommended: free, so tax documents can wait until soft launch
+- [x] **P0** _Decided 29/11/2026: about 20 h/week until April._ Development hours: about 20 h/week until April, or accept an autumn 2027 launch
+- [ ] **P0** _Deferred 29/11/2026 ("not for now"): not needed while the beta is free; must be decided before soft launch, when real payments start._ Tax documents through a certified provider API (recommended) or your own myDATA integration
+- [x] **P0** _Decided 29/11/2026: as recommended._ Media at launch: cover, people photos and a small gallery. Video as links only. Guest uploads hidden
+- [x] **P0** _Decided 29/11/2026: as recommended; lawyer still to confirm._ What happens to data after an event: offline at event + 3 months, export until + 6 months, then deleted (lawyer to confirm)
+- [x] **P1** _Decided 29/11/2026: as recommended._ First three paid services: design 59€, done-for-you 79€, print suite 29€
+- [ ] **P1** _Open 29/11/2026: not yet decided; talk to the partners before the beta._ The I.K.E. owns the domain, Stripe, Azure, the email provider and the code (written assignment of rights)
+
+### Feature decisions (29/11/2026)
+
+- [x] **Free tier:** 30 people, published for 30 days (`publish_days` = 30), "Made with YIDO" footer
+- [x] **Markets:** Greece only at launch, with a country check at checkout. EU OSS VAT waits
+- [x] **Upgrades:** Silver→Gold→Platinum charging the difference, built in P1 (before launch)
+- [x] **RSVP:** public slug in the beta, personal per-guest/household links in P1
+- [x] **Analytics:** own funnel events in the database, plus Plausible loaded only after cookie consent. Plausible is a paid hosted service, not a library, so §7 is unaffected
+- [x] **Partners:** `Partner` entity and commission report in P1, as planned
+- [x] **Email:** SendGrid, as in the code. Check its current plan and limits before the beta
+- [x] **Security:** email verification and admin 2FA both required in P0
 
 ## 1. Platform upkeep
 
@@ -59,19 +71,19 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ### 2.1 Packages and pricing — 3–4d
 
-- [ ] **P0** `PackageTier`: add `Free`, rename to Silver / Gold / Platinum, write the EF migration, re-seed staging
-- [ ] **P0** `DatabaseSeeder.cs`: new prices and feature values. Add `remove_branding` and `publish_days`, remove `event_duration_months`
-- [ ] **P0** Free tier: every new event gets an active Free subscription, so publishing works without paying
-- [ ] **P0** `max_guests` counts people (guest + allowed companions + children), not guest records (`GuestsController` line 179)
+- [x] **P0** `PackageTier`: add `Free`, rename to Silver / Gold / Platinum, write the EF migration, re-seed staging. Done 29/11/2026: stored values 1–3 kept (Mini→Silver, Digital→Gold, Video→Platinum), so no schema migration; the seeder syncs `PackageCatalog` on every start
+- [x] **P0** `DatabaseSeeder.cs`: new prices and feature values. Add `remove_branding` and `publish_days`, remove `event_duration_months`
+- [x] **P0** Free tier: every new event gets an active Free subscription, so publishing works without paying. Done: existing events without a subscription get Free on next start
+- [x] **P0** `max_guests` counts people (guest + allowed companions + children), not guest records (`GuestsController` line 179). Done: guest + `AllowedPlusOnes`. Children are not counted, because a guest has no allowed-children field yet
 - [ ] **P1** Upgrades: Silver→Gold→Platinum checkout charges the difference (`CheckoutController` refuses a second purchase today)
 - [ ] **P1** "Made with YIDO" footer with UTM link on Free and Silver invitations
-- [ ] **P0** Update the pricing page, homepage pricing, `CLAUDE.md` and `docs/TECHNICAL-PLAN.md`. They still say Mini/Digital/Video 49/99/179€
+- [x] **P0** Update the pricing page, homepage pricing, `CLAUDE.md` and `docs/TECHNICAL-PLAN.md`. They still say Mini/Digital/Video 49/99/179€
 
 ### 2.2 Event lifecycle — 3d
 
-- [ ] **P0** Reject event dates more than 12 months ahead (18 with the paid `long_lead` option)
-- [ ] **P0** `Subscription.ExpiresAt` = event date + 3 months, recalculated when the date changes (`CheckoutController` line 259 uses the purchase date today)
-- [ ] **P0** Date changes: 2 free changes, each audit-logged, then via support
+- [x] **P0** Reject event dates more than 12 months ahead (18 with the paid `long_lead` option). Done for 12 months; the paid `long_lead` option is not built yet
+- [x] **P0** `Subscription.ExpiresAt` = event date + 3 months, recalculated when the date changes (`CheckoutController` line 259 uses the purchase date today)
+- [x] **P0** Date changes: 2 free changes, each audit-logged, then via support. Done: admins are not limited
 - [ ] **P1** Stages Live → Closed (event + 3 months, read and export only) → Deleted (event + 6 months), handled by the daily Hangfire job
 - [ ] **P1** Owner emails 14 days before Closed and 14 days before Deleted
 - [ ] **P1** "Lifecycle" add-on type for the paid hosting extension (+12 months)
@@ -80,7 +92,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 - [x] **P0** Make `Stripe:AllowDevBypass` default to `false` in code, and refuse to start in Production if it is on (Bicep already sets it to false in production)
 - [x] **P0** `ProcessedStripeEvents` table, so a repeated webhook never activates an order twice. Also fixed: the anonymous webhook could not see the order through the tenant query filter, so real Stripe payments never activated
-- [ ] **P0** Stripe promotion codes on Checkout (beta and partner codes)
+- [x] **P0** Stripe promotion codes on Checkout (beta and partner codes). Done: `AllowPromotionCodes`; create the codes in the Stripe dashboard
 - [ ] **P1** `Order`: add `NetAmount`, `VatAmount`, `VatRate`, `BillingCountry` and billing details. Optional invoice details: ΑΦΜ, ΔΟΥ, company name, address
 - [ ] **P1** Sell only within Greece at launch (country check), so EU OSS VAT rules can wait
 - [ ] **P1** `ITaxDocumentProvider` interface in Application and the provider's API client in Infrastructure. Hangfire job `IssueTaxDocument(orderId)`, idempotent per order. Store MARK, UID, QR URL and PDF on the order
@@ -153,6 +165,8 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 The APIs exist unless the line says "new".
 
+_Decided 29/11/2026: impersonation in P1 (before launch), services queue as an admin screen, full KPI page, templates stay in code._
+
 - [ ] Impersonation: button, required reason, "editing as …" banner, 60-minute limit, audit entries under the real admin's name
 - [ ] Audit log viewer: search by user, tenant, action and date. Exports and impersonation included
 - [ ] Media moderation queue (flagged images)
@@ -160,7 +174,7 @@ The APIs exist unless the line says "new".
 - [ ] Failed tax documents (new): see the error, retry
 - [ ] Partners and commissions (new): codes, sales, commission due
 - [ ] Waitlist export and GDPR request log (new)
-- [ ] Template management: create a template and upload its assets (only editing exists today)
+- [ ] **P2** Template management: create a template and upload its assets (only editing exists today). _Decided 29/11/2026: templates stay in code for now, so this moves after launch and saves about 1.5d from the 5–6d_
 - [ ] KPI page: sign-ups, completed invitations, paid orders by package, average order value with and without extras, refunds, partner sales, support minutes per paid event, and a monthly ad-spend field per channel to work out customer acquisition cost
 - [ ] Customer support: `/help` FAQ page, and a "Report a problem" form that attaches the tenant, event, page and browser
 
@@ -183,7 +197,7 @@ Today there are 20 domain tests, 5 health-check tests and 1 Playwright smoke tes
 ## 5. Documentation — 2–3d
 
 - [ ] **P0** `CLAUDE.md`: new package names and prices. Hangfire, storage and email are built. .NET 10
-- [ ] **P0** `docs/TECHNICAL-PLAN.md`: packages, lifecycle, media scope
+- [x] **P0** `docs/TECHNICAL-PLAN.md`: packages, lifecycle, media scope
 - [ ] **P0** `docs/TEMPLATE-INTEGRATION-GUIDE.md`: template switching is done, so remove it from TODO
 - [ ] **P1** `docs/OPERATOR.md`: production runbook covering deploys, rollback, restore test, failed tax documents, refunds, GDPR requests, impersonation rules
 - [ ] **P1** `docs/DEPLOYMENT.md`: production environment, Cloudflare, SPF/DKIM/DMARC, GitHub environment approval
@@ -268,6 +282,39 @@ published, and isolation and core end-to-end tests are green.
 
 **Launch gate (May–June 2027):** every P1 is done, there are 0 critical/high security findings, purchase → tax document → refund → credit
 document is tested with the real provider, the load test has passed, at least 10 beta events ran without a critical bug, and support is ready.
+
+---
+
+## 9. Printed invitation to electronic invitation (admin) — 7–10d (P1/P2)
+
+Added 29/11/2026 after analysis. Not counted in the 56–72 day total. Schedule it after the services queue (§2.4, §3): it is the delivery tool for the 59€ design and 79€ done-for-you services.
+
+**Idea:** the admin uploads the PDF of a customer's printed invitation, picks that customer's event, and YIDO turns it into an electronic invitation that keeps the look of the print. Not in scope: rebuilding the PDF as an editable HTML template (fragile, and print fonts usually have no web license).
+
+### 9.1 Level A: printed design as the invitation — 4–6d
+
+- [ ] **P1** New section type `PrintedDesign` in `InvitationSection.ConfigurationJson`: ordered page images, alt text per page, rendering mode (flip card / swipe / envelope). Stored per event, so no per-customer template record is needed
+- [ ] **P1** Admin upload screen: choose tenant and event, upload the PDF, see page previews, set alt text, publish to that event only
+- [ ] **P1** Hangfire job `RenderPrintedDesign(mediaId)`: PDF → WebP pages at several widths. Limits: max pages (about 4), file size, render time and pixel size. Never render in the API request
+- [ ] **P1** Treat the PDF as untrusted: run the render in the job only, validate the real file type from its first bytes, keep the original private, and strip metadata from the output images
+- [ ] **P1** Generic "Printed Design" template: the artwork pages first, then the normal live sections (details, venue map, countdown, RSVP) with a theme taken from the artwork
+- [ ] **P1** Extract a colour palette from the artwork and create a `Theme` for the event (admin can adjust)
+- [ ] **P1** Layout for phones: portrait pages full width; landscape pages rotate or swipe; serve through the Cloudflare cache (§2.5)
+- [ ] **P1** Apply the same deletion at the Deleted stage as other media (the PDF carries guests' and families' names)
+- [ ] **P1** Link it to a `ServiceOrder` (§2.4): the admin attaches the conversion as the deliverable and the minutes logged feed the KPI page
+- [ ] **P1** Admin confirms the customer or designer has the right to use the artwork (checkbox stored with the upload)
+
+### 9.2 Level B: assisted prefill — 3–4d
+
+- [ ] **P2** Read the text of the print (PDF text layer first, OCR for scanned prints) and propose event details: names, date, time, venue, parents' names. The admin reviews every field before saving
+- [ ] **P2** Propose the nearest licensed web fonts and colours for the theme
+- [ ] **P2** Cost note: OCR is a per-page Azure service and vision prefill is cents per invitation. Check the current prices before building
+
+### 9.3 Open points
+
+- [ ] Can the customer edit the live sections below the artwork, or only the admin? (Question to answer before 9.1)
+- [ ] **Licenses (§7):** choose a PDF library. From memory, not checked: PDFium wrappers and PdfPig are permissive; MuPDF and Ghostscript are AGPL (avoid); Poppler is GPL (only as a separate command-line process). Verify before adding
+- [ ] Tests: a malformed or oversized PDF is rejected, pages render within the limits, and tenant B cannot read tenant A's artwork
 
 ---
 

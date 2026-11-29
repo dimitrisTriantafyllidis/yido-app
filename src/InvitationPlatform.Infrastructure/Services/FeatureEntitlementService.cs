@@ -91,4 +91,15 @@ public class FeatureEntitlementService(ApplicationDbContext db) : IFeatureEntitl
         if (currentCount >= limit)
             throw new EntitlementException($"Limit reached for '{featureKey}' ({limit}).");
     }
+
+    public async Task EnsureCapacityAsync(
+        Guid tenantId, Guid eventId, string featureKey, int currentUsage, int adding, CancellationToken ct = default)
+    {
+        if (adding <= 0) return;
+        var limit = await GetIntegerLimitAsync(tenantId, eventId, featureKey, 0, ct);
+        if (limit < 0) return; // unlimited
+        if (currentUsage + adding > limit)
+            throw new EntitlementException(
+                $"Limit reached for '{featureKey}' ({limit}). Currently {currentUsage}, adding {adding}.");
+    }
 }

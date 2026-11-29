@@ -1,4 +1,5 @@
 using InvitationPlatform.Application.Common.Interfaces;
+using InvitationPlatform.Domain.Catalog;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
@@ -15,7 +16,9 @@ namespace InvitationPlatform.Api.Controllers;
 public class EventsController(
     ApplicationDbContext db,
     ITenantContext tenantContext,
-    IFileStorageService fileStorage) : ControllerBase
+    IFileStorageService fileStorage,
+    EventLifecycleService lifecycle,
+    IAuditService audit) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> GetAll()
@@ -117,8 +120,13 @@ public class EventsController(
     {
         if (tenantContext.TenantId is null) return Forbid();
 
+        var dateError = EventLifecycle.ValidateEventDate(request.EventDate, DateTime.UtcNow);
+        if (dateError is not null)
+            return BadRequest(new ProblemDetails { Title = dateError, Status = StatusCodes.Status400BadRequest });
+
         var evt = new Event
         {
+            Id = Guid.NewGuid(),
             TenantId = tenantContext.TenantId.Value,
             Title = request.Title,
             EventType = request.EventType,
@@ -131,6 +139,7 @@ public class EventsController(
         };
 
         db.Events.Add(evt);
+        lifecycle.AddFreeSubscription(evt);
         await db.SaveChangesAsync();
 
         return CreatedAtAction(nameof(GetById), new { id = evt.Id }, new { evt.Id, evt.Title, Status = evt.Status.ToString() });
@@ -147,6 +156,30 @@ public class EventsController(
 
         if (evt is null) return NotFound();
 
+        var previousDate = evt.EventDate;
+        var dateChanged = request.EventDate != previousDate;
+        if (dateChanged)
+        {
+            var dateError = EventLifecycle.ValidateEventDate(request.EventDate, DateTime.UtcNow);
+            if (dateError is not null)
+                return BadRequest(new ProblemDetails { Title = dateError, Status = StatusCodes.Status400BadRequest });
+
+            // Setting the first date is free; after that the owner gets a limited number of changes.
+            if (EventLifecycle.IsDateChange(previousDate, request.EventDate))
+            {
+                if (evt.DateChangeCount >= PackageCatalog.FreeDateChanges && !tenantContext.IsSystemAdmin)
+                {
+                    return Conflict(new ProblemDetails
+                    {
+                        Title = "Date change limit reached",
+                        Detail = $"The event date has already been changed {PackageCatalog.FreeDateChanges} times. Contact support to change it again.",
+                        Status = StatusCodes.Status409Conflict
+                    });
+                }
+                if (!tenantContext.IsSystemAdmin) evt.DateChangeCount++;
+            }
+        }
+
         evt.Title = request.Title;
         evt.EventType = request.EventType;
         evt.EventDate = request.EventDate;
@@ -154,7 +187,22 @@ public class EventsController(
         evt.Description = request.Description;
         evt.Locale = request.Locale ?? evt.Locale;
 
+        if (dateChanged)
+            await lifecycle.OnEventDateChangedAsync(evt);
+
         await db.SaveChangesAsync();
+
+        if (dateChanged)
+        {
+            await audit.LogAsync("event.date_changed",
+                actorUserId: tenantContext.UserId,
+                tenantId: evt.TenantId,
+                eventId: evt.Id,
+                entityType: "Event",
+                entityId: evt.Id.ToString(),
+                details: $"from={previousDate:O} to={evt.EventDate:O} changes={evt.DateChangeCount}",
+                ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString());
+        }
 
         return Ok(new { evt.Id, evt.Title, Status = evt.Status.ToString() });
     }
@@ -221,9 +269,22 @@ public class EventsController(
 
         if (evt is null) return NotFound();
 
+        if (request.Status == EventStatus.Published && evt.Status != EventStatus.Published)
+        {
+            // Same rule as invitation publish: an active subscription (Free included) is required.
+            var sub = await lifecycle.GetActiveSubscriptionAsync(evt.TenantId, evt.Id);
+            if (sub is null)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+                {
+                    Title = "An active subscription is required to publish.",
+                    Status = StatusCodes.Status403Forbidden
+                });
+            }
+            lifecycle.OnPublished(evt, sub);
+        }
+
         evt.Status = request.Status;
-        if (request.Status == EventStatus.Published && evt.PublishedAt is null)
-            evt.PublishedAt = DateTime.UtcNow;
 
         await db.SaveChangesAsync();
 

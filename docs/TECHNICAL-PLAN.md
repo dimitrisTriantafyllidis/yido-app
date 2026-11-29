@@ -112,25 +112,26 @@ Build a commercially viable SaaS platform that allows Greek-market customers to 
 
 ### Commercial Packages
 
-| Feature | Mini (49 EUR) | Digital (99 EUR) | Video (179 EUR) |
-|---------|:---:|:---:|:---:|
-| Digital invitation page | Yes | Yes | Yes |
-| Custom event slug | No | Yes | Yes |
-| RSVP form | Basic (attend/decline) | Full (meal, questions, +1) | Full |
-| Guest limit | 100 | 300 | 500 |
-| Photo gallery | No | Up to 20 photos | Up to 50 photos |
-| Video invitation section | No | No | Yes |
-| Background audio | No | No | Yes |
-| QR code | No | Yes | Yes |
-| Gift list / IBAN | No | Yes | Yes |
-| Template selection | 3 basic | All templates | All templates + premium |
-| Custom colors | No | Yes | Yes |
-| Custom fonts | No | Limited | Full catalogue |
-| Printable invitation upload | No | Yes | Yes |
-| Excel export | No | Yes | Yes |
-| Email notifications to guests | No | Up to 100 | Up to 300 |
-| Event duration (active) | 3 months | 6 months | 12 months |
-| Support | Email | Email + priority | Email + priority + phone |
+_Updated 29/11/2026 (partner decision). Source of truth in code: `Domain/Catalog/PackageCatalog.cs`._
+
+| Feature | Free (0) | Silver (49 EUR) | Gold (119 EUR) | Platinum (199 EUR) |
+|---------|:---:|:---:|:---:|:---:|
+| Digital invitation page | Yes | Yes | Yes | Yes |
+| Invited people (guest + companions) | 30 | 100 | 300 | 1,000 |
+| RSVP form | Basic (attend/decline) | Basic | Full (meal, questions, +1) | Full |
+| QR code | Yes | Yes | Yes | Yes |
+| Gift list / IBAN | No | Yes | Yes | Yes |
+| Custom event slug | No | No | Yes | Yes |
+| Custom colors / fonts | No | No | Yes / limited | Yes / full |
+| Photo gallery | No | No | Up to 20 photos | Up to 50 photos |
+| Excel export, seating plan | No | No | Yes | Yes |
+| Emails to guests | 0 | 100 | 300 | 1,000 |
+| Premium templates | No | No | No | Yes |
+| Video (YouTube/Vimeo link), background audio | No | No | No | Yes |
+| "Made with YIDO" footer | Yes | Yes | No | No |
+| Online | 30 days from first publish | Until event + 3 months | Until event + 3 months | Until event + 3 months |
+
+Lifecycle: every new event starts on Free. Event dates at most 12 months ahead; owners get 2 date changes, then support. After event + 3 months the invitation goes offline (read and export only), and is deleted at event + 6 months (lawyer to confirm). Guest photo uploads are a separate add-on, hidden at launch.
 
 ### Add-Ons
 
@@ -218,7 +219,7 @@ Build a commercially viable SaaS platform that allows Greek-market customers to 
 - Feature entitlements linked to packages via PackageFeature join
 - Runtime feature checks via application service (not frontend logic)
 - Customer-specific overrides (admin can grant extra features/limits)
-- Package upgrade path (Mini → Digital → Video)
+- Package upgrade path (Free → Silver → Gold → Platinum), charging the difference
 - Add-on purchases tracked per event
 - Stripe Checkout for purchases; webhook for payment confirmation
 
@@ -847,7 +848,7 @@ Package
 ├── Name                nvarchar(100)       NOT NULL
 ├── DisplayName         nvarchar(200)       NOT NULL
 ├── Description         nvarchar(1000)      NULL
-├── Tier                tinyint             NOT NULL (Mini=1, Digital=2, Video=3)
+├── Tier                tinyint             NOT NULL (Free=0, Silver=1, Gold=2, Platinum=3)
 ├── PriceAmount         decimal(10,2)       NOT NULL
 ├── PriceCurrency       nvarchar(3)         NOT NULL DEFAULT 'EUR'
 ├── StripePriceId       nvarchar(100)       NULL
@@ -1305,7 +1306,7 @@ Demo data created by `seed-database` script:
 | Guests | 30 demo guests in 15 groups |
 | RSVPs | 20 confirmed, 5 declined, 5 pending |
 | Templates | 3 wedding templates (classic, modern, minimal) |
-| Packages | Mini, Digital, Video with features |
+| Packages | Free, Silver, Gold, Platinum with features |
 | Invitation | Published version with all sections |
 
 ### 8.4 Scripts

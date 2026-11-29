@@ -55,9 +55,10 @@ function formatShortDate(dateStr: string) {
 
 function inferPackageName(amount: number, packageName: string | null) {
   if (packageName) return packageName;
-  if (amount >= 179) return "Video";
-  if (amount >= 99) return "Digital";
-  if (amount >= 49) return "Mini";
+  if (amount >= 199) return "Platinum";
+  if (amount >= 119) return "Gold";
+  if (amount >= 49) return "Silver";
+  if (amount === 0) return "Free";
   return "—";
 }
 

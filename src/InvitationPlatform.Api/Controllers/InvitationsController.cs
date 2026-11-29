@@ -17,7 +17,8 @@ public class InvitationsController(
     ApplicationDbContext db,
     ITenantContext tenantContext,
     IFileStorageService fileStorage,
-    IFeatureEntitlementService entitlements) : ControllerBase
+    IFeatureEntitlementService entitlements,
+    EventLifecycleService lifecycle) : ControllerBase
 {
     /// <summary>Get the current invitation (latest version) for an event.</summary>
     [HttpGet]
@@ -174,7 +175,8 @@ public class InvitationsController(
         if (template is null)
             return BadRequest(new { title = "Template not found or inactive." });
 
-        if (template.IsPremium || template.MinPackageTier > (int)PackageTier.Mini)
+        // Basic templates (MinPackageTier <= Silver) are open to every package, Free included.
+        if (template.IsPremium || template.MinPackageTier > (int)PackageTier.Silver)
         {
             var subscription = await db.Subscriptions
                 .Include(s => s.Package)
@@ -185,7 +187,7 @@ public class InvitationsController(
                 .OrderByDescending(s => s.ActivatedAt ?? s.CreatedAt)
                 .FirstOrDefaultAsync();
 
-            var currentTier = subscription is null ? (int)PackageTier.Mini : (int)subscription.Package.Tier;
+            var currentTier = subscription is null ? (int)PackageTier.Free : (int)subscription.Package.Tier;
             if (currentTier < template.MinPackageTier)
             {
                 return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
@@ -305,14 +307,8 @@ public class InvitationsController(
             .FirstOrDefaultAsync(e => e.Id == eventId && e.TenantId == tenantId);
         if (evt is null) return NotFound();
 
-        var features = await entitlements.GetEffectiveFeaturesAsync(tenantId, eventId);
-        var hasActiveSub = await db.Subscriptions.AnyAsync(s =>
-            s.TenantId == tenantId
-            && s.EventId == eventId
-            && s.Status == SubscriptionStatus.Active
-            && (s.ExpiresAt == null || s.ExpiresAt > DateTime.UtcNow));
-
-        if (!hasActiveSub && features.Count == 0)
+        var activeSub = await lifecycle.GetActiveSubscriptionAsync(tenantId, eventId);
+        if (activeSub is null)
         {
             return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
@@ -332,7 +328,7 @@ public class InvitationsController(
         version.PublishedAt = DateTime.UtcNow;
 
         evt.Status = EventStatus.Published;
-        evt.PublishedAt ??= DateTime.UtcNow;
+        lifecycle.OnPublished(evt, activeSub);
         if (string.IsNullOrWhiteSpace(evt.Slug))
             evt.Slug = await GenerateUniqueEventSlug(evt.Title);
 
