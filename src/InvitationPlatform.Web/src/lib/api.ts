@@ -12,8 +12,14 @@ export class ApiError extends Error {
 type ProblemBody = {
   title?: string;
   detail?: string;
+  code?: string;
   errors?: string[] | Record<string, string[]>;
 };
+
+/** Machine-readable error code from a ProblemDetails body (e.g. "email_not_confirmed"). */
+export function getApiErrorCode(err: ApiError): string | undefined {
+  return (err.body as ProblemBody | null)?.code;
+}
 
 export function getApiErrorMessage(
   err: ApiError,

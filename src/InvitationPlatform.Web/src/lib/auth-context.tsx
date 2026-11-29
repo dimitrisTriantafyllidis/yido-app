@@ -13,8 +13,10 @@ import type { AuthUser } from "./types";
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
-  register: (data: RegisterData) => Promise<void>;
+  /** "mfa" means the password was right and a 6-digit code is needed: call again with it. */
+  login: (email: string, password: string, rememberMe?: boolean, mfaCode?: string) => Promise<"ok" | "mfa">;
+  /** "verify" means the account was created and must confirm its email before signing in. */
+  register: (data: RegisterData) => Promise<"ok" | "verify">;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -47,20 +49,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refresh().finally(() => setLoading(false));
   }, [refresh]);
 
-  const login = async (email: string, password: string, rememberMe = false) => {
-    const data = await api<AuthUser>("/api/v1/auth/login", {
+  const login = async (email: string, password: string, rememberMe = false, mfaCode?: string) => {
+    const data = await api<AuthUser | { requiresMfa: true }>("/api/v1/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password, rememberMe }),
+      body: JSON.stringify({ email, password, rememberMe, mfaCode }),
     });
+    if ("requiresMfa" in data) return "mfa" as const;
     setUser(data);
+    return "ok" as const;
   };
 
   const register = async (data: RegisterData) => {
-    const user = await api<AuthUser>("/api/v1/auth/register", {
+    const result = await api<AuthUser | { requiresEmailVerification: true }>("/api/v1/auth/register", {
       method: "POST",
       body: JSON.stringify(data),
     });
-    setUser(user);
+    if ("requiresEmailVerification" in result) return "verify" as const;
+    setUser(result);
+    return "ok" as const;
   };
 
   const logout = async () => {

@@ -4,10 +4,12 @@ using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Guests;
 using InvitationPlatform.Infrastructure.Jobs;
 using InvitationPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace InvitationPlatform.Api.Controllers;
@@ -160,6 +162,139 @@ public class GuestsController(
         return File(stream.ToArray(),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             $"guests-{eventId:N}.xlsx");
+    }
+
+    /// <summary>
+    /// Import guests from .xlsx or .csv (backlog §2.6). With dryRun=true nothing is saved and the
+    /// response is a preview with each row's errors. Otherwise only the valid rows are imported,
+    /// missing groups are created, and the people limit is checked for the whole batch first.
+    /// </summary>
+    [HttpPost("import")]
+    [RequestSizeLimit(GuestImportParser.MaxFileBytes + 64 * 1024)]
+    [EnableRateLimiting("upload")]
+    public async Task<IActionResult> Import(Guid eventId, IFormFile? file, [FromQuery] bool dryRun = true)
+    {
+        if (tenantContext.TenantId is null) return Forbid();
+        var tenantId = tenantContext.TenantId.Value;
+
+        if (!await db.Events.AnyAsync(e => e.Id == eventId && e.TenantId == tenantId)) return NotFound();
+
+        if (file is null || file.Length == 0)
+            return BadRequest(new ProblemDetails { Title = "Choose an .xlsx or .csv file to import." });
+        if (file.Length > GuestImportParser.MaxFileBytes)
+            return BadRequest(new ProblemDetails { Title = "The file is larger than 5 MB." });
+
+        IReadOnlyList<GuestImportRow> rows;
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            rows = GuestImportParser.Parse(stream, file.FileName);
+        }
+        catch (GuestImportException ex)
+        {
+            return BadRequest(new ProblemDetails { Title = ex.Message });
+        }
+
+        var existingEmails = await db.Guests
+            .Where(g => g.EventId == eventId && g.TenantId == tenantId && g.Email != null)
+            .Select(g => g.Email!)
+            .ToListAsync();
+        rows = GuestImportParser.MarkDuplicates(rows, existingEmails);
+
+        var valid = rows.Where(r => r.IsValid).ToList();
+        var currentPeople = await CountInvitedPeopleAsync(tenantId, eventId);
+        var peopleToAdd = valid.Sum(r => r.People);
+        var limit = await entitlements.GetIntegerLimitAsync(tenantId, eventId, "max_guests");
+        var withinLimit = limit < 0 || currentPeople + peopleToAdd <= limit;
+
+        var summary = new
+        {
+            dryRun,
+            totalRows = rows.Count,
+            validRows = valid.Count,
+            errorRows = rows.Count - valid.Count,
+            currentPeople,
+            peopleToAdd,
+            limit,
+            withinLimit,
+            imported = 0,
+            rows = rows.Select(r => new
+            {
+                r.RowNumber, r.FirstName, r.LastName, r.Email, r.Phone, r.Group,
+                r.CeremonyOnly, r.AllowedPlusOnes, r.Errors
+            })
+        };
+
+        if (dryRun) return Ok(summary);
+
+        if (valid.Count == 0)
+            return BadRequest(new ProblemDetails { Title = "No rows can be imported. Fix the errors and try again." });
+
+        if (!withinLimit)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = $"Importing {peopleToAdd} people would go over your package limit of {limit} " +
+                        $"({currentPeople} already invited). Upgrade the package or import fewer guests.",
+                Status = StatusCodes.Status403Forbidden
+            });
+        }
+
+        // Groups by name, created when missing.
+        var groups = await db.GuestGroups
+            .Where(g => g.EventId == eventId && g.TenantId == tenantId)
+            .ToDictionaryAsync(g => g.Name, StringComparer.OrdinalIgnoreCase);
+        foreach (var name in valid.Select(r => r.Group).OfType<string>().Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            if (groups.ContainsKey(name)) continue;
+            var group = new GuestGroup { Id = Guid.NewGuid(), TenantId = tenantId, EventId = eventId, Name = name[..Math.Min(name.Length, 200)] };
+            db.GuestGroups.Add(group);
+            groups[name] = group;
+        }
+
+        foreach (var r in valid)
+        {
+            db.Guests.Add(new Guest
+            {
+                TenantId = tenantId,
+                EventId = eventId,
+                FirstName = r.FirstName,
+                LastName = r.LastName,
+                Email = r.Email,
+                Phone = r.Phone,
+                GuestGroupId = r.Group is null ? null : groups[r.Group].Id,
+                IsCeremonyOnly = r.CeremonyOnly,
+                IsReceptionEligible = !r.CeremonyOnly,
+                AllowedPlusOnes = r.AllowedPlusOnes,
+                Tags = r.Tags,
+                Notes = r.Notes
+            });
+        }
+        await db.SaveChangesAsync();
+
+        await audit.LogAsync(
+            "guests.import",
+            actorUserId: tenantContext.UserId,
+            tenantId: tenantId,
+            eventId: eventId,
+            entityType: "Event",
+            entityId: eventId.ToString(),
+            details: $"imported={valid.Count} skipped={rows.Count - valid.Count} people={peopleToAdd}",
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString());
+
+        return Ok(new
+        {
+            dryRun,
+            summary.totalRows,
+            summary.validRows,
+            summary.errorRows,
+            currentPeople,
+            peopleToAdd,
+            limit,
+            withinLimit,
+            imported = valid.Count,
+            summary.rows
+        });
     }
 
     [HttpPost]

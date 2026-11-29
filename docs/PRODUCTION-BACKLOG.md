@@ -112,16 +112,16 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ### 2.5 Media — 2–3d
 
-- [ ] **P0** Feature flags: hide guest photo uploads (the 29€ add-on). Video by YouTube/Vimeo link only. Background audio only from a library YIDO owns
-- [ ] **P0** Storage quota per event in MB, on top of photo counts
-- [ ] **P0** Check each file's real type from its first bytes, not only the declared type
-- [ ] **P0** Re-encode every original (not only thumbnails) and strip metadata, including GPS location (ImageSharp)
+- [x] **P0** Feature flags: hide guest photo uploads (the 29€ add-on). Video by YouTube/Vimeo link only. Background audio only from a library YIDO owns. Done 29/11/2026 as server-side flags (`Media:*`, all off). The editor does not have a video-link field or an audio library picker yet
+- [x] **P0** Storage quota per event in MB, on top of photo counts. Done: `max_storage_mb` 25 / 50 / 200 / 500
+- [x] **P0** Check each file's real type from its first bytes, not only the declared type
+- [x] **P0** Re-encode every original (not only thumbnails) and strip metadata, including GPS location (ImageSharp). Done for owner media, people photos and guest uploads; originals are capped at 2560 px
 - [ ] **P1** Delete media at the Deleted stage, with a ZIP download during Closed
 - [ ] **P1** Serve images through Cloudflare cache
 
 ### 2.6 Guests — 3d
 
-- [ ] **P0** Import guests from Excel/CSV (ClosedXML is already in the project) with preview and error rows
+- [x] **P0** Import guests from Excel/CSV (ClosedXML is already in the project) with preview and error rows. Done: Greek or English headers, `;` or `,` CSV, UTF-8 or Windows-1253
 - [ ] **P1** Unique RSVP link per guest or household (token), instead of the public slug only
 - [ ] **P1** Make the allergies field optional, say who sees it, and delete it with the event (it counts as health data under GDPR)
 
@@ -152,8 +152,8 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ### 2.9 Security — 4–6d
 
-- [ ] **P0** Require email verification (`RequireConfirmedEmail = true` in `Infrastructure/DependencyInjection.cs`)
-- [ ] **P0** Admin 2FA: enrolment and login screens (the backend exists), then require it for the Admin role
+- [x] **P0** Require email verification (`RequireConfirmedEmail = true` in `Infrastructure/DependencyInjection.cs`). Done: unverified accounts get a "verify your email" answer only with the right password, plus a resend link
+- [x] **P0** Admin 2FA: enrolment and login screens (the backend exists), then require it for the Admin role. Done: admin rights need a session that passed 2FA (`Security:RequireAdminMfa`, off in Development)
 - [ ] **P0** CSP without `unsafe-inline` in production (nonce for Next.js)
 - [ ] **P0** Turnstile also on sign-up, forgot password, the waitlist, and login after failed attempts
 - [x] **P0** Mask emails and phone numbers in logs

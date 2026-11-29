@@ -2,6 +2,7 @@ using InvitationPlatform.Application.Common;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Media;
 using InvitationPlatform.Infrastructure.Persistence;
 using InvitationPlatform.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -18,7 +19,8 @@ public class MediaController(
     ApplicationDbContext db,
     ITenantContext tenantContext,
     IFileStorageService fileStorage,
-    IFeatureEntitlementService entitlements) : ControllerBase
+    IFeatureEntitlementService entitlements,
+    IConfiguration configuration) : ControllerBase
 {
     private static readonly HashSet<string> AllowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
     private static readonly HashSet<string> AllowedVideoTypes = ["video/mp4", "video/webm", "video/quicktime"];
@@ -166,6 +168,25 @@ public class MediaController(
         if (!isImage && !isVideo && !isPdf && !isAudio)
             return BadRequest(new { message = "Unsupported file type" });
 
+        // Media decided for launch (29/11/2026): video only as a YouTube/Vimeo link, and
+        // background audio only from YIDO's own library. Uploads of either stay off.
+        if (isVideo && !configuration.GetValue("Media:AllowVideoUpload", false))
+            return BadRequest(new { message = "Video files cannot be uploaded. Add a YouTube or Vimeo link instead." });
+        if (isAudio && !configuration.GetValue("Media:AllowAudioUpload", false))
+            return BadRequest(new { message = "Audio files cannot be uploaded. Choose music from the YIDO library." });
+
+        // The declared type must match what the file really is (first bytes).
+        await using (var probe = file.OpenReadStream())
+        {
+            var sniffed = await MediaSanitizer.SniffAsync(probe);
+            var matches = (isImage && MediaSanitizer.IsImage(sniffed))
+                          || (isPdf && sniffed == SniffedType.Pdf)
+                          || (isVideo && sniffed is SniffedType.Mp4 or SniffedType.Webm)
+                          || (isAudio && sniffed is SniffedType.Mp3 or SniffedType.Wav);
+            if (!matches)
+                return BadRequest(new { message = "The file content does not match its type." });
+        }
+
         if (isImage && file.Length > MaxImageSize)
             return BadRequest(new { message = "Image too large (max 10 MB)" });
         if (isVideo && file.Length > MaxVideoSize)
@@ -231,7 +252,49 @@ public class MediaController(
             _ => "audio"
         };
 
-        using var stream = file.OpenReadStream();
+        // Images are re-encoded (metadata and GPS removed); other types are stored as uploaded.
+        Stream content;
+        var contentType = file.ContentType;
+        if (isImage)
+        {
+            try
+            {
+                await using var raw = file.OpenReadStream();
+                var clean = await MediaSanitizer.SanitizeImageAsync(raw);
+                content = clean.Content;
+                extension = clean.Extension;
+                contentType = clean.ContentType;
+            }
+            catch (MediaRejectedException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+        else
+        {
+            content = file.OpenReadStream();
+        }
+
+        await using var stream = content;
+        var sizeBytes = isImage ? stream.Length : file.Length;
+
+        // Storage quota per event, on top of photo counts (§2.5).
+        var quotaMb = await entitlements.GetIntegerLimitAsync(tenantId, eventId, "max_storage_mb", -1);
+        if (quotaMb >= 0)
+        {
+            var usedBytes = await db.MediaFiles
+                .Where(m => m.EventId == eventId && m.TenantId == tenantId && !m.IsGuestUpload)
+                .SumAsync(m => (long?)m.FileSizeBytes) ?? 0;
+            if (usedBytes + sizeBytes > quotaMb * 1024L * 1024L)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+                {
+                    Title = $"Storage limit reached ({quotaMb} MB for this event). Delete some files or upgrade the package.",
+                    Status = StatusCodes.Status403Forbidden
+                });
+            }
+        }
+
         var storedPath = await fileStorage.SaveFileAsync(tenantId, eventId, folder, stream, extension);
 
         string? thumbPath = null;
@@ -262,8 +325,8 @@ public class MediaController(
             MediaType = mediaType,
             OriginalFileName = file.FileName,
             StoredFileName = storedPath,
-            ContentType = file.ContentType,
-            FileSizeBytes = file.Length,
+            ContentType = contentType,
+            FileSizeBytes = sizeBytes,
             ThumbnailFileName = thumbPath,
             SortOrder = sortOrder ?? await db.MediaFiles.CountAsync(m => m.EventId == eventId)
         };

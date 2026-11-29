@@ -1,6 +1,7 @@
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Media;
 using InvitationPlatform.Infrastructure.Persistence;
 using InvitationPlatform.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -134,15 +135,24 @@ public class PersonsController(
         if (!AllowedImageTypes.Contains(file.ContentType))
             return BadRequest(new { message = "Only JPEG, PNG, and WebP images are allowed" });
 
+        // Check the real type, then re-encode without metadata (GPS location included).
+        SanitizedImage clean;
+        try
+        {
+            await using var raw = file.OpenReadStream();
+            clean = await MediaSanitizer.SanitizeImageAsync(raw);
+        }
+        catch (MediaRejectedException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+
         if (!string.IsNullOrEmpty(person.PhotoUrl))
             await fileStorage.DeleteFileAsync(person.PhotoUrl);
 
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (string.IsNullOrEmpty(extension)) extension = ".jpg";
-
-        using var stream = file.OpenReadStream();
+        await using var stream = clean.Content;
         var storedPath = await fileStorage.SaveFileAsync(
-            tenantContext.TenantId.Value, eventId, "persons", stream, extension);
+            tenantContext.TenantId.Value, eventId, "persons", stream, clean.Extension);
 
         person.PhotoUrl = storedPath;
         await db.SaveChangesAsync();

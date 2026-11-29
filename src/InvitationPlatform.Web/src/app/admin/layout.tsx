@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { AdminShell, AdminTopBar } from "@/components/admin/admin-sidebar";
+import { AdminMfaGate } from "@/components/admin/admin-mfa-gate";
 
 export default function AdminLayout({
   children,
@@ -32,6 +33,9 @@ export default function AdminLayout({
   }
 
   if (!user?.isSystemAdmin) return null;
+
+  // Admin rights need a session that passed 2FA (backlog §2.9).
+  if (user.adminMfaRequired) return <AdminMfaGate user={user} onLogout={logout} />;
 
   return (
     <AdminShell topBar={isDashboard ? <AdminTopBar onLogout={logout} /> : undefined}>

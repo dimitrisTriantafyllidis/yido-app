@@ -7,7 +7,11 @@ public record AuthResponse(
     string LastName,
     string Locale,
     bool IsSystemAdmin,
-    TenantInfo? CurrentTenant
+    TenantInfo? CurrentTenant,
+    bool EmailConfirmed = true,
+    bool MfaEnabled = false,
+    /// <summary>Admin who must set up or pass 2FA before admin pages work.</summary>
+    bool AdminMfaRequired = false
 );
 
 public record TenantInfo(

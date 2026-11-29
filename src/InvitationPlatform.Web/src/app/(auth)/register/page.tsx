@@ -24,6 +24,7 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [verifyEmailSent, setVerifyEmailSent] = useState(false);
 
   const update = (field: string, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -41,7 +42,7 @@ export default function RegisterPage() {
     setSubmitting(true);
 
     try {
-      await register({
+      const result = await register({
         email: form.email,
         password: form.password,
         firstName: form.firstName,
@@ -49,6 +50,10 @@ export default function RegisterPage() {
         organizationName: form.organizationName || undefined,
         locale: "el",
       });
+      if (result === "verify") {
+        setVerifyEmailSent(true);
+        return;
+      }
       router.push("/dashboard");
     } catch (err) {
       if (err instanceof ApiError) {
@@ -61,6 +66,27 @@ export default function RegisterPage() {
       setSubmitting(false);
     }
   };
+
+  if (verifyEmailSent) {
+    return (
+      <div className="w-full max-w-[480px] rounded-2xl bg-white px-5 py-8 text-center shadow-[0_8px_16px_rgba(18,28,23,0.05)] sm:px-10">
+        <div className="mb-6 flex justify-center">
+          <LandingLogo href="/" size="lg" />
+        </div>
+        <h1 className="font-display text-[28px] text-[#1F0F12]">Ελέγξτε το email σας</h1>
+        <p className="mt-3 text-sm leading-relaxed text-[#6E5B60]">
+          Στείλαμε έναν σύνδεσμο επιβεβαίωσης στο <span className="font-semibold text-[#1F0F12]">{form.email}</span>.
+          Ανοίξτε τον για να ενεργοποιήσετε τον λογαριασμό σας και μετά συνδεθείτε.
+        </p>
+        <Link
+          href="/login"
+          className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-[#4A1221] text-sm font-semibold text-white hover:bg-[#3A0E1A]"
+        >
+          Σύνδεση
+        </Link>
+      </div>
+    );
+  }
 
   const inputClass =
     "h-12 w-full rounded-lg border border-[#E6DFD5] bg-white px-4 text-sm text-[#1F0F12] placeholder:text-[#6E5B60] outline-none focus:border-[#4A1221] focus:ring-1 focus:ring-[#4A1221]";

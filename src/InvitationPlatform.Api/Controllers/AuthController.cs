@@ -6,6 +6,7 @@ using InvitationPlatform.Application.Auth.DTOs;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Identity;
 using InvitationPlatform.Infrastructure.Jobs;
 using InvitationPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
@@ -26,7 +27,8 @@ public class AuthController(
     IEmailSender emailSender,
     IConfiguration configuration,
     IWebHostEnvironment env,
-    ITenantContext tenantContext) : ControllerBase
+    ITenantContext tenantContext,
+    IQrCodeService qrCodes) : ControllerBase
 {
     [HttpPost("register")]
     [EnableRateLimiting("auth")]
@@ -94,24 +96,43 @@ public class AuthController(
 
         if (!user.EmailConfirmed)
         {
-            var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
-            var frontend = configuration["Frontend:Url"] ?? "http://localhost:3000";
-            var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
-            var verifyUrl = $"{frontend.TrimEnd('/')}/verify-email?email={Uri.EscapeDataString(user.Email!)}&token={encoded}";
-            try
-            {
-                BackgroundJob.Enqueue<HangfireJobRunner>(j => j.SendEmailVerification(user.Email!, verifyUrl));
-            }
-            catch
-            {
-                await emailSender.SendAsync(user.Email!, "Επιβεβαίωση email — YIDO",
-                    $"<p><a href=\"{HtmlEncoder.Default.Encode(verifyUrl)}\">Επιβεβαίωση</a></p>");
-            }
+            // The account cannot sign in until the email link is opened.
+            await SendEmailVerificationAsync(user);
+            return Ok(new { requiresEmailVerification = true, email = user.Email });
         }
 
         await signInManager.SignInAsync(user, isPersistent: false);
 
-        return Ok(await BuildAuthResponse(user));
+        return Ok(await BuildAuthResponse(user, sessionHasMfa: false));
+    }
+
+    [HttpPost("resend-verification")]
+    [EnableRateLimiting("auth")]
+    public async Task<IActionResult> ResendVerification([FromBody] ResendVerificationRequest request)
+    {
+        var user = string.IsNullOrWhiteSpace(request.Email) ? null : await userManager.FindByEmailAsync(request.Email);
+        if (user is not null && !user.IsDeleted && !user.EmailConfirmed)
+            await SendEmailVerificationAsync(user);
+
+        // Same answer whether or not the account exists, so emails cannot be probed.
+        return Ok(new { message = "If the account exists and is not verified, a new link has been sent." });
+    }
+
+    private async Task SendEmailVerificationAsync(ApplicationUser user)
+    {
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        var frontend = configuration["Frontend:Url"] ?? "http://localhost:3000";
+        var encoded = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));
+        var verifyUrl = $"{frontend.TrimEnd('/')}/verify-email?email={Uri.EscapeDataString(user.Email!)}&token={encoded}";
+        try
+        {
+            BackgroundJob.Enqueue<HangfireJobRunner>(j => j.SendEmailVerification(user.Email!, verifyUrl));
+        }
+        catch
+        {
+            await emailSender.SendAsync(user.Email!, "Επιβεβαίωση email — YIDO",
+                $"<p><a href=\"{HtmlEncoder.Default.Encode(verifyUrl)}\">Επιβεβαίωση</a></p>");
+        }
     }
 
     [HttpPost("verify-email")]
@@ -155,23 +176,47 @@ public class AuthController(
         if (result.IsLockedOut)
             return Problem("Account is temporarily locked. Please try again later.", statusCode: 429);
 
+        // Sign-in is not allowed because the email is not verified yet. Identity reports this before
+        // it checks the password, so check the password here: only the real owner learns the reason.
+        if (result.IsNotAllowed && !user.EmailConfirmed)
+        {
+            if (!await userManager.CheckPasswordAsync(user, request.Password))
+            {
+                await userManager.AccessFailedAsync(user);
+                return Unauthorized(new ProblemDetails { Title = "Invalid email or password." });
+            }
+
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Please verify your email before signing in.",
+                Status = StatusCodes.Status403Forbidden,
+                Extensions = { ["code"] = "email_not_confirmed" }
+            });
+        }
+
         if (!result.Succeeded)
             return Unauthorized(new ProblemDetails { Title = "Invalid email or password." });
 
+        var passedMfa = false;
         if (await userManager.GetTwoFactorEnabledAsync(user))
         {
             if (string.IsNullOrWhiteSpace(request.MfaCode))
                 return Ok(new { requiresMfa = true });
 
+            var code = request.MfaCode.Replace(" ", "").Replace("-", "");
             var valid = await userManager.VerifyTwoFactorTokenAsync(
-                user, TokenOptions.DefaultAuthenticatorProvider, request.MfaCode);
+                user, TokenOptions.DefaultAuthenticatorProvider, code);
             if (!valid)
                 return Unauthorized(new ProblemDetails { Title = "Invalid MFA code." });
+            passedMfa = true;
         }
 
-        await signInManager.SignInAsync(user, isPersistent: request.RememberMe);
+        if (passedMfa)
+            await signInManager.SignInWithClaimsAsync(user, request.RememberMe, [MfaClaims.Claim()]);
+        else
+            await signInManager.SignInAsync(user, isPersistent: request.RememberMe);
 
-        return Ok(await BuildAuthResponse(user));
+        return Ok(await BuildAuthResponse(user, sessionHasMfa: passedMfa));
     }
 
     [HttpPost("logout")]
@@ -291,6 +336,13 @@ public class AuthController(
                 Title = "Password reset failed.",
                 Extensions = { ["errors"] = result.Errors.Select(e => e.Description).ToArray() }
             });
+        }
+
+        // Opening the reset link proves the user owns the email address.
+        if (!user.EmailConfirmed)
+        {
+            user.EmailConfirmed = true;
+            await userManager.UpdateAsync(user);
         }
 
         return Ok(new { message = "Password has been reset successfully." });
@@ -421,7 +473,13 @@ public class AuthController(
         var otpauth =
             $"otpauth://totp/YIDO:{Uri.EscapeDataString(email)}?secret={key}&issuer=YIDO&digits=6";
 
-        return Ok(new { sharedKey = key, authenticatorUri = otpauth });
+        var qrPng = qrCodes.GeneratePng(otpauth, pixelsPerModule: 5);
+        return Ok(new
+        {
+            sharedKey = key,
+            authenticatorUri = otpauth,
+            qrCodeDataUrl = $"data:image/png;base64,{Convert.ToBase64String(qrPng)}"
+        });
     }
 
     [HttpPost("mfa/verify")]
@@ -434,16 +492,23 @@ public class AuthController(
         if (user == null) return Unauthorized();
 
         var valid = await userManager.VerifyTwoFactorTokenAsync(
-            user, TokenOptions.DefaultAuthenticatorProvider, request.Code);
+            user, TokenOptions.DefaultAuthenticatorProvider, request.Code.Replace(" ", "").Replace("-", ""));
         if (!valid)
             return BadRequest(new ProblemDetails { Title = "Invalid MFA code." });
 
         await userManager.SetTwoFactorEnabledAsync(user, true);
-        return Ok(new { enabled = true });
+        // This session just proved the second factor, so mark it (admins get their rights at once).
+        await signInManager.SignInWithClaimsAsync(user, isPersistent: false, [MfaClaims.Claim()]);
+        return Ok(await BuildAuthResponse(user, sessionHasMfa: true));
     }
 
-    private async Task<AuthResponse> BuildAuthResponse(ApplicationUser user)
+    /// <param name="sessionHasMfa">Whether the session being issued passed 2FA; null = read it from the current cookie.</param>
+    private async Task<AuthResponse> BuildAuthResponse(ApplicationUser user, bool? sessionHasMfa = null)
     {
+        var hasMfa = sessionHasMfa ?? MfaClaims.HasMfa(User);
+        var isAdminRole = await userManager.IsInRoleAsync(user, "Admin");
+        var adminMfaRequired = isAdminRole && !hasMfa && configuration.GetValue("Security:RequireAdminMfa", true);
+
         var userTenant = await db.UserTenants
             .Include(ut => ut.Tenant)
             .Where(ut => ut.UserId == user.Id)
@@ -471,7 +536,10 @@ public class AuthController(
             user.LastName,
             user.Locale,
             user.IsSystemAdmin,
-            tenantInfo
+            tenantInfo,
+            user.EmailConfirmed,
+            user.TwoFactorEnabled,
+            adminMfaRequired
         );
     }
 
@@ -496,3 +564,4 @@ public record VerifyEmailRequest(string Email, string Token);
 public record InviteUserRequest(string Email, string? Role);
 public record AcceptInviteRequest(string Token, string Email, string? Password, string? FirstName, string? LastName);
 public record MfaVerifyRequest(string Code);
+public record ResendVerificationRequest(string Email);

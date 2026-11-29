@@ -8,7 +8,8 @@ namespace InvitationPlatform.Api.Middleware;
 
 public class TenantResolutionMiddleware(RequestDelegate next)
 {
-    public async Task InvokeAsync(HttpContext context, ITenantContext tenantContext, ApplicationDbContext db)
+    public async Task InvokeAsync(
+        HttpContext context, ITenantContext tenantContext, ApplicationDbContext db, IConfiguration configuration)
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {
@@ -20,8 +21,13 @@ public class TenantResolutionMiddleware(RequestDelegate next)
                 tc.UserId = userId;
                 tc.IsAuthenticated = true;
 
-                var isAdmin = context.User.IsInRole("Admin");
+                // Admins must have passed 2FA in this session (backlog §2.9). Without it they act
+                // as a normal user: no admin endpoints and no tenant filter bypass.
+                var hasAdminRole = context.User.IsInRole("Admin");
+                var requireMfa = configuration.GetValue("Security:RequireAdminMfa", true);
+                var isAdmin = hasAdminRole && (!requireMfa || MfaClaims.HasMfa(context.User));
                 tc.IsSystemAdmin = isAdmin;
+                tc.AdminMfaRequired = hasAdminRole && !isAdmin;
 
                 var impersonated = context.User.FindFirstValue("ImpersonatedTenantId");
                 if (isAdmin && Guid.TryParse(impersonated, out var impersonatedTenantId))

@@ -8,4 +8,5 @@ public class TenantContext : ITenantContext
     public Guid? UserId { get; set; }
     public bool IsAuthenticated { get; set; }
     public bool IsSystemAdmin { get; set; }
+    public bool AdminMfaRequired { get; set; }
 }

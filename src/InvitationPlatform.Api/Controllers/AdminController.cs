@@ -1,3 +1,4 @@
+using InvitationPlatform.Infrastructure.Identity;
 using System.Security.Claims;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
@@ -22,8 +23,18 @@ public class AdminController(
     IStripeCheckoutService stripe,
     IAuditService audit) : ControllerBase
 {
-    private IActionResult? AdminGuard() =>
-        tenantContext.IsSystemAdmin ? null : Forbid();
+    private IActionResult? AdminGuard()
+    {
+        if (tenantContext.IsSystemAdmin) return null;
+        if (tenantContext.AdminMfaRequired)
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Two-factor authentication is required for admin access.",
+                Status = StatusCodes.Status403Forbidden,
+                Extensions = { ["code"] = "admin_mfa_required" }
+            });
+        return Forbid();
+    }
 
     [HttpGet("dashboard")]
     public async Task<IActionResult> GetDashboard()
@@ -280,7 +291,8 @@ public class AdminController(
 
         if (stop)
         {
-            await signInManager.SignInAsync(user, isPersistent: false);
+            // Keep the 2FA mark, or the admin would lose admin rights by ending impersonation.
+            await signInManager.SignInWithClaimsAsync(user, isPersistent: false, [MfaClaims.Claim()]);
             await audit.LogAsync("admin.impersonate_stop", actorUserId: userId, tenantId: tenantId,
                 ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString());
             return Ok(new { impersonating = false });
@@ -291,7 +303,10 @@ public class AdminController(
 
         var principal = await signInManager.CreateUserPrincipalAsync(user);
         if (principal.Identity is ClaimsIdentity identity)
+        {
             identity.AddClaim(new Claim("ImpersonatedTenantId", tenantId.ToString()));
+            if (MfaClaims.HasMfa(User)) identity.AddClaim(MfaClaims.Claim());
+        }
 
         await HttpContext.SignInAsync(
             IdentityConstants.ApplicationScheme,

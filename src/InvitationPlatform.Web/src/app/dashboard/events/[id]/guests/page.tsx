@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { DashboardIcon } from "@/components/dashboard/dashboard-icons";
 import { useAuth } from "@/lib/auth-context";
-import { api } from "@/lib/api";
+import { api, ApiError, getApiErrorMessage } from "@/lib/api";
+import { GuestImportModal } from "@/components/guests/guest-import-modal";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -71,6 +72,7 @@ export default function GuestsPage() {
   const [subscriptionLabel, setSubscriptionLabel] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showAdd, setShowAdd] = useState(false);
+  const [showImport, setShowImport] = useState(false);
   const [editingGuest, setEditingGuest] = useState<GuestData | null>(null);
   const [newGroupName, setNewGroupName] = useState("");
 
@@ -298,6 +300,13 @@ export default function GuestsPage() {
             <div className="flex gap-3">
               <button
                 type="button"
+                onClick={() => setShowImport(true)}
+                className="rounded-md border border-[#EDE8E3] px-3.5 py-2 text-[13px] font-semibold text-[#6E6263] transition-colors hover:text-[#1C1516]"
+              >
+                Εισαγωγή Excel/CSV
+              </button>
+              <button
+                type="button"
                 onClick={exportExcel}
                 className="rounded-md border border-[#EDE8E3] px-3.5 py-2 text-[13px] font-semibold text-[#6E6263] transition-colors hover:text-[#1C1516]"
               >
@@ -430,6 +439,16 @@ export default function GuestsPage() {
           }}
         />
       ) : null}
+      {showImport ? (
+        <GuestImportModal
+          eventId={eventId}
+          onClose={() => setShowImport(false)}
+          onImported={() => {
+            setShowImport(false);
+            loadGuests();
+          }}
+        />
+      ) : null}
       {editingGuest ? (
         <GuestFormModal
           eventId={eventId}
@@ -485,16 +504,20 @@ function GuestFormModal({
     phone: guest?.phone ?? "",
     isCeremonyOnly: guest?.isCeremonyOnly ?? false,
     isReceptionEligible: guest?.isReceptionEligible ?? true,
+    allowedPlusOnes: guest?.allowedPlusOnes ?? 0,
   });
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
-  const update = (field: string, value: string | boolean) =>
+  const update = (field: string, value: string | boolean | number) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
+    setError("");
     try {
+      // PUT replaces the whole guest, so send the fields this form does not edit as they are.
       const body = {
         firstName: form.firstName,
         lastName: form.lastName,
@@ -502,6 +525,10 @@ function GuestFormModal({
         phone: form.phone || null,
         isCeremonyOnly: form.isCeremonyOnly,
         isReceptionEligible: form.isReceptionEligible,
+        allowedPlusOnes: form.allowedPlusOnes,
+        guestGroupId: guest?.guestGroupId ?? null,
+        tags: guest?.tags ?? null,
+        notes: guest?.notes ?? null,
       };
       if (guest) {
         await api(`/api/v1/events/${eventId}/guests/${guest.id}`, {
@@ -515,6 +542,8 @@ function GuestFormModal({
         });
       }
       onSaved();
+    } catch (err) {
+      setError(err instanceof ApiError ? getApiErrorMessage(err) : "Η αποθήκευση απέτυχε.");
     } finally {
       setSubmitting(false);
     }
@@ -580,6 +609,20 @@ function GuestFormModal({
               className={inputClass}
             />
           </div>
+          <div>
+            <label htmlFor="allowedPlusOnes" className="mb-1.5 block text-sm font-medium text-[#1C1516]">
+              Συνοδοί που μπορεί να φέρει
+            </label>
+            <input
+              id="allowedPlusOnes"
+              type="number"
+              min={0}
+              max={10}
+              value={form.allowedPlusOnes}
+              onChange={(e) => update("allowedPlusOnes", Math.max(0, Math.min(10, Number(e.target.value) || 0)))}
+              className={inputClass}
+            />
+          </div>
           <label className="flex items-center gap-2 text-sm text-[#6E6263]">
             <input
               type="checkbox"
@@ -598,6 +641,9 @@ function GuestFormModal({
             />
             Δεξίωση
           </label>
+          {error ? (
+            <p className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>
+          ) : null}
           <div className="flex gap-3 pt-2">
             <button
               type="button"

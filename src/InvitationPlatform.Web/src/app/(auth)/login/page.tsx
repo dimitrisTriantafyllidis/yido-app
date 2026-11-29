@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { LandingLogo } from "@/components/landing/landing-logo";
 import { AuthEyeIcon } from "@/components/auth/auth-eye-icon";
 import { useAuth } from "@/lib/auth-context";
-import { ApiError, getApiErrorMessage } from "@/lib/api";
+import { api, ApiError, getApiErrorCode, getApiErrorMessage } from "@/lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,23 +17,49 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [mfaStep, setMfaStep] = useState(false);
+  const [mfaCode, setMfaCode] = useState("");
+  const [unverified, setUnverified] = useState(false);
+  const [resent, setResent] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    setUnverified(false);
     setSubmitting(true);
 
     try {
-      await login(email, password, rememberMe);
+      const result = await login(email, password, rememberMe, mfaStep ? mfaCode : undefined);
+      if (result === "mfa") {
+        setMfaStep(true);
+        return;
+      }
       router.push("/dashboard");
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(getApiErrorMessage(err, "Σφάλμα σύνδεσης. Δοκιμάστε ξανά."));
+      if (err instanceof ApiError && getApiErrorCode(err) === "email_not_confirmed") {
+        setUnverified(true);
+      } else if (err instanceof ApiError) {
+        setError(
+          mfaStep && err.status === 401
+            ? "Λάθος κωδικός επαλήθευσης. Δοκιμάστε ξανά."
+            : getApiErrorMessage(err, "Σφάλμα σύνδεσης. Δοκιμάστε ξανά.")
+        );
       } else {
         setError("Σφάλμα σύνδεσης. Δοκιμάστε ξανά.");
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const resendVerification = async () => {
+    try {
+      await api("/api/v1/auth/resend-verification", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+    } finally {
+      setResent(true);
     }
   };
 
@@ -53,6 +79,39 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? (
           <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+        ) : null}
+
+        {unverified ? (
+          <div className="space-y-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <p>Επιβεβαιώστε πρώτα το email σας. Σας στείλαμε έναν σύνδεσμο κατά την εγγραφή.</p>
+            {resent ? (
+              <p className="font-medium">Αν ο λογαριασμός υπάρχει, στάλθηκε νέος σύνδεσμος.</p>
+            ) : (
+              <button type="button" onClick={resendVerification} className="font-semibold underline">
+                Αποστολή νέου συνδέσμου
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        {mfaStep ? (
+          <div className="space-y-2">
+            <label htmlFor="mfaCode" className="block text-sm font-medium text-[#1F0F12]">
+              Κωδικός από την εφαρμογή επαλήθευσης
+            </label>
+            <input
+              id="mfaCode"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              autoFocus
+              maxLength={7}
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value)}
+              className={`${inputClass} tracking-[0.3em]`}
+              placeholder="123456"
+            />
+          </div>
         ) : null}
 
         <div className="space-y-2">
@@ -117,7 +176,7 @@ export default function LoginPage() {
           disabled={submitting}
           className="h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white transition-colors hover:bg-[#3A0E1A] disabled:opacity-50"
         >
-          {submitting ? "Σύνδεση..." : "Σύνδεση"}
+          {submitting ? "Σύνδεση..." : mfaStep ? "Επαλήθευση" : "Σύνδεση"}
         </button>
 
         <p className="text-center text-[13px] text-[#6E5B60]">

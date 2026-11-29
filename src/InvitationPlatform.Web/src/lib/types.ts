@@ -14,4 +14,8 @@ export interface AuthUser {
   locale: string;
   isSystemAdmin: boolean;
   currentTenant: TenantInfo | null;
+  emailConfirmed: boolean;
+  mfaEnabled: boolean;
+  /** Admin whose session has not passed 2FA yet: admin pages stay locked until it does. */
+  adminMfaRequired: boolean;
 }

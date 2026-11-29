@@ -13,7 +13,10 @@ public class FeatureEntitlementService(ApplicationDbContext db) : IFeatureEntitl
     {
         var result = new Dictionary<string, FeatureEntitlementValue>(StringComparer.OrdinalIgnoreCase);
 
+        // Callers pass a server-side tenant id, and every query below filters on it, so the global
+        // tenant filter is bypassed: it would hide everything in anonymous requests (public pages).
         var subscription = await db.Subscriptions
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(s => s.TenantId == tenantId
                         && s.EventId == eventId
@@ -35,6 +38,7 @@ public class FeatureEntitlementService(ApplicationDbContext db) : IFeatureEntitl
         }
 
         var overrides = await db.TenantFeatureOverrides
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .Where(o => o.TenantId == tenantId && (o.EventId == null || o.EventId == eventId))
             .OrderBy(o => o.EventId == null ? 0 : 1)

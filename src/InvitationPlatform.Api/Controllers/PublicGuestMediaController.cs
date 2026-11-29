@@ -1,6 +1,7 @@
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Media;
 using InvitationPlatform.Infrastructure.Persistence;
 using InvitationPlatform.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
@@ -17,8 +18,12 @@ namespace InvitationPlatform.Api.Controllers;
 public class PublicGuestMediaController(
     ApplicationDbContext db,
     IFileStorageService fileStorage,
-    IFeatureEntitlementService entitlements) : ControllerBase
+    IFeatureEntitlementService entitlements,
+    IConfiguration configuration) : ControllerBase
 {
+    // Guest uploads (the 29€ add-on) are hidden at launch (decided 29/11/2026).
+    private bool GuestUploadsEnabled => configuration.GetValue("Media:GuestUploadsEnabled", false);
+
     private static readonly HashSet<string> AllowedImageTypes = ["image/jpeg", "image/png", "image/webp"];
     private const long MaxImageSize = 10 * 1024 * 1024;
     private const int MaxGuestPhotosPerEvent = 500;
@@ -26,9 +31,13 @@ public class PublicGuestMediaController(
     [HttpGet("guest-upload")]
     public async Task<IActionResult> GetUploadInfo(string slug)
     {
+        if (!GuestUploadsEnabled) return NotFound(new { title = "Event not found." });
+
+        // Anonymous request: no tenant is resolved, so bypass the tenant filter explicitly.
         var evt = await db.Events
+            .IgnoreQueryFilters()
             .AsNoTracking()
-            .FirstOrDefaultAsync(e => e.Slug == slug && e.Status == EventStatus.Published);
+            .FirstOrDefaultAsync(e => e.Slug == slug && e.Status == EventStatus.Published && !e.IsDeleted);
         if (evt is null) return NotFound(new { title = "Event not found." });
 
         var enabled = await entitlements.HasBooleanFeatureAsync(evt.TenantId, evt.Id, "guest_photo_uploads");
@@ -50,8 +59,11 @@ public class PublicGuestMediaController(
         IFormFile file,
         [FromForm] string? guestName)
     {
+        if (!GuestUploadsEnabled) return NotFound(new { title = "Event not found." });
+
         var evt = await db.Events
-            .FirstOrDefaultAsync(e => e.Slug == slug && e.Status == EventStatus.Published);
+            .IgnoreQueryFilters()
+            .FirstOrDefaultAsync(e => e.Slug == slug && e.Status == EventStatus.Published && !e.IsDeleted);
         if (evt is null) return NotFound(new { title = "Event not found." });
 
         if (!await entitlements.HasBooleanFeatureAsync(evt.TenantId, evt.Id, "guest_photo_uploads"))
@@ -68,17 +80,25 @@ public class PublicGuestMediaController(
         if (file.Length > MaxImageSize)
             return BadRequest(new { title = "Image too large (max 10 MB)." });
 
-        var guestCount = await db.MediaFiles.CountAsync(m =>
+        var guestCount = await db.MediaFiles.IgnoreQueryFilters().CountAsync(m =>
             m.EventId == evt.Id && m.IsGuestUpload);
         if (guestCount >= MaxGuestPhotosPerEvent)
             return BadRequest(new { title = "Guest photo limit reached for this event." });
 
-        var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (string.IsNullOrEmpty(extension)) extension = ".jpg";
+        SanitizedImage clean;
+        try
+        {
+            await using var raw = file.OpenReadStream();
+            clean = await MediaSanitizer.SanitizeImageAsync(raw);
+        }
+        catch (MediaRejectedException ex)
+        {
+            return BadRequest(new { title = ex.Message });
+        }
 
-        using var stream = file.OpenReadStream();
+        await using var stream = clean.Content;
         var storedPath = await fileStorage.SaveFileAsync(
-            evt.TenantId, evt.Id, "guest-photos", stream, extension);
+            evt.TenantId, evt.Id, "guest-photos", stream, clean.Extension);
         var thumbPath = await fileStorage.GenerateThumbnailAsync(
             evt.TenantId, evt.Id, storedPath);
 
@@ -90,8 +110,8 @@ public class PublicGuestMediaController(
             MediaType = MediaType.Image,
             OriginalFileName = file.FileName,
             StoredFileName = storedPath,
-            ContentType = file.ContentType,
-            FileSizeBytes = file.Length,
+            ContentType = clean.ContentType,
+            FileSizeBytes = clean.Content.Length,
             ThumbnailFileName = thumbPath,
             SortOrder = guestCount,
             IsGuestUpload = true,

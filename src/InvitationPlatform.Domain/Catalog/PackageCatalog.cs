@@ -46,6 +46,7 @@ public static class PackageCatalog
         ("seating_plan", "Reception seating / table management", "guests", FeatureValueType.Boolean),
         ("remove_branding", "No \"Made with YIDO\" footer", "design", FeatureValueType.Boolean),
         ("publish_days", "Days published (Free only)", "lifecycle", FeatureValueType.Integer),
+        ("max_storage_mb", "Media storage per event (MB)", "media", FeatureValueType.Integer),
     ];
 
     /// <summary>Features removed from the catalog; the seeder deletes them.</summary>
@@ -61,28 +62,28 @@ public static class PackageCatalog
             PackageTier.Free, 0m, Values(
                 guests: 30, rsvpFull: false, slug: false, colors: false, fonts: "none", premium: false,
                 export: false, seating: false, emails: 0, gallery: false, photos: 0, video: false,
-                audio: false, giftList: false, printable: false, branding: false, publishDays: FreePublishDays)),
+                audio: false, giftList: false, printable: false, branding: false, publishDays: FreePublishDays, storageMb: 25)),
         new(SilverId, "silver", "Silver", "Η ψηφιακή πρόσκληση με RSVP, QR και λίστα δώρων",
             PackageTier.Silver, 49m, Values(
                 guests: 100, rsvpFull: false, slug: false, colors: false, fonts: "none", premium: false,
                 export: false, seating: false, emails: 100, gallery: false, photos: 0, video: false,
-                audio: false, giftList: true, printable: false, branding: false, publishDays: null)),
+                audio: false, giftList: true, printable: false, branding: false, publishDays: null, storageMb: 50)),
         new(GoldId, "gold", "Gold", "Η πλήρης ψηφιακή πρόσκληση με όλα τα εργαλεία",
             PackageTier.Gold, 119m, Values(
                 guests: 300, rsvpFull: true, slug: true, colors: true, fonts: "limited", premium: false,
                 export: true, seating: true, emails: 300, gallery: true, photos: 20, video: false,
-                audio: false, giftList: true, printable: true, branding: true, publishDays: null)),
+                audio: false, giftList: true, printable: true, branding: true, publishDays: null, storageMb: 200)),
         new(PlatinumId, "platinum", "Platinum", "Η premium εμπειρία με video, μουσική και premium templates",
             PackageTier.Platinum, 199m, Values(
                 guests: 1000, rsvpFull: true, slug: true, colors: true, fonts: "full", premium: true,
                 export: true, seating: true, emails: 1000, gallery: true, photos: 50, video: true,
-                audio: true, giftList: true, printable: true, branding: true, publishDays: null)),
+                audio: true, giftList: true, printable: true, branding: true, publishDays: null, storageMb: 500)),
     ];
 
     private static Dictionary<string, object?> Values(
         int guests, bool rsvpFull, bool slug, bool colors, string fonts, bool premium, bool export,
         bool seating, int emails, bool gallery, int photos, bool video, bool audio, bool giftList,
-        bool printable, bool branding, int? publishDays) => new()
+        bool printable, bool branding, int? publishDays, int storageMb) => new()
     {
         ["max_guests"] = guests,
         ["rsvp_full"] = rsvpFull,
@@ -104,5 +105,6 @@ public static class PackageCatalog
         ["guest_photo_uploads"] = false,
         ["remove_branding"] = branding,
         ["publish_days"] = publishDays,
+        ["max_storage_mb"] = storageMb,
     };
 }
