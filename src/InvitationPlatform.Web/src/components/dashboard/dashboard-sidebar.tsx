@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { ImpersonationBanner } from "./impersonation-banner";
 import { DashboardIcon } from "./dashboard-icons";
 
 const NAV_ITEMS = [
@@ -12,6 +13,7 @@ const NAV_ITEMS = [
   { href: "/dashboard", label: "Στατιστικά RSVP", icon: "bar-chart" as const, disabled: true },
   { href: "/dashboard", label: "Εικαστικά Πρότυπα", icon: "palette" as const, disabled: true },
   { href: "/dashboard", label: "Ρυθμίσεις", icon: "settings" as const, disabled: true },
+  { href: "/help", label: "Βοήθεια", icon: "file-text" as const },
 ] as const;
 
 export function DashboardSidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -154,7 +156,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       >
         <DashboardSidebar onNavigate={() => setOpen(false)} />
       </div>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        <ImpersonationBanner />
+        {children}
+      </div>
     </div>
   );
 }

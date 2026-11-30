@@ -167,16 +167,16 @@ The APIs exist unless the line says "new".
 
 _Decided 29/11/2026: impersonation in P1 (before launch), services queue as an admin screen, full KPI page, templates stay in code._
 
-- [ ] Impersonation: button, required reason, "editing as …" banner, 60-minute limit, audit entries under the real admin's name
-- [ ] Audit log viewer: search by user, tenant, action and date. Exports and impersonation included
-- [ ] Media moderation queue (flagged images)
+- [x] Impersonation: button, required reason, "editing as …" banner, 60-minute limit, audit entries under the real admin's name. Done 29/11/2026: while impersonating the admin acts exactly as the customer (no admin bypass); every change is logged as `impersonation.request`
+- [x] Audit log viewer: search by user, tenant, action and date. Exports and impersonation included. Done at `/admin/audit` with CSV export (the export is itself audited)
+- [x] Media moderation queue (flagged images). Done at `/admin/moderation`: flagged images plus unreviewed guest uploads
 - [ ] Services queue (new): filter by status, log minutes, upload deliverables, mark delivered
 - [ ] Failed tax documents (new): see the error, retry
 - [ ] Partners and commissions (new): codes, sales, commission due
-- [ ] Waitlist export and GDPR request log (new)
+- [x] Waitlist export and GDPR request log (new). Done at `/admin/waitlist` and `/admin/gdpr` (one-month deadline, overdue highlighted)
 - [ ] **P2** Template management: create a template and upload its assets (only editing exists today). _Decided 29/11/2026: templates stay in code for now, so this moves after launch and saves about 1.5d from the 5–6d_
-- [ ] KPI page: sign-ups, completed invitations, paid orders by package, average order value with and without extras, refunds, partner sales, support minutes per paid event, and a monthly ad-spend field per channel to work out customer acquisition cost
-- [ ] Customer support: `/help` FAQ page, and a "Report a problem" form that attaches the tenant, event, page and browser
+- [x] KPI page: sign-ups, completed invitations, paid orders by package, average order value with and without extras, refunds, partner sales, support minutes per paid event, and a monthly ad-spend field per channel to work out customer acquisition cost. Done at `/admin/kpis`, except partner sales (waits for §2.8 partners). Support minutes come from `/admin/support`
+- [x] Customer support: `/help` FAQ page, and a "Report a problem" form that attaches the tenant, event, page and browser. Done: `/help` and `/admin/support`; reports email `Support:Email`
 
 ## 4. Testing — 6–8d
 

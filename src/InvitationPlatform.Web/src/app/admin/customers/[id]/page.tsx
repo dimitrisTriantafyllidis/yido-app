@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { ImpersonateButton } from "@/components/admin/impersonate-button";
 
 interface CustomerDetail {
   id: string;
@@ -87,6 +88,7 @@ export default function AdminCustomerDetailPage() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <ImpersonateButton tenantId={customer.id} tenantName={customer.name} />
           <span
             className={`text-xs px-2 py-1 rounded ${
               customer.status === "Active"

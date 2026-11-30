@@ -78,6 +78,9 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser, Applicati
     public DbSet<ProcessedStripeEvent> ProcessedStripeEvents => Set<ProcessedStripeEvent>();
     public DbSet<WaitlistEntry> WaitlistEntries => Set<WaitlistEntry>();
     public DbSet<FunnelEvent> FunnelEvents => Set<FunnelEvent>();
+    public DbSet<GdprRequest> GdprRequests => Set<GdprRequest>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
+    public DbSet<AdSpendEntry> AdSpendEntries => Set<AdSpendEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

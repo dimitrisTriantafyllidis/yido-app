@@ -12,4 +12,14 @@ public interface ITenantContext
     /// so admin rights (and the tenant filter bypass) are withheld until it does.
     /// </summary>
     bool AdminMfaRequired { get; }
+
+    /// <summary>
+    /// An admin is "editing as" a customer (backlog §3). TenantId is the customer's, UserId stays the
+    /// admin's (so audit entries carry the real person), and IsSystemAdmin is false: the admin sees
+    /// exactly what the customer sees.
+    /// </summary>
+    bool IsImpersonating { get; }
+
+    /// <summary>When the current impersonation ends (60 minutes after it started).</summary>
+    DateTime? ImpersonationExpiresAt { get; }
 }

@@ -4,10 +4,12 @@ using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
+using InvitationPlatform.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace InvitationPlatform.Api.Controllers;
@@ -21,7 +23,8 @@ public class AdminController(
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
     IStripeCheckoutService stripe,
-    IAuditService audit) : ControllerBase
+    IAuditService audit,
+    IFileStorageService fileStorage) : ControllerBase
 {
     private IActionResult? AdminGuard()
     {
@@ -274,14 +277,21 @@ public class AdminController(
         });
     }
 
+    public record ImpersonateRequest(string? Reason);
+
     /// <summary>
-    /// Impersonation sets cookie claim ImpersonatedTenantId. TenantResolutionMiddleware
-    /// prefers that claim. Pass stop=true to clear.
+    /// Start "editing as" a customer (backlog §3): a reason is required, the session lasts at most
+    /// 60 minutes, and while it lasts the admin acts exactly as the customer. Every change is audited
+    /// under the admin's own name. stop=true ends it (allowed while impersonating).
     /// </summary>
     [HttpPost("impersonate/{tenantId:guid}")]
-    public async Task<IActionResult> Impersonate(Guid tenantId, [FromQuery] bool stop = false)
+    public async Task<IActionResult> Impersonate(
+        Guid tenantId,
+        [FromQuery] bool stop = false,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] ImpersonateRequest? request = null)
     {
-        if (AdminGuard() is { } f) return f;
+        // While impersonating the admin is not IsSystemAdmin, but must still be able to stop.
+        if (!(stop && tenantContext.IsImpersonating) && AdminGuard() is { } f) return f;
 
         var userId = tenantContext.UserId;
         if (userId is null) return Unauthorized();
@@ -298,28 +308,43 @@ public class AdminController(
             return Ok(new { impersonating = false });
         }
 
-        if (!await db.Tenants.AnyAsync(t => t.Id == tenantId))
-            return NotFound();
+        var reason = request?.Reason?.Trim() ?? "";
+        if (reason.Length < 10)
+            return BadRequest(new ProblemDetails { Title = "Write the reason for impersonating (at least 10 characters), e.g. the support ticket." });
+        reason = reason[..Math.Min(reason.Length, 300)];
 
+        var tenant = await db.Tenants.FirstOrDefaultAsync(t => t.Id == tenantId);
+        if (tenant is null) return NotFound();
+
+        var startedAt = DateTime.UtcNow;
         var principal = await signInManager.CreateUserPrincipalAsync(user);
         if (principal.Identity is ClaimsIdentity identity)
         {
-            identity.AddClaim(new Claim("ImpersonatedTenantId", tenantId.ToString()));
+            identity.AddClaim(new Claim(ImpersonationClaims.TenantId, tenantId.ToString()));
+            identity.AddClaim(new Claim(ImpersonationClaims.StartedAt, startedAt.ToString("O")));
+            identity.AddClaim(new Claim(ImpersonationClaims.Reason, reason));
             if (MfaClaims.HasMfa(User)) identity.AddClaim(MfaClaims.Claim());
         }
 
         await HttpContext.SignInAsync(
             IdentityConstants.ApplicationScheme,
             principal,
-            new Microsoft.AspNetCore.Authentication.AuthenticationProperties { IsPersistent = false });
+            new AuthenticationProperties { IsPersistent = false });
 
         await audit.LogAsync(
             "admin.impersonate_start",
             actorUserId: userId,
             tenantId: tenantId,
+            details: $"tenant={tenant.Name}; reason={reason}",
             ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString());
 
-        return Ok(new { impersonating = true, tenantId });
+        return Ok(new
+        {
+            impersonating = true,
+            tenantId,
+            tenantName = tenant.Name,
+            expiresAt = startedAt + ImpersonationClaims.MaxDuration
+        });
     }
 
     [HttpPut("customers/{tenantId:guid}/status")]
@@ -339,11 +364,61 @@ public class AdminController(
         return Ok(new { status = tenant.Status.ToString() });
     }
 
+    private IQueryable<AuditLog> FilterAuditLogs(
+        string? action, Guid? tenantId, Guid? eventId, string? user, DateTime? from, DateTime? to)
+    {
+        var query = db.AuditLogs.AsQueryable();
+        if (!string.IsNullOrWhiteSpace(action))
+            query = query.Where(a => a.Action.Contains(action));
+        if (tenantId.HasValue)
+            query = query.Where(a => a.TenantId == tenantId);
+        if (eventId.HasValue)
+            query = query.Where(a => a.EventId == eventId);
+        if (!string.IsNullOrWhiteSpace(user))
+        {
+            var ids = db.Users.Where(u => u.Email!.Contains(user)).Select(u => (Guid?)u.Id);
+            query = query.Where(a => ids.Contains(a.ActorUserId));
+        }
+        if (from.HasValue)
+        {
+            var start = AdminDates.AsUtc(from.Value).Date;
+            query = query.Where(a => a.CreatedAt >= start);
+        }
+        if (to.HasValue)
+        {
+            var end = AdminDates.AsUtc(to.Value).Date.AddDays(1);
+            query = query.Where(a => a.CreatedAt < end);
+        }
+        return query;
+    }
+
+    private async Task<List<AuditLogRow>> ToRowsAsync(List<AuditLog> logs)
+    {
+        var userIds = logs.Where(l => l.ActorUserId != null).Select(l => l.ActorUserId!.Value).Distinct().ToList();
+        var tenantIds = logs.Where(l => l.TenantId != null).Select(l => l.TenantId!.Value).Distinct().ToList();
+        var emails = await db.Users.Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Email);
+        var tenants = await db.Tenants.IgnoreQueryFilters().Where(t => tenantIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Name);
+        return logs.Select(a => new AuditLogRow(
+            a.Id, a.Action, a.ActorUserId,
+            a.ActorUserId is Guid uid && emails.TryGetValue(uid, out var em) ? em : null,
+            a.TenantId,
+            a.TenantId is Guid tid && tenants.TryGetValue(tid, out var tn) ? tn : null,
+            a.EventId, a.EntityType, a.EntityId, a.Details, a.IpAddress, a.CreatedAt)).ToList();
+    }
+
+    public record AuditLogRow(
+        Guid Id, string Action, Guid? ActorUserId, string? ActorEmail, Guid? TenantId, string? TenantName,
+        Guid? EventId, string? EntityType, string? EntityId, string? Details, string? IpAddress, DateTime CreatedAt);
+
+    /// <summary>Audit log viewer (backlog §3): by action, tenant, event, actor email and date range.</summary>
     [HttpGet("audit-logs")]
     public async Task<IActionResult> SearchAuditLogs(
         [FromQuery] string? action,
         [FromQuery] Guid? tenantId,
         [FromQuery] Guid? eventId,
+        [FromQuery] string? user,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 50)
     {
@@ -352,35 +427,53 @@ public class AdminController(
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 200);
 
-        var query = db.AuditLogs.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(action))
-            query = query.Where(a => a.Action.Contains(action));
-        if (tenantId.HasValue)
-            query = query.Where(a => a.TenantId == tenantId);
-        if (eventId.HasValue)
-            query = query.Where(a => a.EventId == eventId);
-
+        var query = FilterAuditLogs(action, tenantId, eventId, user, from, to);
         var total = await query.CountAsync();
-        var items = await query
+        var logs = await query
             .OrderByDescending(a => a.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(a => new
-            {
-                a.Id,
-                a.Action,
-                a.ActorUserId,
-                a.TenantId,
-                a.EventId,
-                a.EntityType,
-                a.EntityId,
-                a.Details,
-                a.IpAddress,
-                a.CreatedAt
-            })
             .ToListAsync();
 
-        return Ok(new { items, total, page, pageSize });
+        return Ok(new { items = await ToRowsAsync(logs), total, page, pageSize });
+    }
+
+    /// <summary>The same search as CSV (max 10,000 rows). The export itself is audited.</summary>
+    [HttpGet("audit-logs/export.csv")]
+    public async Task<IActionResult> ExportAuditLogs(
+        [FromQuery] string? action, [FromQuery] Guid? tenantId, [FromQuery] Guid? eventId,
+        [FromQuery] string? user, [FromQuery] DateTime? from, [FromQuery] DateTime? to)
+    {
+        if (AdminGuard() is { } f) return f;
+
+        var logs = await FilterAuditLogs(action, tenantId, eventId, user, from, to)
+            .OrderByDescending(a => a.CreatedAt).Take(10_000).ToListAsync();
+        var rows = await ToRowsAsync(logs);
+
+        var csv = new System.Text.StringBuilder("CreatedAt,Action,Actor,Tenant,EventId,EntityType,EntityId,Details,IpAddress\n");
+        foreach (var r in rows)
+        {
+            csv.AppendJoin(',', new[]
+            {
+                r.CreatedAt.ToString("O"), r.Action, r.ActorEmail, r.TenantName, r.EventId?.ToString(),
+                r.EntityType, r.EntityId, r.Details, r.IpAddress
+            }.Select(CsvCell)).Append('\n');
+        }
+
+        await audit.LogAsync("admin.audit_export", actorUserId: tenantContext.UserId,
+            details: $"rows={rows.Count}; action={action}; user={user}; from={from:yyyy-MM-dd}; to={to:yyyy-MM-dd}",
+            ipAddress: HttpContext.Connection.RemoteIpAddress?.ToString());
+
+        var bytes = System.Text.Encoding.UTF8.GetPreamble().Concat(System.Text.Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+        return File(bytes, "text/csv; charset=utf-8", $"audit-{DateTime.UtcNow:yyyyMMdd-HHmm}.csv");
+    }
+
+    /// <summary>Quotes a CSV cell and neutralises spreadsheet formulas.</summary>
+    internal static string CsvCell(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return "";
+        if (value[0] is '=' or '+' or '-' or '@') value = "'" + value;
+        return $"\"{value.Replace("\"", "\"\"")}\"";
     }
 
     [HttpPost("audit-logs")]
@@ -401,33 +494,51 @@ public class AdminController(
         return Ok(new { message = "Logged" });
     }
 
+    /// <summary>
+    /// Moderation queue (backlog §3): flagged images, plus guest uploads nobody has reviewed yet.
+    /// Owner uploads are not queued unless someone flags them.
+    /// </summary>
     [HttpGet("media/moderation")]
-    public async Task<IActionResult> GetModerationQueue([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+    public async Task<IActionResult> GetModerationQueue([FromQuery] int page = 1, [FromQuery] int pageSize = 24)
     {
         if (AdminGuard() is { } f) return f;
 
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
-        var query = db.MediaFiles.Where(m => m.IsFlagged || !m.IsModerated);
+        var query = db.MediaFiles.Where(m => m.IsFlagged || (m.IsGuestUpload && !m.IsModerated));
         var total = await query.CountAsync();
-        var items = await query
-            .OrderByDescending(m => m.CreatedAt)
+        var rows = await query
+            .OrderByDescending(m => m.IsFlagged)
+            .ThenByDescending(m => m.CreatedAt)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(m => new
             {
                 m.Id,
                 m.TenantId,
+                TenantName = m.Tenant.Name,
                 m.EventId,
+                EventTitle = m.Event.Title,
                 m.OriginalFileName,
-                m.ContentType,
+                m.StoredFileName,
+                m.ThumbnailFileName,
                 MediaType = m.MediaType.ToString(),
                 m.IsFlagged,
                 m.IsModerated,
+                m.IsGuestUpload,
+                m.GuestDisplayName,
                 m.CreatedAt
             })
             .ToListAsync();
+
+        var items = rows.Select(m => new
+        {
+            m.Id, m.TenantId, m.TenantName, m.EventId, m.EventTitle, m.OriginalFileName, m.MediaType,
+            m.IsFlagged, m.IsModerated, m.IsGuestUpload, m.GuestDisplayName, m.CreatedAt,
+            Url = fileStorage.GetFileUrl(m.StoredFileName),
+            ThumbnailUrl = m.ThumbnailFileName is null ? null : fileStorage.GetFileUrl(m.ThumbnailFileName)
+        });
 
         return Ok(new { items, total, page, pageSize });
     }

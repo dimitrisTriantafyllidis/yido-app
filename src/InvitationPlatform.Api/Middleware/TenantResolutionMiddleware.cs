@@ -29,10 +29,17 @@ public class TenantResolutionMiddleware(RequestDelegate next)
                 tc.IsSystemAdmin = isAdmin;
                 tc.AdminMfaRequired = hasAdminRole && !isAdmin;
 
-                var impersonated = context.User.FindFirstValue("ImpersonatedTenantId");
-                if (isAdmin && Guid.TryParse(impersonated, out var impersonatedTenantId))
+                var impersonated = context.User.FindFirstValue(ImpersonationClaims.TenantId);
+                var startedAt = ImpersonationClaims.StartedAtOf(context.User);
+                var expiresAt = startedAt + ImpersonationClaims.MaxDuration;
+                if (isAdmin && Guid.TryParse(impersonated, out var impersonatedTenantId)
+                    && expiresAt is not null && expiresAt > DateTime.UtcNow)
                 {
+                    // Act exactly as the customer: their tenant, no admin bypass of the tenant filter.
                     tc.TenantId = impersonatedTenantId;
+                    tc.IsSystemAdmin = false;
+                    tc.IsImpersonating = true;
+                    tc.ImpersonationExpiresAt = expiresAt;
                 }
                 else
                 {
@@ -49,5 +56,18 @@ public class TenantResolutionMiddleware(RequestDelegate next)
         }
 
         await next(context);
+
+        // Every change made while impersonating is recorded under the real admin (backlog §3).
+        if (tenantContext.IsImpersonating && !HttpMethods.IsGet(context.Request.Method)
+            && !HttpMethods.IsHead(context.Request.Method) && !HttpMethods.IsOptions(context.Request.Method))
+        {
+            var audit = context.RequestServices.GetRequiredService<IAuditService>();
+            await audit.LogAsync(
+                "impersonation.request",
+                actorUserId: tenantContext.UserId,
+                tenantId: tenantContext.TenantId,
+                details: $"{context.Request.Method} {context.Request.Path} -> {context.Response.StatusCode}",
+                ipAddress: context.Connection.RemoteIpAddress?.ToString());
+        }
     }
 }

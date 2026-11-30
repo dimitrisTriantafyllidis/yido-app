@@ -9,4 +9,6 @@ public class TenantContext : ITenantContext
     public bool IsAuthenticated { get; set; }
     public bool IsSystemAdmin { get; set; }
     public bool AdminMfaRequired { get; set; }
+    public bool IsImpersonating { get; set; }
+    public DateTime? ImpersonationExpiresAt { get; set; }
 }

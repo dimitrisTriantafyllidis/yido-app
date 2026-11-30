@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { AdminShell, AdminTopBar } from "@/components/admin/admin-sidebar";
 import { AdminMfaGate } from "@/components/admin/admin-mfa-gate";
+import { ImpersonationBanner } from "@/components/dashboard/impersonation-banner";
 
 export default function AdminLayout({
   children,
@@ -36,6 +37,17 @@ export default function AdminLayout({
 
   // Admin rights need a session that passed 2FA (backlog §2.9).
   if (user.adminMfaRequired) return <AdminMfaGate user={user} onLogout={logout} />;
+
+  // While "editing as" a customer the admin has no admin rights: say so instead of failing pages.
+  if (user.impersonation)
+    return (
+      <div className="min-h-screen bg-[#F9F8F6]">
+        <ImpersonationBanner />
+        <p className="mx-auto max-w-md px-4 py-16 text-center text-sm text-gray-600">
+          Είστε συνδεδεμένοι ως πελάτης. Τερματίστε τη σύνδεση για να επιστρέψετε στη διαχείριση.
+        </p>
+      </div>
+    );
 
   return (
     <AdminShell topBar={isDashboard ? <AdminTopBar onLogout={logout} /> : undefined}>

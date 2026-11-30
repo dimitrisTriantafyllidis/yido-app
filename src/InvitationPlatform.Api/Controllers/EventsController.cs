@@ -170,7 +170,7 @@ public class EventsController(
             // Setting the first date is free; after that the owner gets a limited number of changes.
             if (EventLifecycle.IsDateChange(previousDate, request.EventDate))
             {
-                if (evt.DateChangeCount >= PackageCatalog.FreeDateChanges && !tenantContext.IsSystemAdmin)
+                if (evt.DateChangeCount >= PackageCatalog.FreeDateChanges && !tenantContext.IsSystemAdmin && !tenantContext.IsImpersonating)
                 {
                     return Conflict(new ProblemDetails
                     {
@@ -179,7 +179,7 @@ public class EventsController(
                         Status = StatusCodes.Status409Conflict
                     });
                 }
-                if (!tenantContext.IsSystemAdmin) evt.DateChangeCount++;
+                if (!tenantContext.IsSystemAdmin && !tenantContext.IsImpersonating) evt.DateChangeCount++;
             }
         }
 

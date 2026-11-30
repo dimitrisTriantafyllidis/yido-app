@@ -14,6 +14,12 @@ const NAV_ITEMS = [
   { href: "/admin/orders", label: "Παραγγελίες", icon: "credit-card" as const },
   { href: "/admin/templates", label: "Πρότυπα", icon: "palette" as const },
   { href: "/admin/packages", label: "Πακέτα", icon: "package" as const },
+  { href: "/admin/kpis", label: "Δείκτες", icon: "bar-chart" as const },
+  { href: "/admin/support", label: "Υποστήριξη", icon: "heart" as const },
+  { href: "/admin/moderation", label: "Έλεγχος φωτογραφιών", icon: "images" as const },
+  { href: "/admin/audit", label: "Αρχείο ενεργειών", icon: "file-text" as const },
+  { href: "/admin/waitlist", label: "Λίστα αναμονής", icon: "link" as const },
+  { href: "/admin/gdpr", label: "Αιτήματα GDPR", icon: "settings" as const },
 ] as const;
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {

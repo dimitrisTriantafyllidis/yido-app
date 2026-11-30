@@ -589,7 +589,19 @@ public class AuthController(
             .FirstOrDefaultAsync();
 
         TenantInfo? tenantInfo = null;
-        if (userTenant != null)
+        ImpersonationInfo? impersonation = null;
+        if (tenantContext.IsImpersonating && tenantContext.TenantId is Guid impersonatedId)
+        {
+            // Show the customer's tenant in the dashboard while an admin is editing as them.
+            var t = await db.Tenants.FirstOrDefaultAsync(x => x.Id == impersonatedId);
+            if (t is not null)
+            {
+                tenantInfo = new TenantInfo(t.Id, t.Name, t.Slug, "Owner", true);
+                impersonation = new ImpersonationInfo(t.Id, t.Name,
+                    User.FindFirstValue(ImpersonationClaims.Reason), tenantContext.ImpersonationExpiresAt!.Value);
+            }
+        }
+        else if (userTenant != null)
         {
             var role = await db.Roles.FindAsync(userTenant.RoleId);
             tenantInfo = new TenantInfo(
@@ -611,7 +623,8 @@ public class AuthController(
             tenantInfo,
             user.EmailConfirmed,
             user.TwoFactorEnabled,
-            adminMfaRequired
+            adminMfaRequired,
+            impersonation
         );
     }
 
