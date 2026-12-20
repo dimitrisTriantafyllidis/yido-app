@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
+import { Loading, buttonClass, inputClass } from "@/components/atelier/ui";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -78,16 +79,16 @@ export default function GuestPhotoUploadPage() {
 
   if (enabled === null) {
     return (
-      <main className="min-h-dvh flex items-center justify-center bg-[#FAFAF7] text-[#2E5A4C]">
-        Φόρτωση…
+      <main className="flex min-h-dvh items-center justify-center bg-paper">
+        <Loading />
       </main>
     );
   }
 
   if (!enabled) {
     return (
-      <main className="min-h-dvh flex items-center justify-center bg-[#FAFAF7] px-6">
-        <p className="text-center text-[#5a5a5a] max-w-sm">
+      <main className="flex min-h-dvh items-center justify-center bg-paper px-6">
+        <p className="max-w-sm text-center text-[17px] leading-relaxed text-muted">
           {error ?? "Το ανέβασμα φωτογραφιών από καλεσμένους δεν είναι ενεργό για αυτή την εκδήλωση."}
         </p>
       </main>
@@ -95,22 +96,21 @@ export default function GuestPhotoUploadPage() {
   }
 
   return (
-    <main className="min-h-dvh bg-[#FAFAF7] text-[#1a1a1a] px-6 py-12">
+    <main className="min-h-dvh bg-paper px-6 py-12 text-ink">
       <div className="mx-auto max-w-md">
-        <p className="text-xs uppercase tracking-widest text-[#2E5A4C]/80 mb-2">
-          Κοινή γκαλερί
-        </p>
-        <h1 className="font-serif text-3xl text-[#2E5A4C] mb-2">{title || "Εκδήλωση"}</h1>
-        <p className="text-sm text-[#5a5a5a] mb-8">
+        <p className="font-atelier mb-1 text-lg italic text-burgundy">Κοινή γκαλερί</p>
+        <h1 className="font-atelier mb-2 text-4xl leading-tight text-burgundy-deep">{title || "Εκδήλωση"}</h1>
+        <p className="mb-8 text-[15px] leading-relaxed text-muted">
           Ανεβάστε τις φωτογραφίες σας από την εκδήλωση. Οι διοργανωτές θα τις δουν και μπορούν να τις κατεβάσουν.
         </p>
 
-        <label className="block text-sm font-medium mb-1">Το όνομά σας (προαιρετικό)</label>
+        <label htmlFor="upload-name" className="mb-1.5 block text-sm font-medium">Το όνομά σας (προαιρετικό)</label>
         <input
+          id="upload-name"
           type="text"
           value={guestName}
           onChange={(e) => setGuestName(e.target.value)}
-          className="w-full mb-6 rounded-lg border border-[#d4d4d0] bg-white px-3 py-2.5 text-sm outline-none focus:border-[#2E5A4C]"
+          className={`${inputClass} mb-6`}
           placeholder="π.χ. Μαρία"
           maxLength={100}
         />
@@ -129,23 +129,23 @@ export default function GuestPhotoUploadPage() {
           type="button"
           disabled={uploading}
           onClick={() => inputRef.current?.click()}
-          className="w-full rounded-lg bg-[#2E5A4C] text-white py-3.5 text-sm font-medium disabled:opacity-50"
+          className={buttonClass("primary", "w-full py-3.5")}
         >
           {uploading ? "Ανέβασμα…" : "Επιλογή / λήψη φωτογραφιών"}
         </button>
 
-        <p className="mt-3 text-xs text-[#8a8a8a] text-center">
+        <p className="mt-3 text-center text-sm text-muted">
           JPEG / PNG / WebP · έως 10 MB η κάθε μία
           {uploadedCount > 0 ? ` · Στάλθηκαν: ${uploadedCount}` : ""}
         </p>
 
         {message && (
-          <p className="mt-6 rounded-lg bg-[#e8f0ec] text-[#2E5A4C] text-sm px-4 py-3 text-center">
+          <p role="status" className="mt-6 bg-ok-bg px-4 py-3 text-center text-sm text-ok">
             {message}
           </p>
         )}
         {error && (
-          <p className="mt-4 rounded-lg bg-red-50 text-red-700 text-sm px-4 py-3 text-center">
+          <p role="alert" className="mt-4 bg-danger-bg px-4 py-3 text-center text-sm text-danger">
             {error}
           </p>
         )}

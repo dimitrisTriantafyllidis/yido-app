@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState, Suspense } from "react";
+import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  ClassicLabel,
   ClassicOrnament,
   OliveBranch,
   SectionIntro,
@@ -13,6 +13,7 @@ import {
 import { InvitationRenderer } from "@/components/invitations/templates";
 import { resolveInvitationStyle, toInvitationViewModel } from "@/components/invitations/to-view-model";
 import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
+import { Loading } from "@/components/atelier/ui";
 import { RsvpChangeAnswer } from "@/components/invitations/rsvp-extras";
 import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
 import { forgetRsvp, readRsvp, rememberRsvp } from "@/lib/rsvp-memory";
@@ -201,7 +202,8 @@ function PublicInvitationInner() {
   }, [slug, inviteToken]);
 
   useEffect(() => {
-    load();
+    // Load after the first render; state changes once the request returns.
+    void Promise.resolve().then(load);
   }, [load]);
 
   const submitRsvp = async (e: React.FormEvent) => {
@@ -272,25 +274,26 @@ function PublicInvitationInner() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent border-t-transparent" />
+      <div className="flex min-h-dvh items-center justify-center bg-paper">
+        <Loading label="Φόρτωση πρόσκλησης…" />
       </div>
     );
   }
 
   if (notFound || !data) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-bg">
-        <div className="text-center">
-          <h1 className="font-display text-3xl font-semibold text-text-primary mb-2">
-            Η πρόσκληση δεν βρέθηκε
-          </h1>
-          <p className="text-text-secondary">
+      <main className="flex min-h-dvh items-center justify-center bg-paper px-6">
+        <div className="max-w-md border-t border-gold pt-8 text-center">
+          <h1 className="font-atelier mb-3 text-4xl leading-tight text-burgundy-deep">Η πρόσκληση δεν βρέθηκε</h1>
+          <p className="text-[17px] leading-relaxed text-muted">
             Ο σύνδεσμος μπορεί να μην είναι σωστός ή η πρόσκληση δεν είναι
             πλέον διαθέσιμη.
           </p>
+          <Link href="/" className="font-atelier mt-8 inline-block text-xl text-burgundy underline decoration-gold underline-offset-4">
+            YIDO
+          </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
@@ -1051,7 +1054,7 @@ function PublicInvitationInner() {
                   ) : (
                     <form onSubmit={submitRsvp} className="space-y-6">
                       {rsvpError && (
-                        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+                        <div role="alert" className="bg-danger-bg px-4 py-3 text-sm text-danger">
                           {rsvpError}
                         </div>
                       )}
@@ -1267,7 +1270,7 @@ function PublicInvitationInner() {
                           <label className="block text-sm font-medium mb-1.5">
                             {q.prompt}
                             {q.isRequired && (
-                              <span className="text-red-500 ml-1">*</span>
+                              <span className="ml-1" aria-hidden>*</span>
                             )}
                           </label>
                           {q.questionType === "yes_no" ? (

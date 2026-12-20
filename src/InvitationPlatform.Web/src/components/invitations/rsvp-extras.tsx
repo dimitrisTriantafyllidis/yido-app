@@ -21,7 +21,7 @@ export function RsvpChangeAnswer({ onChange }: { onChange?: () => void }) {
     <button
       type="button"
       onClick={onChange}
-      className="mt-4 inline-flex min-h-11 cursor-pointer items-center px-3 text-sm underline underline-offset-4 opacity-80 hover:opacity-100"
+      className="mt-4 inline-flex min-h-11 cursor-pointer items-center px-3 text-sm underline underline-offset-4 opacity-90 hover:opacity-100"
     >
       Αλλαγή απάντησης
     </button>

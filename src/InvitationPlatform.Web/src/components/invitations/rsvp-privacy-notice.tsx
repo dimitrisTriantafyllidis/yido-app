@@ -5,10 +5,10 @@
  */
 export function RsvpPrivacyNotice({ className = "" }: { className?: string }) {
   return (
-    <p className={`text-[11px] leading-relaxed opacity-70 ${className}`}>
+    <p className={`text-xs leading-relaxed opacity-90 ${className}`}>
       Τα στοιχεία σας και ό,τι γράψετε (π.χ. διατροφικές ανάγκες) τα βλέπουν μόνο οι διοργανωτές της εκδήλωσης και
       διαγράφονται μαζί με αυτήν.{" "}
-      <a href="/privacy#rsvp" target="_blank" rel="noopener" className="underline">
+      <a href="/privacy#rsvp" target="_blank" rel="noopener" className="underline underline-offset-2">
         Πολιτική απορρήτου
       </a>
     </p>
