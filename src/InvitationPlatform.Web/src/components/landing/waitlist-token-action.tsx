@@ -41,30 +41,30 @@ export function WaitlistTokenAction({ action }: { action: "confirm" | "unsubscri
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#FBF9F4] px-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#EADFCB] bg-white p-8 text-center">
+    <div className="flex min-h-screen items-center justify-center bg-paper px-4">
+      <div className="w-full max-w-md border border-rule bg-card p-8 text-center">
         <div className="mb-6 flex justify-center">
           <LandingLogo href="/" size="lg" />
         </div>
-        <h1 className="font-display text-3xl text-[#1F0F12]">{t.title}</h1>
+        <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep">{t.title}</h1>
         {state === "done" ? (
-          <p className="mt-4 text-sm text-[#1B5E3A]">{t.done}</p>
+          <p className="mt-4 text-sm text-ok">{t.done}</p>
         ) : state === "error" || !token ? (
-          <p className="mt-4 text-sm text-red-700">Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει.</p>
+          <p className="mt-4 text-sm text-danger">Ο σύνδεσμος δεν είναι έγκυρος ή έχει λήξει.</p>
         ) : (
           <>
-            <p className="mt-4 text-sm text-[#6E5B60]">{t.body}</p>
+            <p className="mt-4 text-sm text-muted">{t.body}</p>
             <button
               type="button"
               onClick={run}
               disabled={state === "busy"}
-              className="mt-6 h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white disabled:opacity-50"
+              className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-xs bg-burgundy text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:opacity-50"
             >
               {state === "busy" ? "..." : t.button}
             </button>
           </>
         )}
-        <Link href="/" className="mt-6 inline-block text-sm text-[#4A1221] underline">
+        <Link href="/" className="mt-6 inline-block text-sm text-burgundy underline">
           Αρχική σελίδα
         </Link>
       </div>

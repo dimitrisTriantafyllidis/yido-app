@@ -235,7 +235,7 @@ export function ThankYouVendors({
             fontStyle: "italic",
           }}
         >
-          "Χωρίς εσάς, αυτή η μέρα δεν θα ήταν το ίδιο."
+          &quot;Χωρίς εσάς, αυτή η μέρα δεν θα ήταν το ίδιο.&quot;
         </motion.p>
         ) : null}
       </div>

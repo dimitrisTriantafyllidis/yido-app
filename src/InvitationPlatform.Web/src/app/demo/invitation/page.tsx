@@ -4,9 +4,9 @@ export default function DemoInvitationPage() {
   return (
     <main className="min-h-screen bg-bg">
       {/* Hero Section */}
-      <section className="relative flex flex-col items-center justify-center min-h-[80vh] px-6 text-center bg-[#F5F0EB]">
-        <p className="text-text-muted text-sm tracking-widest uppercase mb-6">Σας προσκαλούμε στον γάμο μας</p>
-        <h1 className="font-display text-5xl md:text-7xl font-semibold text-text-primary tracking-tight">
+      <section className="relative flex flex-col items-center justify-center min-h-[80vh] px-6 text-center bg-paper">
+        <p className="text-text-muted text-sm tracking-widest mb-6">Σας προσκαλούμε στον γάμο μας</p>
+        <h1 className="font-atelier text-5xl md:text-7xl font-semibold text-text-primary tracking-tight">
           Μαρία <span className="font-normal text-text-muted">&</span> Γιώργος
         </h1>
         <div className="mt-8 flex items-center gap-3 text-text-secondary">
@@ -28,13 +28,13 @@ export default function DemoInvitationPage() {
       {/* Venues */}
       <section className="px-6 py-16 bg-surface">
         <div className="max-w-2xl mx-auto">
-          <h2 className="font-display text-3xl font-semibold text-center text-text-primary mb-12">Τοποθεσίες</h2>
+          <h2 className="font-atelier text-3xl font-semibold text-center text-text-primary mb-12">Τοποθεσίες</h2>
 
           <div className="space-y-10">
             {/* Ceremony */}
             <div className="text-center">
-              <p className="text-xs tracking-widest uppercase text-text-muted mb-2">Τελετή</p>
-              <h3 className="font-display text-2xl font-semibold text-text-primary">Ιερός Ναός Αγίου Νικολάου</h3>
+              <p className="text-xs tracking-widest text-text-muted mb-2">Τελετή</p>
+              <h3 className="font-atelier text-2xl font-semibold text-text-primary">Ιερός Ναός Αγίου Νικολάου</h3>
               <p className="mt-2 text-text-secondary">Πλατεία Αγίου Νικολάου, Αθήνα</p>
               <p className="mt-1 text-text-muted text-sm">17:00</p>
               <a
@@ -54,8 +54,8 @@ export default function DemoInvitationPage() {
 
             {/* Reception */}
             <div className="text-center">
-              <p className="text-xs tracking-widest uppercase text-text-muted mb-2">Δεξίωση</p>
-              <h3 className="font-display text-2xl font-semibold text-text-primary">Κτήμα Ελαιών</h3>
+              <p className="text-xs tracking-widest text-text-muted mb-2">Δεξίωση</p>
+              <h3 className="font-atelier text-2xl font-semibold text-text-primary">Κτήμα Ελαιών</h3>
               <p className="mt-2 text-text-secondary">Λεωφόρος Βάρης-Κορωπίου, Βάρη</p>
               <p className="mt-1 text-text-muted text-sm">20:00</p>
               <a
@@ -76,7 +76,7 @@ export default function DemoInvitationPage() {
 
       {/* RSVP Section */}
       <section className="px-6 py-20 max-w-lg mx-auto">
-        <h2 className="font-display text-3xl font-semibold text-center text-text-primary mb-3">Επιβεβαίωση Παρουσίας</h2>
+        <h2 className="font-atelier text-3xl font-semibold text-center text-text-primary mb-3">Επιβεβαίωση Παρουσίας</h2>
         <p className="text-center text-text-muted text-sm mb-10">Παρακαλούμε απαντήστε έως τις 31 Αυγούστου 2027</p>
 
         <form className="space-y-6">
@@ -86,7 +86,7 @@ export default function DemoInvitationPage() {
               type="text"
               id="name"
               placeholder="π.χ. Αλέξανδρος Παπαδόπουλος"
-              className="w-full px-4 py-2.5 border border-border rounded-md bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+              className="w-full px-4 py-2.5 border border-border rounded-sm bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
             />
           </div>
 
@@ -96,18 +96,18 @@ export default function DemoInvitationPage() {
               type="email"
               id="email"
               placeholder="email@example.com"
-              className="w-full px-4 py-2.5 border border-border rounded-md bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+              className="w-full px-4 py-2.5 border border-border rounded-sm bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
             />
           </div>
 
           <fieldset>
             <legend className="block text-sm font-medium text-text-primary mb-2">Θα παρευρεθείτε;</legend>
             <div className="flex gap-4">
-              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-md cursor-pointer hover:bg-accent-light has-[:checked]:bg-accent-light has-[:checked]:border-accent transition-colors">
+              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-xs cursor-pointer hover:bg-accent-light has-[:checked]:bg-accent-light has-[:checked]:border-accent transition-colors">
                 <input type="radio" name="attending" value="yes" className="sr-only" />
                 <span className="text-sm font-medium">Ναι, θα έρθω</span>
               </label>
-              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-md cursor-pointer hover:bg-accent-light has-[:checked]:bg-accent-light has-[:checked]:border-accent transition-colors">
+              <label className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-border rounded-xs cursor-pointer hover:bg-accent-light has-[:checked]:bg-accent-light has-[:checked]:border-accent transition-colors">
                 <input type="radio" name="attending" value="no" className="sr-only" />
                 <span className="text-sm font-medium">Δεν θα μπορέσω</span>
               </label>
@@ -118,7 +118,7 @@ export default function DemoInvitationPage() {
             <label htmlFor="guests" className="block text-sm font-medium text-text-primary mb-1.5">Αριθμός ατόμων</label>
             <select
               id="guests"
-              className="w-full px-4 py-2.5 border border-border rounded-md bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+              className="w-full px-4 py-2.5 border border-border rounded-sm bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
             >
               <option value="1">1 άτομο</option>
               <option value="2">2 άτομα</option>
@@ -131,7 +131,7 @@ export default function DemoInvitationPage() {
             <label htmlFor="meal" className="block text-sm font-medium text-text-primary mb-1.5">Διατροφική προτίμηση</label>
             <select
               id="meal"
-              className="w-full px-4 py-2.5 border border-border rounded-md bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
+              className="w-full px-4 py-2.5 border border-border rounded-sm bg-surface text-text-primary focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors"
             >
               <option value="">Χωρίς προτίμηση</option>
               <option value="vegetarian">Χορτοφαγικό</option>
@@ -146,13 +146,13 @@ export default function DemoInvitationPage() {
               id="notes"
               rows={3}
               placeholder="Αλλεργίες, ειδικές ανάγκες..."
-              className="w-full px-4 py-2.5 border border-border rounded-md bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors resize-none"
+              className="w-full px-4 py-2.5 border border-border rounded-sm bg-surface text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-accent/20 focus:border-accent transition-colors resize-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-3 bg-accent text-white font-medium rounded-md hover:bg-accent-hover transition-colors"
+            className="w-full py-3 bg-accent text-white font-medium rounded-xs hover:bg-accent-hover transition-colors"
           >
             Αποστολή απάντησης
           </button>

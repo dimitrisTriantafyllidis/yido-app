@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function LandingLogo({
   href = "/",
-  color = "#4A1221",
+  color = "var(--color-burgundy)",
   size = "default",
 }: {
   href?: string;
@@ -15,7 +15,7 @@ export function LandingLogo({
       <span className={`font-atelier font-medium leading-none tracking-wide ${textSize}`} style={{ color }}>
         YIDO
       </span>
-      <span className="size-1.5 rounded-[3px] bg-[#C39C5E]" aria-hidden />
+      <span className="size-1.5 bg-gold" aria-hidden />
     </Link>
   );
 }

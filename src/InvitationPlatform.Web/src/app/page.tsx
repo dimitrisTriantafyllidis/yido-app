@@ -74,9 +74,9 @@ const FAQS = [
 ] as const;
 
 const btnPrimary =
-  "inline-flex items-center justify-center rounded-sm bg-burgundy px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep";
+  "inline-flex items-center justify-center rounded-xs bg-burgundy px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep";
 const btnOutline =
-  "inline-flex items-center justify-center rounded-sm border border-burgundy px-6 py-3.5 text-[15px] font-semibold text-burgundy transition-colors hover:bg-burgundy hover:text-white";
+  "inline-flex items-center justify-center rounded-xs border border-burgundy px-6 py-3.5 text-[15px] font-semibold text-burgundy transition-colors hover:bg-burgundy hover:text-white";
 
 export default function Home() {
   return (
@@ -88,7 +88,7 @@ export default function Home() {
           <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-14 lg:flex-row lg:gap-20">
             <div className="flex min-w-0 flex-1 flex-col items-start gap-7">
               <p className="text-xs font-semibold tracking-[0.08em] text-muted">
-                YIDO – YOUR IMPORTANT DAY ONLINE
+                YIDO, your important day online
               </p>
               <h1 className="font-atelier text-[44px] leading-[1.05] tracking-[-0.01em] text-burgundy-deep sm:text-[56px] lg:text-[68px]">
                 Όλα όσα χρειάζονται οι
@@ -142,7 +142,7 @@ export default function Home() {
                       </span>
                       <span className="mt-1 block h-px w-10 bg-gold" />
                       <span className="text-xs text-ink">Σάββατο, 18 Σεπτεμβρίου 2027</span>
-                      <span className="mt-1 rounded-sm bg-burgundy px-4 py-2 text-[11px] font-semibold text-white">
+                      <span className="mt-1 rounded-xs bg-burgundy px-4 py-2 text-[11px] font-semibold text-white">
                         Επιβεβαίωση Παρουσίας
                       </span>
                     </span>
@@ -150,7 +150,7 @@ export default function Home() {
                 </span>
                 <span
                   aria-hidden
-                  className="absolute bottom-3 left-0 right-0 h-[52%] bg-[#5a1a2c] [clip-path:polygon(0_38%,50%_74%,100%_38%,100%_100%,0_100%)]"
+                  className="absolute bottom-3 left-0 right-0 h-[52%] bg-nav-hover [clip-path:polygon(0_38%,50%_74%,100%_38%,100%_100%,0_100%)]"
                 />
                 <span
                   aria-hidden
@@ -184,7 +184,7 @@ export default function Home() {
                   <h3 className="font-atelier text-[22px] leading-snug text-ink">
                     {feature.title}
                     {"badge" in feature ? (
-                      <span className="ml-2 rounded-full bg-[#f6edd8] px-2 py-0.5 align-middle font-sans text-xs font-semibold text-[#6b4e10]">
+                      <span className="ml-2 rounded-xs bg-band px-2 py-0.5 align-middle font-sans text-xs font-semibold text-burgundy">
                         Νέο
                       </span>
                     ) : null}
@@ -258,13 +258,13 @@ export default function Home() {
               <h2 className="font-atelier text-4xl leading-tight text-white md:text-[52px]">
                 Δημιουργήστε τη δική σας σελίδα εκδήλωσης σήμερα.
               </h2>
-              <p className="text-base text-[#ebdcd6]">
+              <p className="text-base text-on-dark">
                 Ξεκινήστε εύκολα και γρήγορα. Δώστε στους καλεσμένους σας μια ψηφιακή εμπειρία που θα θυμούνται.
               </p>
             </div>
             <Link
               href="/register"
-              className="inline-flex items-center justify-center rounded-sm bg-paper px-6 py-3.5 text-[15px] font-semibold text-burgundy-deep transition-colors hover:bg-white"
+              className="inline-flex items-center justify-center rounded-xs bg-paper px-6 py-3.5 text-[15px] font-semibold text-burgundy-deep transition-colors hover:bg-card"
             >
               Ξεκινήστε Δωρεάν
             </Link>
@@ -351,7 +351,7 @@ function LedgerSection({
       id={id}
       aria-labelledby={`${id}-title`}
       className={`scroll-mt-24 border-t border-rule px-5 py-20 md:px-10 md:py-24 lg:px-20 ${
-        tone === "warm" ? "bg-[#efe8dc]" : ""
+        tone === "warm" ? "bg-band" : ""
       }`}
     >
       <div className="mx-auto grid max-w-[1200px] gap-6 lg:grid-cols-[200px_1fr] lg:gap-12">
@@ -392,7 +392,7 @@ function PricingCard({
         <h3 className="font-atelier text-[30px] leading-none text-ink">
           <span className={featured ? "text-burgundy" : ""}>{name}</span>
           {featured ? (
-            <span className="ml-2 rounded-full bg-burgundy px-2.5 py-0.5 align-middle font-sans text-xs font-semibold text-white">
+            <span className="ml-2 rounded-xs bg-burgundy px-2.5 py-0.5 align-middle font-sans text-xs font-semibold text-white">
               Πιο δημοφιλές
             </span>
           ) : null}

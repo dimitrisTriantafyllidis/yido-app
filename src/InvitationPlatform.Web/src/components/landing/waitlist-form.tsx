@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, ApiError, getApiErrorMessage } from "@/lib/api";
 import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
+import { buttonClass, inputClass } from "@/components/atelier/ui";
 
 const EVENT_TYPES = ["Γάμος", "Βάπτιση", "Γενέθλια", "Αρραβώνας", "Εταιρική εκδήλωση", "Άλλο"];
 
@@ -65,20 +66,19 @@ export function WaitlistForm() {
 
   if (done) {
     return (
-      <div className="rounded-2xl border border-[#EADFCB] bg-white p-6 text-center">
-        <p className="font-display text-2xl text-[#1F0F12]">Σχεδόν έτοιμο!</p>
-        <p className="mt-2 text-sm text-[#6E5B60]">
+      <div className="border border-rule bg-card p-6 text-center">
+        <p className="font-atelier text-2xl text-burgundy-deep">Σχεδόν έτοιμο!</p>
+        <p className="mt-2 text-sm text-muted">
           Σας στείλαμε ένα email. Πατήστε τον σύνδεσμο για να επιβεβαιώσετε την εγγραφή σας.
         </p>
       </div>
     );
   }
 
-  const input =
-    "h-12 w-full rounded-lg border border-[#EADFCB] bg-white px-4 text-sm text-[#1F0F12] outline-none focus:border-[#4A1221] focus:ring-1 focus:ring-[#4A1221]";
+  const input = `${inputClass} h-12`;
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-[#EADFCB] bg-white p-5 sm:p-6">
+    <form onSubmit={submit} className="space-y-3 border border-rule bg-card p-5 sm:p-6">
       <label htmlFor="waitlist-email" className="sr-only">Email</label>
       <input
         id="waitlist-email"
@@ -108,28 +108,28 @@ export function WaitlistForm() {
           aria-describedby="waitlist-month-hint"
         />
       </div>
-      <p id="waitlist-month-hint" className="text-xs text-[#6E5B60]">Μήνας εκδήλωσης (προαιρετικό)</p>
-      <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-[#1F0F12]">
+      <p id="waitlist-month-hint" className="text-xs text-muted">Μήνας εκδήλωσης (προαιρετικό)</p>
+      <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-ink">
         <input
           type="checkbox"
           checked={acceptPrivacy}
           onChange={(e) => setAcceptPrivacy(e.target.checked)}
-          className="mt-0.5 size-[18px] shrink-0 accent-[#4A1221]"
+          className="mt-0.5 size-[18px] shrink-0 accent-burgundy"
         />
         <span>
           Θέλω να με ενημερώσετε με email όταν ανοίξει το YIDO. Έχω διαβάσει την{" "}
-          <Link href="/privacy" target="_blank" className="font-semibold text-[#4A1221] underline">
+          <Link href="/privacy" target="_blank" className="font-semibold text-burgundy underline">
             πολιτική απορρήτου
           </Link>
           . Μπορώ να διαγραφώ οποτεδήποτε.
         </span>
       </label>
       <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} />
-      {error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">{error}</p> : null}
       <button
         type="submit"
         disabled={busy}
-        className="h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white hover:bg-[#3A0E1A] disabled:opacity-50"
+        className={buttonClass("primary", "h-12 w-full")}
       >
         {busy ? "..." : "Θέλω ενημέρωση"}
       </button>

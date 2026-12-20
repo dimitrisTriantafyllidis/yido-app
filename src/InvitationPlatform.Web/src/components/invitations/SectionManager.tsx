@@ -99,7 +99,7 @@ export function SectionManager({ sections: initialSections, onUpdate }: SectionM
     setDraggedIndex(null);
   };
 
-  const handleConfigChange = (sectionId: string, field: string, value: any) => {
+  const handleConfigChange = (sectionId: string, field: string, value: unknown) => {
     setSections((prev) =>
       prev.map((s) => {
         if (s.id === sectionId) {
@@ -209,8 +209,10 @@ export function SectionManager({ sections: initialSections, onUpdate }: SectionM
 
 interface SectionConfigProps {
   sectionType: string;
+  // Section settings are free-form JSON chosen per section type.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   config: Record<string, any>;
-  onChange: (field: string, value: any) => void;
+  onChange: (field: string, value: unknown) => void;
 }
 
 function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {

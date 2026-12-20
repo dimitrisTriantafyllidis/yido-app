@@ -346,7 +346,9 @@ export function WeddingTemplateEditor({
 
   useEffect(() => {
     // Hydrate once when the editor mounts for this event / invitation version
-    loadAll().catch(() => setError("Αδυναμία φόρτωσης δεδομένων εκδήλωσης."));
+    void Promise.resolve()
+      .then(loadAll)
+      .catch(() => setError("Αδυναμία φόρτωσης δεδομένων εκδήλωσης."));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, invitation.id]);
 

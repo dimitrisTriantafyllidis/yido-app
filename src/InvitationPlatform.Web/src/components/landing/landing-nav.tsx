@@ -21,12 +21,12 @@ export function LandingNav() {
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-5 md:px-10 lg:px-20">
         <LandingLogo />
 
-        <nav className="hidden items-center gap-8 text-sm font-medium text-[#1F0F12] lg:flex">
+        <nav className="hidden items-center gap-8 text-sm font-medium text-ink lg:flex">
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="transition-colors hover:text-[#4A1221]"
+              className="transition-colors hover:text-burgundy"
             >
               {link.label}
             </Link>
@@ -36,7 +36,7 @@ export function LandingNav() {
         <div className="hidden items-center gap-4 lg:flex">
           <Link
             href="/login"
-            className="text-sm font-semibold text-[#1F0F12] transition-colors hover:text-[#4A1221]"
+            className="text-sm font-semibold text-ink transition-colors hover:text-burgundy"
           >
             Είσοδος
           </Link>
@@ -50,7 +50,7 @@ export function LandingNav() {
 
         <button
           type="button"
-          className="inline-flex size-10 items-center justify-center rounded-sm border border-rule text-[#4A1221] lg:hidden"
+          className="inline-flex size-10 items-center justify-center rounded-sm border border-rule text-burgundy lg:hidden"
           aria-expanded={open}
           aria-label={open ? "Κλείσιμο μενού" : "Άνοιγμα μενού"}
           onClick={() => setOpen((value) => !value)}
@@ -65,7 +65,7 @@ export function LandingNav() {
 
       {open ? (
         <div className="border-t border-rule bg-paper px-5 py-4 lg:hidden">
-          <nav className="flex flex-col gap-3 text-sm font-medium text-[#1F0F12]">
+          <nav className="flex flex-col gap-3 text-sm font-medium text-ink">
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -80,7 +80,7 @@ export function LandingNav() {
           <div className="mt-4 flex flex-col gap-3">
             <Link
               href="/login"
-              className="text-sm font-semibold text-[#1F0F12]"
+              className="text-sm font-semibold text-ink"
               onClick={() => setOpen(false)}
             >
               Είσοδος
