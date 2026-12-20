@@ -33,16 +33,16 @@ interface DashboardData {
 }
 
 const EVENT_STATUS_STYLES: Record<string, string> = {
-  Published: "bg-[#E3F3EA] text-[#1B5E3A]",
-  Draft: "bg-[#F9F8F6] text-[#6E6263]",
-  Archived: "bg-[#F9F8F6] text-[#6E6263]",
+  Published: "bg-ok-bg text-ok",
+  Draft: "bg-paper text-muted",
+  Archived: "bg-paper text-muted",
 };
 
 const ORDER_STATUS_STYLES: Record<string, string> = {
-  Paid: "bg-[#E3F3EA] text-[#1B5E3A]",
-  Pending: "bg-[#FFF3E0] text-[#B65F00]",
-  Refunded: "bg-[#FDF0F0] text-[#A82020]",
-  Failed: "bg-[#FDF0F0] text-[#A82020]",
+  Paid: "bg-ok-bg text-ok",
+  Pending: "bg-warn-bg text-warn",
+  Refunded: "bg-danger-bg text-danger",
+  Failed: "bg-danger-bg text-danger",
 };
 
 function formatShortDate(dateStr: string) {
@@ -75,14 +75,14 @@ export default function AdminDashboardPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-32">
-        <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+        <div className="size-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
       </div>
     );
   }
 
   if (!data) {
     return (
-      <div className="px-6 py-12 text-center text-[#A82020] md:px-12">
+      <div className="px-6 py-12 text-center text-danger md:px-12">
         Σφάλμα φόρτωσης dashboard
       </div>
     );
@@ -136,36 +136,36 @@ export default function AdminDashboardPage() {
       </section>
 
       <section className="grid gap-6 xl:grid-cols-2">
-        <div className="rounded-xl border border-[#EDE8E3] bg-white p-6">
+        <div className="border border-rule bg-card p-6">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-display text-xl text-[#1C1516]">Πρόσφατες Εκδηλώσεις</h2>
-            <Link href="/admin/events" className="text-[13px] font-semibold text-[#C4993D] hover:underline">
+            <h2 className="font-atelier text-xl text-ink">Πρόσφατες Εκδηλώσεις</h2>
+            <Link href="/admin/events" className="text-[13px] font-semibold text-burgundy hover:underline">
               Όλες
             </Link>
           </div>
           {data.recentEvents.length === 0 ? (
-            <p className="py-6 text-center text-sm text-[#9C9293]">Δεν υπάρχουν εκδηλώσεις</p>
+            <p className="py-6 text-center text-sm text-muted">Δεν υπάρχουν εκδηλώσεις</p>
           ) : (
             <ul>
               {data.recentEvents.map((event, index) => (
                 <li
                   key={event.id}
                   className={`flex items-center justify-between gap-4 py-3 ${
-                    index < data.recentEvents.length - 1 ? "border-b border-[#EDE8E3]" : ""
+                    index < data.recentEvents.length - 1 ? "border-b border-rule" : ""
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#1C1516]">{event.title}</p>
-                    <p className="truncate text-xs text-[#9C9293]">{event.tenantName}</p>
+                    <p className="truncate text-sm font-semibold text-ink">{event.title}</p>
+                    <p className="truncate text-xs text-muted">{event.tenantName}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-4">
-                    <span className="text-[13px] text-[#6E6263]">
+                    <span className="text-[13px] text-muted">
                       {formatShortDate(event.createdAt)}
                     </span>
                     <span
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold ${
-                        EVENT_STATUS_STYLES[event.status] ?? EVENT_STATUS_STYLES.Draft
-                      }`}
+                      className={`rounded-xs px-2 py-1 text-[11px] font-semibold ${
+ EVENT_STATUS_STYLES[event.status] ?? EVENT_STATUS_STYLES.Draft
+ }`}
                     >
                       {event.status}
                     </span>
@@ -176,41 +176,41 @@ export default function AdminDashboardPage() {
           )}
         </div>
 
-        <div className="rounded-xl border border-[#EDE8E3] bg-white p-6">
+        <div className="border border-rule bg-card p-6">
           <div className="mb-5 flex items-center justify-between">
-            <h2 className="font-display text-xl text-[#1C1516]">Πρόσφατες Παραγγελίες</h2>
-            <Link href="/admin/orders" className="text-[13px] font-semibold text-[#C4993D] hover:underline">
+            <h2 className="font-atelier text-xl text-ink">Πρόσφατες Παραγγελίες</h2>
+            <Link href="/admin/orders" className="text-[13px] font-semibold text-burgundy hover:underline">
               Όλες
             </Link>
           </div>
           {data.recentOrders.length === 0 ? (
-            <p className="py-6 text-center text-sm text-[#9C9293]">Δεν υπάρχουν παραγγελίες</p>
+            <p className="py-6 text-center text-sm text-muted">Δεν υπάρχουν παραγγελίες</p>
           ) : (
             <ul>
               {data.recentOrders.map((order, index) => (
                 <li
                   key={order.id}
                   className={`flex items-center justify-between gap-4 py-3 ${
-                    index < data.recentOrders.length - 1 ? "border-b border-[#EDE8E3]" : ""
+                    index < data.recentOrders.length - 1 ? "border-b border-rule" : ""
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#1C1516]">{order.amount.toFixed(2)}€</p>
-                    <p className="truncate text-xs text-[#9C9293]">{order.tenantName}</p>
+                    <p className="text-sm font-bold text-ink">{order.amount.toFixed(2)}€</p>
+                    <p className="truncate text-xs text-muted">{order.tenantName}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-4">
                     <div className="text-right">
-                      <p className="text-xs font-semibold text-[#A87D2C]">
+                      <p className="text-xs font-semibold text-burgundy">
                         {inferPackageName(order.amount, order.packageName)}
                       </p>
-                      <p className="text-[11px] text-[#9C9293]">
+                      <p className="text-[11px] text-muted">
                         {formatShortDate(order.createdAt)}
                       </p>
                     </div>
                     <span
-                      className={`rounded-md px-2 py-1 text-[11px] font-semibold ${
-                        ORDER_STATUS_STYLES[order.status] ?? "bg-[#F9F8F6] text-[#6E6263]"
-                      }`}
+                      className={`rounded-xs px-2 py-1 text-[11px] font-semibold ${
+ ORDER_STATUS_STYLES[order.status] ?? "bg-paper text-muted"
+ }`}
                     >
                       {order.status}
                     </span>
@@ -237,15 +237,15 @@ function AdminStatCard({
   icon: "users" | "calendar-check" | "bar-chart" | "package" | "credit-card";
 }) {
   return (
-    <div className="rounded-xl border border-[#EDE8E3] bg-white p-5">
+    <div className="border border-rule bg-card p-5">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#6E6263]">{label}</p>
-        <span className="rounded-md bg-[#F9F8F6] p-1.5">
-          <DashboardIcon name={icon} className="size-3.5 text-[#6E6263]" />
+        <p className="text-xs font-semibold tracking-wide text-muted">{label}</p>
+        <span className="rounded-xs bg-paper p-1.5">
+          <DashboardIcon name={icon} className="size-3.5 text-muted" />
         </span>
       </div>
-      <p className="mt-3 text-2xl font-bold text-[#1C1516]">{value}</p>
-      <p className="mt-1 text-[11px] text-[#9C9293]">{sub}</p>
+      <p className="mt-3 text-2xl font-bold text-ink">{value}</p>
+      <p className="mt-1 text-[11px] text-muted">{sub}</p>
     </div>
   );
 }

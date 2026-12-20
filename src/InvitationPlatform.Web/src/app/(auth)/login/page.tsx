@@ -94,11 +94,11 @@ export default function LoginPage() {
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? (
-          <div className="rounded-xs bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+          <div className="rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">{error}</div>
         ) : null}
 
         {unverified ? (
-          <div className="space-y-2 rounded-xs bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="space-y-2 rounded-xs bg-warn-bg px-4 py-3 text-sm text-warn">
             <p>Επιβεβαιώστε πρώτα το email σας. Σας στείλαμε έναν σύνδεσμο κατά την εγγραφή.</p>
             {resent ? (
               <p className="font-medium">Αν ο λογαριασμός υπάρχει, στάλθηκε νέος σύνδεσμος.</p>

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { StatusPill, type Tone } from "@/components/atelier/ui";
 
 interface Customer {
   id: string;
@@ -21,10 +22,10 @@ interface PagedResult {
   pageSize: number;
 }
 
-const STATUS_COLORS: Record<string, string> = {
-  Active: "bg-green-50 text-green-700",
-  Suspended: "bg-red-50 text-red-700",
-  Closed: "bg-gray-100 text-gray-600",
+const STATUS_TONES: Record<string, Tone> = {
+  Active: "ok",
+  Suspended: "danger",
+  Closed: "neutral",
 };
 
 export default function AdminCustomersPage() {
@@ -49,14 +50,15 @@ export default function AdminCustomersPage() {
   }, [search, statusFilter, page]);
 
   useEffect(() => {
-    fetchData();
+    // Load after render; state changes once the request returns.
+    void Promise.resolve().then(fetchData);
   }, [fetchData]);
 
   const totalPages = data ? Math.ceil(data.total / data.pageSize) : 0;
 
   return (
     <div className="max-w-6xl">
-      <h1 className="text-xl font-bold text-gray-900 mb-6">Πελάτες</h1>
+      <h1 className="font-atelier mb-6 text-[30px] leading-tight text-burgundy-deep">Πελάτες</h1>
 
       {/* Filters */}
       <div className="mb-4 flex flex-wrap gap-3">
@@ -68,7 +70,7 @@ export default function AdminCustomersPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#2E5A4C] focus:outline-none focus:ring-2 focus:ring-[#2E5A4C]/20 sm:w-64"
+          className="w-full rounded-sm border border-rule px-3 py-2 text-sm focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/20 sm:w-64"
         />
         <select
           value={statusFilter}
@@ -76,7 +78,7 @@ export default function AdminCustomersPage() {
             setStatusFilter(e.target.value);
             setPage(1);
           }}
-          className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#2E5A4C]/20"
+          className="px-3 py-2 text-sm border border-rule rounded-sm focus:outline-none focus:ring-2 focus:ring-burgundy/20"
         >
           <option value="">Όλες οι καταστάσεις</option>
           <option value="Active">Ενεργοί</option>
@@ -84,60 +86,54 @@ export default function AdminCustomersPage() {
           <option value="Closed">Κλειστοί</option>
         </select>
         {data && (
-          <span className="text-sm text-gray-500 self-center ml-auto">
+          <span className="text-sm text-muted self-center ml-auto">
             {data.total} πελάτες
           </span>
         )}
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <div className="overflow-x-auto rounded-xs border border-rule bg-card">
         <table className="w-full min-w-[640px] text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
+          <thead className="bg-band border-b border-rule">
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Όνομα</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Slug</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">Κατάσταση</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">Εκδηλώσεις</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Ημ/νία</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Όνομα</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Slug</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">Κατάσταση</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">Εκδηλώσεις</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Ημ/νία</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-rule">
             {loading ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted">
                   Φόρτωση...
                 </td>
               </tr>
             ) : data?.items.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-4 py-8 text-center text-gray-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-muted">
                   Δεν βρέθηκαν πελάτες
                 </td>
               </tr>
             ) : (
               data?.items.map((c) => (
-                <tr key={c.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{c.name}</td>
-                  <td className="px-4 py-3 text-gray-500">{c.slug}</td>
+                <tr key={c.id} className="hover:bg-band">
+                  <td className="px-4 py-3 font-medium text-ink">{c.name}</td>
+                  <td className="px-4 py-3 text-muted">{c.slug}</td>
                   <td className="px-4 py-3 text-center">
-                    <span
-                      className={`inline-block text-xs px-2 py-0.5 rounded ${
-                        STATUS_COLORS[c.status] ?? "bg-gray-100 text-gray-600"
-                      }`}
-                    >
-                      {c.status}
-                    </span>
+                    <StatusPill tone={STATUS_TONES[c.status] ?? "neutral"}>{c.status}</StatusPill>
                   </td>
-                  <td className="px-4 py-3 text-center text-gray-700">{c.eventCount}</td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td className="px-4 py-3 text-center text-muted">{c.eventCount}</td>
+                  <td className="px-4 py-3 text-muted">
                     {new Date(c.createdAt).toLocaleDateString("el")}
                   </td>
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/customers/${c.id}`}
-                      className="text-xs text-[#2E5A4C] hover:underline"
+                      className="text-xs text-burgundy hover:underline"
                     >
                       Λεπτομέρειες
                     </Link>
@@ -155,17 +151,17 @@ export default function AdminCustomersPage() {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule rounded-xs disabled:opacity-50 disabled:cursor-not-allowed hover:bg-band cursor-pointer"
           >
             Προηγούμενη
           </button>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted">
             Σελίδα {page} από {totalPages}
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule rounded-xs disabled:opacity-50 disabled:cursor-not-allowed hover:bg-band cursor-pointer"
           >
             Επόμενη
           </button>

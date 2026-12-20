@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { StatusPill } from "@/components/atelier/ui";
 
 interface AdminEvent {
   id: string;
@@ -48,7 +49,8 @@ export default function AdminEventsPage() {
   }, [search, statusFilter, typeFilter, page]);
 
   useEffect(() => {
-    fetchData();
+    // Load after render; state changes once the request returns.
+    void Promise.resolve().then(fetchData);
   }, [fetchData]);
 
   async function handleUnpublish(eventId: string) {
@@ -61,7 +63,7 @@ export default function AdminEventsPage() {
 
   return (
     <div className="max-w-6xl">
-      <h1 className="text-xl font-bold text-gray-900 mb-6">Εκδηλώσεις</h1>
+      <h1 className="font-atelier mb-6 text-[30px] leading-tight text-burgundy-deep">Εκδηλώσεις</h1>
 
       {/* Filters */}
       <div className="flex gap-3 mb-4 flex-wrap">
@@ -70,12 +72,12 @@ export default function AdminEventsPage() {
           placeholder="Αναζήτηση..."
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#2E5A4C] focus:outline-none focus:ring-2 focus:ring-[#2E5A4C]/20 sm:w-64"
+          className="w-full rounded-sm border border-rule px-3 py-2 text-sm focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/20 sm:w-64"
         />
         <select
           value={statusFilter}
           onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none"
+          className="px-3 py-2 text-sm border border-rule rounded-xs focus:outline-none"
         >
           <option value="">Όλες οι καταστάσεις</option>
           <option value="Draft">Draft</option>
@@ -85,7 +87,7 @@ export default function AdminEventsPage() {
         <select
           value={typeFilter}
           onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
-          className="px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none"
+          className="px-3 py-2 text-sm border border-rule rounded-xs focus:outline-none"
         >
           <option value="">Όλοι οι τύποι</option>
           <option value="Wedding">Wedding</option>
@@ -94,67 +96,57 @@ export default function AdminEventsPage() {
           <option value="Corporate">Corporate</option>
         </select>
         {data && (
-          <span className="text-sm text-gray-500 self-center ml-auto">
+          <span className="text-sm text-muted self-center ml-auto">
             {data.total} εκδηλώσεις
           </span>
         )}
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <div className="overflow-x-auto rounded-xs border border-rule bg-card">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
+          <thead className="bg-band border-b border-rule">
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Τίτλος</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Πελάτης</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Τύπος</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">Κατάσταση</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">Guests</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">RSVPs</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Ημ/νία</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Τίτλος</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Πελάτης</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Τύπος</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">Κατάσταση</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">Guests</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">RSVPs</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Ημ/νία</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-rule">
             {loading ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-gray-400">Φόρτωση...</td>
+                <td colSpan={8} className="px-4 py-8 text-center text-muted">Φόρτωση...</td>
               </tr>
             ) : data?.items.length === 0 ? (
               <tr>
-                <td colSpan={8} className="px-4 py-8 text-center text-gray-400">
+                <td colSpan={8} className="px-4 py-8 text-center text-muted">
                   Δεν βρέθηκαν εκδηλώσεις
                 </td>
               </tr>
             ) : (
               data?.items.map((e) => (
-                <tr key={e.id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-medium text-gray-900">{e.title}</td>
-                  <td className="px-4 py-3 text-gray-500">{e.tenantName}</td>
-                  <td className="px-4 py-3 text-gray-500">{e.eventType}</td>
+                <tr key={e.id} className="hover:bg-band">
+                  <td className="px-4 py-3 font-medium text-ink">{e.title}</td>
+                  <td className="px-4 py-3 text-muted">{e.tenantName}</td>
+                  <td className="px-4 py-3 text-muted">{e.eventType}</td>
                   <td className="px-4 py-3 text-center">
-                    <span
-                      className={`inline-block text-xs px-2 py-0.5 rounded ${
-                        e.status === "Published"
-                          ? "bg-green-50 text-green-700"
-                          : e.status === "Archived"
-                          ? "bg-orange-50 text-orange-700"
-                          : "bg-gray-100 text-gray-600"
-                      }`}
-                    >
-                      {e.status}
-                    </span>
+                    <StatusPill tone={e.status === "Published" ? "ok" : e.status === "Archived" ? "warn" : "neutral"}>{e.status}</StatusPill>
                   </td>
-                  <td className="px-4 py-3 text-center text-gray-700">{e.guestCount}</td>
-                  <td className="px-4 py-3 text-center text-gray-700">{e.rsvpCount}</td>
-                  <td className="px-4 py-3 text-gray-500">
+                  <td className="px-4 py-3 text-center text-muted">{e.guestCount}</td>
+                  <td className="px-4 py-3 text-center text-muted">{e.rsvpCount}</td>
+                  <td className="px-4 py-3 text-muted">
                     {e.eventDate ? new Date(e.eventDate).toLocaleDateString("el") : "—"}
                   </td>
                   <td className="px-4 py-3">
                     {e.status === "Published" && (
                       <button
                         onClick={() => handleUnpublish(e.id)}
-                        className="text-xs text-red-600 hover:underline cursor-pointer"
+                        className="text-xs text-danger hover:underline cursor-pointer"
                       >
                         Unpublish
                       </button>
@@ -173,15 +165,15 @@ export default function AdminEventsPage() {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule rounded-xs disabled:opacity-50 disabled:cursor-not-allowed hover:bg-band cursor-pointer"
           >
             Προηγούμενη
           </button>
-          <span className="text-sm text-gray-500">Σελίδα {page} από {totalPages}</span>
+          <span className="text-sm text-muted">Σελίδα {page} από {totalPages}</span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule rounded-xs disabled:opacity-50 disabled:cursor-not-allowed hover:bg-band cursor-pointer"
           >
             Επόμενη
           </button>

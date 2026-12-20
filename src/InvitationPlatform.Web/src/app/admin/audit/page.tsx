@@ -89,7 +89,7 @@ export default function AdminAuditPage() {
         <button type="submit" className={adminButtonGhost}>Αναζήτηση</button>
       </form>
 
-      <p className="mb-2 text-sm text-gray-500">{data ? `${data.total} εγγραφές` : ""}</p>
+      <p className="mb-2 text-sm text-muted">{data ? `${data.total} εγγραφές` : ""}</p>
       <AdminTable head={["Ημ/νία", "Ενέργεια", "Χρήστης", "Πελάτης", "Λεπτομέρειες", "IP"]} minWidth={960}>
         {loading ? (
           <AdminEmptyRow cols={6} text="Φόρτωση..." />
@@ -97,15 +97,15 @@ export default function AdminAuditPage() {
           <AdminEmptyRow cols={6} text="Δεν βρέθηκαν εγγραφές" />
         ) : (
           data.items.map((r) => (
-            <tr key={r.id} className={r.action.startsWith("impersonation") || r.action.startsWith("admin.impersonate") ? "bg-amber-50/60" : "hover:bg-gray-50"}>
-              <td className="whitespace-nowrap px-4 py-2.5 text-gray-500">{formatDateTime(r.createdAt)}</td>
-              <td className="px-4 py-2.5 font-mono text-xs text-gray-900">{r.action}</td>
-              <td className="px-4 py-2.5 text-gray-700">{r.actorEmail ?? "—"}</td>
-              <td className="px-4 py-2.5 text-gray-700">{r.tenantName ?? "—"}</td>
-              <td className="max-w-md break-words px-4 py-2.5 text-xs text-gray-600">
+            <tr key={r.id} className={r.action.startsWith("impersonation") || r.action.startsWith("admin.impersonate") ? "bg-warn-bg/60" : "hover:bg-band"}>
+              <td className="whitespace-nowrap px-4 py-2.5 text-muted">{formatDateTime(r.createdAt)}</td>
+              <td className="px-4 py-2.5 font-mono text-xs text-ink">{r.action}</td>
+              <td className="px-4 py-2.5 text-muted">{r.actorEmail ?? "—"}</td>
+              <td className="px-4 py-2.5 text-muted">{r.tenantName ?? "—"}</td>
+              <td className="max-w-md break-words px-4 py-2.5 text-xs text-muted">
                 {[r.entityType, r.details].filter(Boolean).join(" · ") || "—"}
               </td>
-              <td className="px-4 py-2.5 text-xs text-gray-400">{r.ipAddress ?? ""}</td>
+              <td className="px-4 py-2.5 text-xs text-muted">{r.ipAddress ?? ""}</td>
             </tr>
           ))
         )}

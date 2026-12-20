@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { AdminPageTitle, adminButton, adminButtonGhost, adminInput, formatDateTime } from "@/components/admin/admin-ui";
+import { StatusPill } from "@/components/atelier/ui";
 
 interface SupportRow {
   id: string;
@@ -47,9 +48,9 @@ export default function AdminSupportPage() {
       </AdminPageTitle>
 
       {!rows ? (
-        <p className="text-gray-400">Φόρτωση...</p>
+        <p className="text-muted">Φόρτωση...</p>
       ) : rows.length === 0 ? (
-        <p className="rounded-lg border border-gray-200 bg-white px-4 py-8 text-center text-gray-400">Δεν υπάρχουν αναφορές.</p>
+        <p className="rounded-xs border border-rule bg-card px-4 py-8 text-center text-muted">Δεν υπάρχουν αναφορές.</p>
       ) : (
         <div className="space-y-3">
           {rows.map((r) => (
@@ -81,28 +82,28 @@ function SupportCard({ row, onSaved }: { row: SupportRow; onSaved: () => void })
   };
 
   return (
-    <article className="rounded-lg border border-gray-200 bg-white p-4">
+    <article className="rounded-xs border border-rule bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-2 text-sm">
         <div>
-          <p className="font-medium text-gray-900">{row.email}</p>
-          <p className="text-xs text-gray-500">
+          <p className="font-medium text-ink">{row.email}</p>
+          <p className="text-xs text-muted">
             {row.tenantName ?? "Χωρίς λογαριασμό"} · {formatDateTime(row.createdAt)}
             {row.eventId ? ` · εκδήλωση ${row.eventId.slice(0, 8)}` : ""}
           </p>
         </div>
-        <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-700">{STATUSES[row.status] ?? row.status}</span>
+        <StatusPill>{STATUSES[row.status] ?? row.status}</StatusPill>
       </div>
-      <p className="mt-3 whitespace-pre-wrap text-sm text-gray-800">{row.message}</p>
-      <p className="mt-2 break-all text-xs text-gray-400">
+      <p className="mt-3 whitespace-pre-wrap text-sm text-ink">{row.message}</p>
+      <p className="mt-2 break-all text-xs text-muted">
         {row.pageUrl ? `Σελίδα: ${row.pageUrl}` : ""} {row.userAgent ? `· ${row.userAgent}` : ""}
       </p>
-      <div className="mt-3 grid gap-2 border-t border-gray-100 pt-3 sm:grid-cols-[auto_auto_1fr_auto]">
+      <div className="mt-3 grid gap-2 border-t border-rule pt-3 sm:grid-cols-[auto_auto_1fr_auto]">
         <select className={adminInput} value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Κατάσταση">
           {Object.entries(STATUSES).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
         </select>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
+        <label className="flex items-center gap-2 text-sm text-muted">
           Λεπτά
           <input className={`${adminInput} w-20`} type="number" min={0} value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 0)} />
         </label>

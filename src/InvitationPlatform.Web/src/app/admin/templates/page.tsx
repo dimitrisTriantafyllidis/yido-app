@@ -49,17 +49,17 @@ export default function AdminTemplatesPage() {
     fetchData();
   }
 
-  if (loading) return <div className="text-gray-500">Φόρτωση...</div>;
+  if (loading) return <div className="text-muted">Φόρτωση...</div>;
 
   return (
     <div className="max-w-6xl">
-      <h1 className="mb-6 text-xl font-bold text-gray-900">Πρότυπα</h1>
+      <h1 className="font-atelier mb-6 text-[30px] leading-tight text-burgundy-deep">Πρότυπα</h1>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {templates.map((t) => (
           <article
             key={t.id}
-            className="overflow-hidden rounded-xl border border-gray-200 bg-white"
+            className="overflow-hidden border border-rule bg-card"
           >
             <TemplatePreviewImage
               category={t.category}
@@ -69,14 +69,14 @@ export default function AdminTemplatesPage() {
             />
             <div className="space-y-3 p-4">
               <div>
-                <h2 className="font-semibold text-gray-900">{t.name}</h2>
-                <p className="mt-1 text-sm text-gray-500">
+                <h2 className="font-semibold text-ink">{t.name}</h2>
+                <p className="mt-1 text-sm text-muted">
                   {t.eventType}
                   {t.category ? ` · ${t.category}` : ""}
                   {` · ${t.sectionCount} ενότητες`}
                 </p>
                 {t.description ? (
-                  <p className="mt-2 text-sm text-gray-600">{t.description}</p>
+                  <p className="mt-2 text-sm text-muted">{t.description}</p>
                 ) : null}
               </div>
               <div className="flex flex-wrap gap-2">
@@ -85,8 +85,8 @@ export default function AdminTemplatesPage() {
                   onClick={() => toggleActive(t.id, t.isActive)}
                   className={`cursor-pointer rounded px-2 py-0.5 text-xs ${
                     t.isActive
-                      ? "bg-green-50 text-green-700"
-                      : "bg-gray-100 text-gray-500"
+                      ? "bg-ok-bg text-ok"
+                      : "bg-band text-muted"
                   }`}
                 >
                   {t.isActive ? "Ενεργό" : "Ανενεργό"}
@@ -96,8 +96,8 @@ export default function AdminTemplatesPage() {
                   onClick={() => togglePremium(t.id, t.isPremium)}
                   className={`cursor-pointer rounded px-2 py-0.5 text-xs ${
                     t.isPremium
-                      ? "bg-purple-50 text-purple-700"
-                      : "bg-gray-100 text-gray-500"
+                      ? "bg-info-bg text-info"
+                      : "bg-band text-muted"
                   }`}
                 >
                   {t.isPremium ? "Premium" : "Standard"}

@@ -26,12 +26,12 @@ interface PagedResult {
 
 function statusLabel(user: AdminUser): { text: string; className: string } {
   if (user.isDeleted) {
-    return { text: "Διαγραμμένος", className: "bg-gray-100 text-gray-600" };
+    return { text: "Διαγραμμένος", className: "bg-band text-muted" };
   }
   if (user.lockoutEnd && new Date(user.lockoutEnd) > new Date()) {
-    return { text: "Κλειδωμένος", className: "bg-red-50 text-red-700" };
+    return { text: "Κλειδωμένος", className: "bg-danger-bg text-danger" };
   }
-  return { text: "Ενεργός", className: "bg-green-50 text-green-700" };
+  return { text: "Ενεργός", className: "bg-ok-bg text-ok" };
 }
 
 export default function AdminUsersPage() {
@@ -54,14 +54,15 @@ export default function AdminUsersPage() {
   }, [search, page]);
 
   useEffect(() => {
-    fetchData();
+    // Load after render; state changes once the request returns.
+    void Promise.resolve().then(fetchData);
   }, [fetchData]);
 
   const totalPages = data ? Math.ceil(data.total / data.pageSize) : 0;
 
   return (
     <div className="max-w-6xl">
-      <h1 className="text-xl font-bold text-gray-900 mb-6">Χρήστες</h1>
+      <h1 className="font-atelier mb-6 text-[30px] leading-tight text-burgundy-deep">Χρήστες</h1>
 
       <div className="mb-4 flex flex-wrap gap-3">
         <input
@@ -72,38 +73,38 @@ export default function AdminUsersPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#2E5A4C] focus:outline-none focus:ring-2 focus:ring-[#2E5A4C]/20 sm:w-72"
+          className="w-full rounded-sm border border-rule px-3 py-2 text-sm focus:border-burgundy focus:outline-none focus:ring-2 focus:ring-burgundy/20 sm:w-72"
         />
         {data && (
-          <span className="text-sm text-gray-500 self-center ml-auto">
+          <span className="text-sm text-muted self-center ml-auto">
             {data.total} χρήστες
           </span>
         )}
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <div className="overflow-x-auto rounded-xs border border-rule bg-card">
         <table className="w-full min-w-[720px] text-sm">
-          <thead className="bg-gray-50 border-b border-gray-200">
+          <thead className="bg-band border-b border-rule">
             <tr>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Όνομα</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Email</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Ρόλοι</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">Κατάσταση</th>
-              <th className="text-center px-4 py-3 font-medium text-gray-500">Tenants</th>
-              <th className="text-left px-4 py-3 font-medium text-gray-500">Ημ/νία</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Όνομα</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Email</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Ρόλοι</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">Κατάσταση</th>
+              <th className="text-center px-4 py-3 font-medium text-muted">Tenants</th>
+              <th className="text-left px-4 py-3 font-medium text-muted">Ημ/νία</th>
               <th className="px-4 py-3"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-rule">
             {loading ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-gray-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted">
                   Φόρτωση...
                 </td>
               </tr>
             ) : data?.items.length === 0 ? (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-gray-400">
+                <td colSpan={7} className="px-4 py-8 text-center text-muted">
                   Δεν βρέθηκαν χρήστες
                 </td>
               </tr>
@@ -111,15 +112,15 @@ export default function AdminUsersPage() {
               data?.items.map((u) => {
                 const status = statusLabel(u);
                 return (
-                  <tr key={u.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 font-medium text-gray-900">
+                  <tr key={u.id} className="hover:bg-band">
+                    <td className="px-4 py-3 font-medium text-ink">
                       {u.firstName} {u.lastName}
                       {u.isSystemAdmin && (
-                        <span className="ml-2 text-xs text-[#2E5A4C]">Admin</span>
+                        <span className="ml-2 text-xs text-burgundy">Admin</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-gray-500">{u.email}</td>
-                    <td className="px-4 py-3 text-gray-500">
+                    <td className="px-4 py-3 text-muted">{u.email}</td>
+                    <td className="px-4 py-3 text-muted">
                       {u.roles.length > 0 ? u.roles.join(", ") : "—"}
                     </td>
                     <td className="px-4 py-3 text-center">
@@ -129,16 +130,16 @@ export default function AdminUsersPage() {
                         {status.text}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-center text-gray-700">
+                    <td className="px-4 py-3 text-center text-muted">
                       {u.tenantCount}
                     </td>
-                    <td className="px-4 py-3 text-gray-500">
+                    <td className="px-4 py-3 text-muted">
                       {new Date(u.createdAt).toLocaleDateString("el")}
                     </td>
                     <td className="px-4 py-3">
                       <Link
                         href={`/admin/users/${u.id}`}
-                        className="text-xs text-[#2E5A4C] hover:underline"
+                        className="text-xs text-burgundy hover:underline"
                       >
                         Λεπτομέρειες
                       </Link>
@@ -156,17 +157,17 @@ export default function AdminUsersPage() {
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page === 1}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule rounded-xs disabled:opacity-50 disabled:cursor-not-allowed hover:bg-band cursor-pointer"
           >
             Προηγούμενη
           </button>
-          <span className="text-sm text-gray-500">
+          <span className="text-sm text-muted">
             Σελίδα {page} από {totalPages}
           </span>
           <button
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page === totalPages}
-            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule rounded-xs disabled:opacity-50 disabled:cursor-not-allowed hover:bg-band cursor-pointer"
           >
             Επόμενη
           </button>

@@ -28,7 +28,7 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       </header>
       <main className="mx-auto max-w-3xl px-4 py-10 sm:px-8">
         {LEGAL_IS_DRAFT ? (
-          <p className="mb-6 rounded-xs border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="mb-6 rounded-xs border border-warn bg-warn-bg px-4 py-3 text-sm text-warn">
             Προσχέδιο: το κείμενο αυτό περιμένει τον έλεγχο νομικού και μπορεί να αλλάξει.
           </p>
         ) : null}

@@ -57,43 +57,43 @@ export function AdminMfaGate({ user, onLogout }: { user: AuthUser; onLogout: () 
   const groupedKey = setup?.sharedKey.match(/.{1,4}/g)?.join(" ") ?? "";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F9F8F6] px-4 py-10">
-      <div className="w-full max-w-[460px] rounded-2xl border border-[#EDE8E3] bg-white p-6 sm:p-10">
-        <h1 className="font-display text-3xl text-[#1C1516]">Επαλήθευση δύο βημάτων</h1>
+    <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+      <div className="w-full max-w-[460px] border border-rule bg-card p-6 sm:p-10">
+        <h1 className="font-atelier text-3xl text-ink">Επαλήθευση δύο βημάτων</h1>
 
         {user.mfaEnabled ? (
           <>
-            <p className="mt-3 text-sm leading-relaxed text-[#6E6263]">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               Η πρόσβαση διαχειριστή χρειάζεται σύνδεση με κωδικό από την εφαρμογή επαλήθευσης.
               Αποσυνδεθείτε και συνδεθείτε ξανά με τον κωδικό σας.
             </p>
             <button
               type="button"
               onClick={onLogout}
-              className="mt-6 h-12 w-full rounded-lg bg-[#1C1516] text-sm font-semibold text-white"
+              className="mt-6 h-12 w-full rounded-xs bg-ink text-sm font-semibold text-white"
             >
               Αποσύνδεση
             </button>
           </>
         ) : !setup ? (
           <>
-            <p className="mt-3 text-sm leading-relaxed text-[#6E6263]">
+            <p className="mt-3 text-sm leading-relaxed text-muted">
               Για να χρησιμοποιήσετε τη διαχείριση, ενεργοποιήστε την επαλήθευση δύο βημάτων με μια
               εφαρμογή όπως Google Authenticator, Microsoft Authenticator ή 1Password.
             </p>
-            {error ? <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+            {error ? <p className="mt-4 rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">{error}</p> : null}
             <button
               type="button"
               onClick={start}
               disabled={busy}
-              className="mt-6 h-12 w-full rounded-lg bg-[#1C1516] text-sm font-semibold text-white disabled:opacity-50"
+              className="mt-6 h-12 w-full rounded-xs bg-ink text-sm font-semibold text-white disabled:opacity-50"
             >
               {busy ? "..." : "Ενεργοποίηση"}
             </button>
           </>
         ) : (
           <form onSubmit={verify} className="mt-4 space-y-4">
-            <p className="text-sm leading-relaxed text-[#6E6263]">
+            <p className="text-sm leading-relaxed text-muted">
               1. Σαρώστε τον κωδικό QR με την εφαρμογή σας ή πληκτρολογήστε το κλειδί.
             </p>
             {/* eslint-disable-next-line @next/next/no-img-element -- inline data URL, no optimisation needed */}
@@ -102,12 +102,12 @@ export function AdminMfaGate({ user, onLogout }: { user: AuthUser; onLogout: () 
               alt="Κωδικός QR για την εφαρμογή επαλήθευσης"
               width={200}
               height={200}
-              className="mx-auto rounded border border-[#EDE8E3]"
+              className="mx-auto rounded border border-rule"
             />
-            <p className="break-all rounded bg-[#F9F8F6] px-3 py-2 text-center font-mono text-sm text-[#1C1516]">
+            <p className="break-all rounded bg-paper px-3 py-2 text-center font-mono text-sm text-ink">
               {groupedKey}
             </p>
-            <label htmlFor="adminMfaCode" className="block text-sm text-[#6E6263]">
+            <label htmlFor="adminMfaCode" className="block text-sm text-muted">
               2. Γράψτε τον 6ψήφιο κωδικό που δείχνει η εφαρμογή.
             </label>
             <input
@@ -118,14 +118,14 @@ export function AdminMfaGate({ user, onLogout }: { user: AuthUser; onLogout: () 
               maxLength={7}
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="h-12 w-full rounded-lg border border-[#EDE8E3] px-4 text-center text-lg tracking-[0.3em] outline-none focus:border-[#1C1516]"
+              className="h-12 w-full rounded-sm border border-rule px-4 text-center text-lg tracking-[0.3em] outline-none focus:border-ink"
               placeholder="123456"
             />
-            {error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+            {error ? <p className="rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">{error}</p> : null}
             <button
               type="submit"
               disabled={busy}
-              className="h-12 w-full rounded-lg bg-[#1C1516] text-sm font-semibold text-white disabled:opacity-50"
+              className="h-12 w-full rounded-xs bg-ink text-sm font-semibold text-white disabled:opacity-50"
             >
               {busy ? "..." : "Επιβεβαίωση"}
             </button>
@@ -133,7 +133,7 @@ export function AdminMfaGate({ user, onLogout }: { user: AuthUser; onLogout: () 
         )}
 
         {!user.mfaEnabled ? (
-          <button type="button" onClick={onLogout} className="mt-4 w-full text-center text-sm text-[#6E6263] hover:underline">
+          <button type="button" onClick={onLogout} className="mt-4 w-full text-center text-sm text-muted hover:underline">
             Αποσύνδεση
           </button>
         ) : null}

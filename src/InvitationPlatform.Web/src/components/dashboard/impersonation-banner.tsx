@@ -29,14 +29,14 @@ export function ImpersonationBanner() {
   };
 
   return (
-    <div role="status" className="sticky top-0 z-[45] flex flex-wrap items-center justify-between gap-2 bg-amber-400 px-4 py-2 text-sm text-amber-950">
+    <div role="status" className="sticky top-0 z-[45] flex flex-wrap items-center justify-between gap-2 border-b border-warn bg-warn-bg px-4 py-2 text-sm text-warn">
       <p>
         <strong>Επεξεργασία ως «{impersonation.tenantName}»</strong>
         {" · "}
         {minutesLeft > 0 ? `λήγει σε ${minutesLeft}′` : "έληξε: ανανεώστε τη σελίδα"}
         {impersonation.reason ? <span className="hidden sm:inline"> · {impersonation.reason}</span> : null}
       </p>
-      <button type="button" onClick={stop} className="rounded-md bg-amber-950 px-3 py-1 text-xs font-semibold text-white">
+      <button type="button" onClick={stop} className="min-h-9 rounded-xs bg-warn px-3 py-1 text-sm font-semibold text-white">
         Τέλος σύνδεσης
       </button>
     </div>

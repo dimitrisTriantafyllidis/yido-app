@@ -66,8 +66,8 @@ export default function AdminUserDetailPage() {
     }
   }
 
-  if (loading) return <div className="text-gray-500">Φόρτωση...</div>;
-  if (!user) return <div className="text-red-500">Δεν βρέθηκε ο χρήστης</div>;
+  if (loading) return <div className="text-muted">Φόρτωση...</div>;
+  if (!user) return <div className="text-danger">Δεν βρέθηκε ο χρήστης</div>;
 
   const isLocked =
     !!user.lockoutEnd && new Date(user.lockoutEnd) > new Date();
@@ -75,33 +75,33 @@ export default function AdminUserDetailPage() {
   return (
     <div className="max-w-5xl">
       <div className="mb-6">
-        <Link href="/admin/users" className="text-sm text-[#2E5A4C] hover:underline">
+        <Link href="/admin/users" className="text-sm text-burgundy hover:underline">
           &larr; Πίσω στους χρήστες
         </Link>
       </div>
 
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">
+          <h1 className="font-atelier text-[30px] leading-tight text-burgundy-deep">
             {user.firstName} {user.lastName}
           </h1>
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-muted">
             {user.email} &middot; {new Date(user.createdAt).toLocaleDateString("el")}
           </p>
         </div>
         <div className="flex items-center gap-2">
           {user.isSystemAdmin && (
-            <span className="text-xs px-2 py-1 rounded bg-[#2E5A4C]/10 text-[#2E5A4C]">
+            <span className="text-xs px-2 py-1 rounded bg-burgundy/10 text-burgundy">
               System Admin
             </span>
           )}
           <span
             className={`text-xs px-2 py-1 rounded ${
               user.isDeleted
-                ? "bg-gray-100 text-gray-600"
+                ? "bg-band text-muted"
                 : isLocked
-                ? "bg-red-50 text-red-700"
-                : "bg-green-50 text-green-700"
+                ? "bg-danger-bg text-danger"
+                : "bg-ok-bg text-ok"
             }`}
           >
             {user.isDeleted ? "Διαγραμμένος" : isLocked ? "Κλειδωμένος" : "Ενεργός"}
@@ -110,7 +110,7 @@ export default function AdminUserDetailPage() {
       </div>
 
       {actionError && (
-        <div className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="mb-4 rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">
           {actionError}
         </div>
       )}
@@ -121,7 +121,7 @@ export default function AdminUserDetailPage() {
             type="button"
             disabled={acting}
             onClick={() => handleAction("softDelete")}
-            className="px-3 py-1.5 text-sm border border-red-200 text-red-700 rounded-md hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-danger-rule text-danger rounded-xs hover:bg-danger-bg disabled:opacity-50 cursor-pointer"
           >
             Soft delete
           </button>
@@ -131,7 +131,7 @@ export default function AdminUserDetailPage() {
             type="button"
             disabled={acting}
             onClick={() => handleAction("restore")}
-            className="px-3 py-1.5 text-sm border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule text-muted rounded-xs hover:bg-band disabled:opacity-50 cursor-pointer"
           >
             Επαναφορά
           </button>
@@ -141,7 +141,7 @@ export default function AdminUserDetailPage() {
             type="button"
             disabled={acting}
             onClick={() => handleAction("unlock")}
-            className="px-3 py-1.5 text-sm border border-gray-200 text-gray-700 rounded-md hover:bg-gray-50 disabled:opacity-50 cursor-pointer"
+            className="px-3 py-1.5 text-sm border border-rule text-muted rounded-xs hover:bg-band disabled:opacity-50 cursor-pointer"
           >
             Ξεκλείδωμα
           </button>
@@ -149,28 +149,28 @@ export default function AdminUserDetailPage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 mb-8">
-        <section className="bg-white border border-gray-200 rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">Προφίλ</h2>
+        <section className="bg-card border border-rule rounded-xs p-4">
+          <h2 className="text-sm font-semibold text-ink mb-3">Προφίλ</h2>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-500">Locale</dt>
-              <dd className="text-gray-900">{user.locale}</dd>
+              <dt className="text-muted">Locale</dt>
+              <dd className="text-ink">{user.locale}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-500">Failed logins</dt>
-              <dd className="text-gray-900">{user.accessFailedCount}</dd>
+              <dt className="text-muted">Failed logins</dt>
+              <dd className="text-ink">{user.accessFailedCount}</dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-500">Lockout end</dt>
-              <dd className="text-gray-900">
+              <dt className="text-muted">Lockout end</dt>
+              <dd className="text-ink">
                 {user.lockoutEnd
                   ? new Date(user.lockoutEnd).toLocaleString("el")
                   : "—"}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
-              <dt className="text-gray-500">Deleted at</dt>
-              <dd className="text-gray-900">
+              <dt className="text-muted">Deleted at</dt>
+              <dd className="text-ink">
                 {user.deletedAt
                   ? new Date(user.deletedAt).toLocaleString("el")
                   : "—"}
@@ -179,16 +179,16 @@ export default function AdminUserDetailPage() {
           </dl>
         </section>
 
-        <section className="bg-white border border-gray-200 rounded-lg p-4">
-          <h2 className="text-sm font-semibold text-gray-900 mb-3">Ρόλοι Identity</h2>
+        <section className="bg-card border border-rule rounded-xs p-4">
+          <h2 className="text-sm font-semibold text-ink mb-3">Ρόλοι Identity</h2>
           {user.roles.length === 0 ? (
-            <p className="text-sm text-gray-400">Κανένας ρόλος</p>
+            <p className="text-sm text-muted">Κανένας ρόλος</p>
           ) : (
             <ul className="flex flex-wrap gap-2">
               {user.roles.map((role) => (
                 <li
                   key={role}
-                  className="text-xs px-2 py-1 rounded bg-gray-100 text-gray-700"
+                  className="text-xs px-2 py-1 rounded bg-band text-muted"
                 >
                   {role}
                 </li>
@@ -198,37 +198,37 @@ export default function AdminUserDetailPage() {
         </section>
       </div>
 
-      <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-        <div className="border-b border-gray-200 px-4 py-3">
-          <h2 className="text-sm font-semibold text-gray-900">Συνδεδεμένοι tenants</h2>
+      <section className="overflow-hidden rounded-xs border border-rule bg-card">
+        <div className="border-b border-rule px-4 py-3">
+          <h2 className="text-sm font-semibold text-ink">Συνδεδεμένοι tenants</h2>
         </div>
         {user.tenants.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-gray-400">Κανένας tenant</p>
+          <p className="px-4 py-6 text-sm text-muted">Κανένας tenant</p>
         ) : (
           <div className="overflow-x-auto">
           <table className="w-full min-w-[520px] text-sm">
-            <thead className="bg-gray-50 border-b border-gray-200">
+            <thead className="bg-band border-b border-rule">
               <tr>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Όνομα</th>
-                <th className="text-left px-4 py-3 font-medium text-gray-500">Slug</th>
-                <th className="text-center px-4 py-3 font-medium text-gray-500">Κατάσταση</th>
-                <th className="text-center px-4 py-3 font-medium text-gray-500">Owner</th>
+                <th className="text-left px-4 py-3 font-medium text-muted">Όνομα</th>
+                <th className="text-left px-4 py-3 font-medium text-muted">Slug</th>
+                <th className="text-center px-4 py-3 font-medium text-muted">Κατάσταση</th>
+                <th className="text-center px-4 py-3 font-medium text-muted">Owner</th>
                 <th className="px-4 py-3"></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-rule">
               {user.tenants.map((t) => (
                 <tr key={t.tenantId}>
-                  <td className="px-4 py-3 text-gray-900">{t.name}</td>
-                  <td className="px-4 py-3 text-gray-500">{t.slug}</td>
-                  <td className="px-4 py-3 text-center text-gray-700">{t.status}</td>
-                  <td className="px-4 py-3 text-center text-gray-700">
+                  <td className="px-4 py-3 text-ink">{t.name}</td>
+                  <td className="px-4 py-3 text-muted">{t.slug}</td>
+                  <td className="px-4 py-3 text-center text-muted">{t.status}</td>
+                  <td className="px-4 py-3 text-center text-muted">
                     {t.isOwner ? "Ναι" : "Όχι"}
                   </td>
                   <td className="px-4 py-3">
                     <Link
                       href={`/admin/customers/${t.tenantId}`}
-                      className="text-xs text-[#2E5A4C] hover:underline"
+                      className="text-xs text-burgundy hover:underline"
                     >
                       Πελάτης
                     </Link>

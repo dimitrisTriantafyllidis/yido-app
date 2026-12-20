@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 export function AdminPageTitle({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-xl font-bold text-gray-900">{title}</h1>
+      <h1 className="font-atelier text-[30px] leading-tight text-burgundy-deep">{title}</h1>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}
     </div>
   );
@@ -15,18 +15,18 @@ export function AdminPageTitle({ title, children }: { title: string; children?: 
 
 export function AdminTable({ head, children, minWidth = 720 }: { head: string[]; children: ReactNode; minWidth?: number }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+    <div className="overflow-x-auto rounded-xs border border-rule bg-card">
       <table className="w-full text-sm" style={{ minWidth }}>
-        <thead className="border-b border-gray-200 bg-gray-50">
+        <thead className="border-b border-rule bg-band">
           <tr>
             {head.map((h) => (
-              <th key={h} className="px-4 py-3 text-left font-medium text-gray-500">
+              <th key={h} className="px-4 py-3 text-left font-medium text-muted">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100">{children}</tbody>
+        <tbody className="divide-y divide-rule">{children}</tbody>
       </table>
     </div>
   );
@@ -35,7 +35,7 @@ export function AdminTable({ head, children, minWidth = 720 }: { head: string[];
 export function AdminEmptyRow({ cols, text }: { cols: number; text: string }) {
   return (
     <tr>
-      <td colSpan={cols} className="px-4 py-8 text-center text-gray-400">
+      <td colSpan={cols} className="px-4 py-8 text-center text-muted">
         {text}
       </td>
     </tr>
@@ -45,13 +45,13 @@ export function AdminEmptyRow({ cols, text }: { cols: number; text: string }) {
 export function AdminPager({ page, total, pageSize, onPage }: { page: number; total: number; pageSize: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
-  const btn = "cursor-pointer rounded-md border border-gray-200 px-3 py-1.5 text-sm hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50";
+  const btn = "cursor-pointer rounded-xs border border-rule px-3 py-1.5 text-sm hover:bg-band disabled:cursor-not-allowed disabled:opacity-50";
   return (
     <div className="mt-4 flex items-center justify-between">
       <button className={btn} disabled={page <= 1} onClick={() => onPage(page - 1)}>
         Προηγούμενη
       </button>
-      <span className="text-sm text-gray-500">
+      <span className="text-sm text-muted">
         Σελίδα {page} από {pages}
       </span>
       <button className={btn} disabled={page >= pages} onClick={() => onPage(page + 1)}>
@@ -62,11 +62,11 @@ export function AdminPager({ page, total, pageSize, onPage }: { page: number; to
 }
 
 export const adminInput =
-  "rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[#2E5A4C] focus:outline-none";
+  "rounded-sm border border-rule bg-card px-3 py-2 text-sm focus:border-burgundy focus:outline-none";
 export const adminButton =
-  "cursor-pointer rounded-lg bg-[#2E5A4C] px-3 py-2 text-sm font-medium text-white hover:bg-[#244a3e] disabled:opacity-50";
+  "cursor-pointer rounded-xs bg-burgundy px-3 py-2 text-sm font-medium text-white hover:bg-burgundy-deep disabled:opacity-50";
 export const adminButtonGhost =
-  "cursor-pointer rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+  "cursor-pointer rounded-xs border border-rule bg-card px-3 py-2 text-sm text-muted hover:bg-band disabled:opacity-50";
 
 export function formatDateTime(value: string | null | undefined) {
   return value ? new Date(value).toLocaleString("el-GR", { dateStyle: "short", timeStyle: "short" }) : "—";

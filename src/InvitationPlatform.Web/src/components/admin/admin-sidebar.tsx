@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
@@ -32,17 +32,13 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const initials = `${user?.firstName?.charAt(0) ?? ""}${user?.lastName?.charAt(0) ?? ""}` || "A";
 
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col justify-between border-r border-white/[0.04] bg-[#3A1112] px-4 py-6">
-      <div className="flex flex-col gap-8">
-        <Link href="/admin" className="flex items-center gap-2 pl-3">
-          <span className="font-display text-[32px] leading-none text-white">YIDO</span>
-          <span className="size-1.5 rounded-[3px] bg-[#C4993D]" aria-hidden />
-          <span className="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9px] font-bold uppercase text-[#A38B8E]">
-            Pro
-          </span>
+    <aside className="on-dark flex h-full w-[240px] shrink-0 flex-col justify-between overflow-y-auto bg-burgundy-deep px-3 py-6">
+      <div className="flex flex-col gap-6">
+        <Link href="/admin" className="font-atelier px-3 text-[26px] font-medium leading-none text-gold">
+          YIDO Admin
         </Link>
 
-        <nav className="flex flex-col gap-1">
+        <nav aria-label="Διαχείριση" className="flex flex-col gap-0.5">
           {NAV_ITEMS.map((item) => {
             const active = "exact" in item && item.exact
               ? pathname === item.href
@@ -53,35 +49,34 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
                 key={item.href}
                 href={item.href}
                 onClick={onNavigate}
-                className={`flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-colors ${
-                  active
-                    ? "border border-white/[0.08] bg-white/[0.06] font-semibold text-white"
-                    : "font-medium text-[#A38B8E] hover:bg-white/[0.04] hover:text-white"
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-10 items-center gap-3 rounded-xs px-3 py-2 text-sm transition-colors ${
+                  active ? "bg-card font-semibold text-burgundy" : "text-on-dark hover:bg-nav-hover hover:text-white"
                 }`}
               >
-                <DashboardIcon name={item.icon} className="size-[18px]" active={active} />
+                <DashboardIcon name={item.icon} className="size-[18px]" />
                 <span className="flex-1">{item.label}</span>
-                {active ? <span className="h-3 w-1 rounded-[2px] bg-[#C4993D]" /> : null}
               </Link>
             );
           })}
         </nav>
       </div>
 
-      <div className="rounded-xl border border-white/[0.08] bg-black/15 p-3">
+      <div className="mt-6 border-t border-white/15 px-3 pt-4">
         <button
           type="button"
           onClick={() => logout()}
           className="flex w-full items-center gap-3 text-left"
+          aria-label={`Αποσύνδεση ${displayName}`}
         >
-          <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[18px] bg-[#C4993D]/20 text-xs font-semibold text-[#C4993D]">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-seal text-xs font-semibold text-gold-on-dark">
             {initials}
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-semibold text-white">{displayName}</span>
-            <span className="block truncate text-[11px] text-[#A38B8E]">{user?.email}</span>
+            <span className="block truncate text-[11px] text-on-dark">{user?.email}</span>
           </span>
-          <DashboardIcon name="chevron-right" className="size-3.5 shrink-0 text-[#A38B8E]" />
+          <DashboardIcon name="chevron-right" className="size-3.5 shrink-0 text-on-dark" />
         </button>
       </div>
     </aside>
@@ -97,20 +92,22 @@ export function AdminShell({
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-
-  useEffect(() => {
+  // Close the phone menu after navigation (adjusted during render, not in an effect).
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-[#F9F8F6] text-[#1C1516] lg:flex-row">
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between bg-[#3A1112] px-4 lg:hidden">
-        <Link href="/admin" className="font-display text-2xl leading-none text-white">
-          YIDO
+    <div className="flex min-h-dvh flex-col bg-paper text-ink lg:flex-row">
+      <header className="on-dark sticky top-0 z-40 flex h-14 items-center justify-between bg-burgundy-deep px-4 lg:hidden">
+        <Link href="/admin" className="font-atelier text-2xl leading-none text-gold">
+          YIDO Admin
         </Link>
         <button
           type="button"
-          className="inline-flex size-10 items-center justify-center rounded-lg border border-white/15 text-white"
+          className="inline-flex size-10 items-center justify-center rounded-xs border border-white/15 text-white"
           aria-expanded={open}
           aria-label={open ? "Κλείσιμο μενού" : "Άνοιγμα μενού"}
           onClick={() => setOpen((value) => !value)}
@@ -125,7 +122,7 @@ export function AdminShell({
       {open ? (
         <button
           type="button"
-          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          className="fixed inset-0 z-40 bg-ink/40 lg:hidden"
           aria-label="Κλείσιμο μενού"
           onClick={() => setOpen(false)}
         />
@@ -149,20 +146,17 @@ export function AdminTopBar({ onLogout }: { onLogout: () => void }) {
   return (
     <header className="flex flex-col gap-3 px-4 py-6 sm:flex-row sm:items-center sm:justify-between md:px-12 md:py-10">
       <div className="flex items-center gap-2">
-        <h1 className="font-display text-2xl text-[#1C1516] md:text-[32px]">YIDO Admin</h1>
-        <span className="rounded bg-[#FAF3DF] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#A87D2C]">
-          System
-        </span>
+        <p className="font-atelier text-2xl text-burgundy-deep md:text-[28px]">Διαχείριση συστήματος</p>
       </div>
       <div className="flex items-center gap-4 text-sm">
-        <Link href="/dashboard" className="font-medium text-[#C4993D] hover:underline">
+        <Link href="/dashboard" className="font-medium text-burgundy hover:underline">
           Portal Πελατών
         </Link>
-        <span className="size-1 rounded-full bg-[#9C9293]" aria-hidden />
+        <span className="size-1 rounded-full bg-rule" aria-hidden />
         <button
           type="button"
           onClick={onLogout}
-          className="font-medium text-[#6E6263] hover:text-[#1C1516]"
+          className="font-medium text-muted hover:text-ink"
         >
           Αποσύνδεση
         </button>

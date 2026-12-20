@@ -88,7 +88,7 @@ export default function AdminKpisPage() {
       </AdminPageTitle>
 
       {!kpis ? (
-        <p className="text-gray-400">Φόρτωση...</p>
+        <p className="text-muted">Φόρτωση...</p>
       ) : (
         <div className="space-y-6">
           <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -104,32 +104,32 @@ export default function AdminKpisPage() {
             <Stat label="Πωλήσεις συνεργατών" value="—" hint="Μετά το partner πρόγραμμα (§2.8)" />
           </section>
 
-          <section className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="mb-3 text-sm font-semibold text-gray-900">Funnel</h2>
+          <section className="rounded-xs border border-rule bg-card p-4">
+            <h2 className="mb-3 text-sm font-semibold text-ink">Funnel</h2>
             <div className="space-y-2">
               {funnel.map(([label, value]) => (
                 <div key={label} className="grid grid-cols-[minmax(0,180px)_1fr_auto] items-center gap-3 text-sm">
-                  <span className="truncate text-gray-600">{label}</span>
-                  <div className="h-3 rounded bg-gray-100">
-                    <div className="h-3 rounded bg-[#2E5A4C]" style={{ width: `${(value / maxFunnel) * 100}%` }} />
+                  <span className="truncate text-muted">{label}</span>
+                  <div className="h-3 rounded bg-band">
+                    <div className="h-3 rounded bg-burgundy" style={{ width: `${(value / maxFunnel) * 100}%` }} />
                   </div>
-                  <span className="w-10 text-right font-medium tabular-nums text-gray-900">{value}</span>
+                  <span className="w-10 text-right font-medium tabular-nums text-ink">{value}</span>
                 </div>
               ))}
             </div>
           </section>
 
           <section>
-            <h2 className="mb-2 text-sm font-semibold text-gray-900">Παραγγελίες ανά πακέτο</h2>
+            <h2 className="mb-2 text-sm font-semibold text-ink">Παραγγελίες ανά πακέτο</h2>
             <AdminTable head={["Πακέτο", "Παραγγελίες", "Έσοδα"]} minWidth={420}>
               {kpis.revenue.byPackage.length === 0 ? (
                 <AdminEmptyRow cols={3} text="Καμία πληρωμή σε αυτό το διάστημα" />
               ) : (
                 kpis.revenue.byPackage.map((p) => (
                   <tr key={p.package}>
-                    <td className="px-4 py-2.5 text-gray-900">{p.package}</td>
-                    <td className="px-4 py-2.5 tabular-nums text-gray-700">{p.orders}</td>
-                    <td className="px-4 py-2.5 tabular-nums text-gray-700">{formatEuro(p.revenue)}</td>
+                    <td className="px-4 py-2.5 text-ink">{p.package}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-muted">{p.orders}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-muted">{formatEuro(p.revenue)}</td>
                   </tr>
                 ))
               )}
@@ -137,8 +137,8 @@ export default function AdminKpisPage() {
           </section>
 
           <section>
-            <h2 className="mb-1 text-sm font-semibold text-gray-900">Κόστος απόκτησης πελάτη (CAC)</h2>
-            <p className="mb-2 text-xs text-gray-500">
+            <h2 className="mb-1 text-sm font-semibold text-ink">Κόστος απόκτησης πελάτη (CAC)</h2>
+            <p className="mb-2 text-xs text-muted">
               Δαπάνη ανά κανάλι ÷ νέοι πελάτες που πλήρωσαν πρώτη φορά εκείνο τον μήνα και ήρθαν από αυτό το κανάλι
               (utm_source).
             </p>
@@ -148,11 +148,11 @@ export default function AdminKpisPage() {
               ) : (
                 kpis.cac.map((c) => (
                   <tr key={`${c.month}-${c.channel}`}>
-                    <td className="px-4 py-2.5 text-gray-700">{c.month}</td>
-                    <td className="px-4 py-2.5 text-gray-900">{c.channel}</td>
-                    <td className="px-4 py-2.5 tabular-nums text-gray-700">{formatEuro(c.spend)}</td>
-                    <td className="px-4 py-2.5 tabular-nums text-gray-700">{c.customers}</td>
-                    <td className="px-4 py-2.5 tabular-nums font-medium text-gray-900">{formatEuro(c.cac)}</td>
+                    <td className="px-4 py-2.5 text-muted">{c.month}</td>
+                    <td className="px-4 py-2.5 text-ink">{c.channel}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-muted">{formatEuro(c.spend)}</td>
+                    <td className="px-4 py-2.5 tabular-nums text-muted">{c.customers}</td>
+                    <td className="px-4 py-2.5 tabular-nums font-medium text-ink">{formatEuro(c.cac)}</td>
                   </tr>
                 ))
               )}
@@ -168,10 +168,10 @@ export default function AdminKpisPage() {
 
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-lg border border-gray-200 bg-white p-4">
-      <p className="text-xs text-gray-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold tabular-nums text-gray-900">{value}</p>
-      {hint ? <p className="mt-1 text-xs text-gray-500">{hint}</p> : null}
+    <div className="rounded-xs border border-rule bg-card p-4">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums text-ink">{value}</p>
+      {hint ? <p className="mt-1 text-xs text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -196,9 +196,9 @@ function AdSpendEditor({ spend, onSaved }: { spend: Spend[]; onSaved: () => void
   };
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4">
-      <h2 className="mb-1 text-sm font-semibold text-gray-900">Μηνιαία διαφημιστική δαπάνη</h2>
-      <p className="mb-3 text-xs text-gray-500">
+    <section className="rounded-xs border border-rule bg-card p-4">
+      <h2 className="mb-1 text-sm font-semibold text-ink">Μηνιαία διαφημιστική δαπάνη</h2>
+      <p className="mb-3 text-xs text-muted">
         Το κανάλι πρέπει να ταιριάζει με το utm_source των συνδέσμων (π.χ. instagram, google, facebook). Ποσό 0 το
         διαγράφει.
       </p>
@@ -208,13 +208,13 @@ function AdSpendEditor({ spend, onSaved }: { spend: Spend[]; onSaved: () => void
         <input className={`${adminInput} w-28`} inputMode="decimal" placeholder="€" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} required />
         <button className={adminButton}>Αποθήκευση</button>
       </form>
-      {error ? <p className="mb-2 text-sm text-red-600">{error}</p> : null}
+      {error ? <p className="mb-2 text-sm text-danger">{error}</p> : null}
       {spend.length > 0 ? (
-        <ul className="divide-y divide-gray-100 text-sm">
+        <ul className="divide-y divide-rule text-sm">
           {spend.slice(0, 24).map((s) => (
             <li key={s.id} className="flex justify-between py-1.5">
-              <span className="text-gray-600">{s.month} · {s.channel}</span>
-              <span className="tabular-nums text-gray-900">{formatEuro(s.amountEur)}</span>
+              <span className="text-muted">{s.month} · {s.channel}</span>
+              <span className="tabular-nums text-ink">{formatEuro(s.amountEur)}</span>
             </li>
           ))}
         </ul>

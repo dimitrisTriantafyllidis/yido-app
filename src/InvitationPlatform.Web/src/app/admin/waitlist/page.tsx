@@ -44,11 +44,11 @@ export default function AdminWaitlistPage() {
 
   const status = (e: Entry) =>
     e.unsubscribedAt ? (
-      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs text-gray-600">Διαγράφηκε</span>
+      <span className="rounded bg-band px-2 py-0.5 text-xs text-muted">Διαγράφηκε</span>
     ) : e.confirmedAt ? (
-      <span className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-700">Επιβεβαιωμένο</span>
+      <span className="rounded bg-ok-bg px-2 py-0.5 text-xs text-ok">Επιβεβαιωμένο</span>
     ) : (
-      <span className="rounded bg-yellow-50 px-2 py-0.5 text-xs text-yellow-700">Αναμονή email</span>
+      <span className="rounded bg-warn-bg px-2 py-0.5 text-xs text-warn">Αναμονή email</span>
     );
 
   return (
@@ -67,9 +67,9 @@ export default function AdminWaitlistPage() {
             ["Αναμονή email", data.counts.pending],
             ["Διαγραφές", data.counts.unsubscribed],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-gray-200 bg-white p-3">
-              <p className="text-xs text-gray-500">{label}</p>
-              <p className="text-xl font-bold text-gray-900">{value}</p>
+            <div key={label} className="rounded-xs border border-rule bg-card p-3">
+              <p className="text-xs text-muted">{label}</p>
+              <p className="text-xl font-bold text-ink">{value}</p>
             </div>
           ))}
         </div>
@@ -94,12 +94,12 @@ export default function AdminWaitlistPage() {
           <AdminEmptyRow cols={6} text="Η λίστα είναι άδεια" />
         ) : (
           data.items.map((e) => (
-            <tr key={e.id} className="hover:bg-gray-50">
-              <td className="px-4 py-2.5 text-gray-900">{e.email}</td>
-              <td className="px-4 py-2.5 text-gray-600">{e.eventType ?? "—"}</td>
-              <td className="px-4 py-2.5 text-gray-600">{e.eventMonth ?? "—"}</td>
-              <td className="px-4 py-2.5 text-gray-600">{e.utmSource ?? "—"}</td>
-              <td className="px-4 py-2.5 text-gray-500">{formatDateTime(e.createdAt)}</td>
+            <tr key={e.id} className="hover:bg-band">
+              <td className="px-4 py-2.5 text-ink">{e.email}</td>
+              <td className="px-4 py-2.5 text-muted">{e.eventType ?? "—"}</td>
+              <td className="px-4 py-2.5 text-muted">{e.eventMonth ?? "—"}</td>
+              <td className="px-4 py-2.5 text-muted">{e.utmSource ?? "—"}</td>
+              <td className="px-4 py-2.5 text-muted">{formatDateTime(e.createdAt)}</td>
               <td className="px-4 py-2.5">{status(e)}</td>
             </tr>
           ))

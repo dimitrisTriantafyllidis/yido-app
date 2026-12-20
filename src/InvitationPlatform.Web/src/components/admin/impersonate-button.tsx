@@ -39,13 +39,13 @@ export function ImpersonateButton({ tenantId, tenantName }: { tenantId: string; 
       </button>
       {open ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4" role="dialog" aria-modal="true">
-          <form onSubmit={start} className="w-full max-w-md space-y-3 rounded-xl bg-white p-6 shadow-xl">
-            <h2 className="text-lg font-semibold text-gray-900">Σύνδεση ως «{tenantName}»</h2>
-            <p className="text-sm text-gray-600">
+          <form onSubmit={start} className="w-full max-w-md space-y-3 bg-card p-6">
+            <h2 className="text-lg font-semibold text-ink">Σύνδεση ως «{tenantName}»</h2>
+            <p className="text-sm text-muted">
               Θα βλέπετε και θα αλλάζετε ό,τι βλέπει ο πελάτης, για έως 60 λεπτά. Κάθε αλλαγή καταγράφεται με το
               δικό σας όνομα.
             </p>
-            <label htmlFor="impersonation-reason" className="block text-sm font-medium text-gray-700">
+            <label htmlFor="impersonation-reason" className="block text-sm font-medium text-muted">
               Λόγος (π.χ. αριθμός αιτήματος υποστήριξης)
             </label>
             <textarea
@@ -58,7 +58,7 @@ export function ImpersonateButton({ tenantId, tenantName }: { tenantId: string; 
               onChange={(e) => setReason(e.target.value)}
               className={`${adminInput} w-full`}
             />
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
+            {error ? <p className="text-sm text-danger">{error}</p> : null}
             <div className="flex justify-end gap-2">
               <button type="button" className={adminButtonGhost} onClick={() => setOpen(false)}>
                 Ακύρωση

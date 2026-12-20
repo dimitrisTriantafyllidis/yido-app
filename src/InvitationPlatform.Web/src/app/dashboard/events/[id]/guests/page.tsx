@@ -643,7 +643,7 @@ function GuestFormModal({
             Δεξίωση
           </label>
           {error ? (
-            <p className="rounded-xs bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>
+            <p className="rounded-xs bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{error}</p>
           ) : null}
           <div className="flex gap-3 pt-2">
             <button

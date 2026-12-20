@@ -121,7 +121,7 @@ export default function RegisterPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {error ? (
-          <div className="rounded-xs bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">
             <p>{error}</p>
             {fieldErrors.length > 0 ? (
               <ul className="mt-1 list-disc pl-4">

@@ -815,7 +815,7 @@ function SectionPreview({
           >
             {config.heading || "Τοποθεσία"}
           </h3>
-          <div className="h-20 bg-gray-100 rounded-xs flex items-center justify-center text-xs text-gray-400">
+          <div className="h-20 bg-band rounded-xs flex items-center justify-center text-xs text-muted">
             Χάρτης τοποθεσιών
           </div>
         </div>
@@ -835,7 +835,7 @@ function SectionPreview({
           <div className="flex justify-center gap-8">
             {["Νύφη", "Γαμπρός"].map((role) => (
               <div key={role} className="text-center">
-                <div className="w-12 h-12 rounded-full bg-gray-100 mx-auto mb-2" />
+                <div className="w-12 h-12 rounded-full bg-band mx-auto mb-2" />
                 <div className="text-xs opacity-60">{role}</div>
               </div>
             ))}
@@ -858,7 +858,7 @@ function SectionPreview({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-20 bg-gray-100 rounded-xs"
+                className="h-20 bg-band rounded-xs"
               />
             ))}
           </div>
@@ -913,7 +913,7 @@ function SectionPreview({
           >
             {config.heading || "Βίντεο"}
           </h3>
-          <div className="h-40 bg-gray-900 rounded-xs flex items-center justify-center">
+          <div className="h-40 bg-ink rounded-xs flex items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
               <div className="w-0 h-0 border-l-[12px] border-l-white border-y-[8px] border-y-transparent ml-1" />
             </div>
@@ -1600,7 +1600,7 @@ function ScheduleFields({
           <button
             type="button"
             onClick={() => onChange(items.filter((_, i) => i !== index))}
-            className="text-xs text-red-500"
+            className="text-xs text-danger"
           >
             Διαγραφή
           </button>
@@ -1668,7 +1668,7 @@ function VenueFields({ eventId, onChanged }: { eventId: string; onChanged: () =>
             <p className="text-sm font-medium text-ink">{v.name}</p>
             <p className="text-xs text-muted">{[v.city, v.address, v.time].filter(Boolean).join(" · ")}</p>
           </div>
-          <button type="button" onClick={() => remove(v.id)} className="text-xs text-red-500">
+          <button type="button" onClick={() => remove(v.id)} className="text-xs text-danger">
             Διαγραφή
           </button>
         </div>

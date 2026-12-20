@@ -83,7 +83,7 @@ export function ReportProblemForm({ fromPage, eventId }: { fromPage?: string; ev
         />
       </div>
       {!signedIn ? <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} /> : null}
-      {error ? <p className="rounded-xs bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+      {error ? <p className="rounded-xs bg-danger-bg px-4 py-3 text-sm text-danger">{error}</p> : null}
       <p className="text-xs text-muted">Μαζί με το μήνυμα στέλνουμε τη σελίδα από την οποία ήρθατε και τον τύπο του browser σας.</p>
       <button
         type="submit"

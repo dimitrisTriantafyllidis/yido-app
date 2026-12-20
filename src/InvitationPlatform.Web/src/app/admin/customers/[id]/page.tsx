@@ -68,13 +68,13 @@ export default function AdminCustomerDetailPage() {
     fetchData();
   }
 
-  if (loading) return <div className="text-gray-500">Φόρτωση...</div>;
-  if (!customer) return <div className="text-red-500">Δεν βρέθηκε ο πελάτης</div>;
+  if (loading) return <div className="text-muted">Φόρτωση...</div>;
+  if (!customer) return <div className="text-danger">Δεν βρέθηκε ο πελάτης</div>;
 
   return (
     <div className="max-w-5xl">
       <div className="mb-6">
-        <Link href="/admin/customers" className="text-sm text-[#2E5A4C] hover:underline">
+        <Link href="/admin/customers" className="text-sm text-burgundy hover:underline">
           &larr; Πίσω στους πελάτες
         </Link>
       </div>
@@ -82,8 +82,8 @@ export default function AdminCustomerDetailPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-6">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">{customer.name}</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="font-atelier text-[30px] leading-tight text-burgundy-deep">{customer.name}</h1>
+          <p className="text-sm text-muted">
             {customer.slug} &middot; {new Date(customer.createdAt).toLocaleDateString("el")}
           </p>
         </div>
@@ -92,10 +92,10 @@ export default function AdminCustomerDetailPage() {
           <span
             className={`text-xs px-2 py-1 rounded ${
               customer.status === "Active"
-                ? "bg-green-50 text-green-700"
+                ? "bg-ok-bg text-ok"
                 : customer.status === "Suspended"
-                ? "bg-red-50 text-red-700"
-                : "bg-gray-100 text-gray-600"
+                ? "bg-danger-bg text-danger"
+                : "bg-band text-muted"
             }`}
           >
             {customer.status}
@@ -103,7 +103,7 @@ export default function AdminCustomerDetailPage() {
           {customer.status === "Active" && (
             <button
               onClick={() => handleStatusChange("Suspended")}
-              className="text-xs px-3 py-1.5 border border-red-200 text-red-600 rounded-md hover:bg-red-50 cursor-pointer"
+              className="text-xs px-3 py-1.5 border border-danger-rule text-danger rounded-xs hover:bg-danger-bg cursor-pointer"
             >
               Αναστολή
             </button>
@@ -111,7 +111,7 @@ export default function AdminCustomerDetailPage() {
           {customer.status === "Suspended" && (
             <button
               onClick={() => handleStatusChange("Active")}
-              className="text-xs px-3 py-1.5 border border-green-200 text-green-600 rounded-md hover:bg-green-50 cursor-pointer"
+              className="text-xs px-3 py-1.5 border border-ok text-ok rounded-xs hover:bg-ok-bg cursor-pointer"
             >
               Ενεργοποίηση
             </button>
@@ -121,32 +121,32 @@ export default function AdminCustomerDetailPage() {
 
       {/* Users */}
       <section className="mb-6">
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">Χρήστες</h2>
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <h2 className="text-sm font-semibold text-muted mb-3">Χρήστες</h2>
+        <div className="overflow-x-auto rounded-xs border border-rule bg-card">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-band border-b">
               <tr>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Όνομα</th>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Email</th>
-                <th className="text-center px-4 py-2 font-medium text-gray-500">Ιδιοκτήτης</th>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Εγγραφή</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Όνομα</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Email</th>
+                <th className="text-center px-4 py-2 font-medium text-muted">Ιδιοκτήτης</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Εγγραφή</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-rule">
               {customer.users.map((u) => (
                 <tr key={u.id}>
-                  <td className="px-4 py-2 text-gray-900">
+                  <td className="px-4 py-2 text-ink">
                     {u.firstName} {u.lastName}
                   </td>
-                  <td className="px-4 py-2 text-gray-500">{u.email}</td>
+                  <td className="px-4 py-2 text-muted">{u.email}</td>
                   <td className="px-4 py-2 text-center">
                     {u.isOwner ? (
-                      <span className="text-green-600 text-xs">Ναι</span>
+                      <span className="text-ok text-xs">Ναι</span>
                     ) : (
-                      <span className="text-gray-400 text-xs">Όχι</span>
+                      <span className="text-muted text-xs">Όχι</span>
                     )}
                   </td>
-                  <td className="px-4 py-2 text-gray-500">
+                  <td className="px-4 py-2 text-muted">
                     {new Date(u.createdAt).toLocaleDateString("el")}
                   </td>
                 </tr>
@@ -158,43 +158,43 @@ export default function AdminCustomerDetailPage() {
 
       {/* Events */}
       <section className="mb-6">
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">
+        <h2 className="text-sm font-semibold text-muted mb-3">
           Εκδηλώσεις ({customer.events.length})
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <div className="overflow-x-auto rounded-xs border border-rule bg-card">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-band border-b">
               <tr>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Τίτλος</th>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Τύπος</th>
-                <th className="text-center px-4 py-2 font-medium text-gray-500">Κατάσταση</th>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Ημ/νία</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Τίτλος</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Τύπος</th>
+                <th className="text-center px-4 py-2 font-medium text-muted">Κατάσταση</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Ημ/νία</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-rule">
               {customer.events.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-6 text-center text-gray-400">
+                  <td colSpan={4} className="px-4 py-6 text-center text-muted">
                     Δεν υπάρχουν εκδηλώσεις
                   </td>
                 </tr>
               ) : (
                 customer.events.map((e) => (
                   <tr key={e.id}>
-                    <td className="px-4 py-2 text-gray-900 font-medium">{e.title}</td>
-                    <td className="px-4 py-2 text-gray-500">{e.eventType}</td>
+                    <td className="px-4 py-2 text-ink font-medium">{e.title}</td>
+                    <td className="px-4 py-2 text-muted">{e.eventType}</td>
                     <td className="px-4 py-2 text-center">
                       <span
                         className={`inline-block text-xs px-2 py-0.5 rounded ${
                           e.status === "Published"
-                            ? "bg-green-50 text-green-700"
-                            : "bg-gray-100 text-gray-600"
+                            ? "bg-ok-bg text-ok"
+                            : "bg-band text-muted"
                         }`}
                       >
                         {e.status}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-gray-500">
+                    <td className="px-4 py-2 text-muted">
                       {e.eventDate
                         ? new Date(e.eventDate).toLocaleDateString("el")
                         : "—"}
@@ -209,51 +209,51 @@ export default function AdminCustomerDetailPage() {
 
       {/* Subscriptions */}
       <section>
-        <h2 className="text-sm font-semibold text-gray-700 mb-3">
+        <h2 className="text-sm font-semibold text-muted mb-3">
           Συνδρομές ({customer.subscriptions.length})
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+        <div className="overflow-x-auto rounded-xs border border-rule bg-card">
           <table className="w-full min-w-[560px] text-sm">
-            <thead className="bg-gray-50 border-b">
+            <thead className="bg-band border-b">
               <tr>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Πακέτο</th>
-                <th className="text-center px-4 py-2 font-medium text-gray-500">Κατάσταση</th>
-                <th className="text-right px-4 py-2 font-medium text-gray-500">Ποσό</th>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Ενεργοποίηση</th>
-                <th className="text-left px-4 py-2 font-medium text-gray-500">Λήξη</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Πακέτο</th>
+                <th className="text-center px-4 py-2 font-medium text-muted">Κατάσταση</th>
+                <th className="text-right px-4 py-2 font-medium text-muted">Ποσό</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Ενεργοποίηση</th>
+                <th className="text-left px-4 py-2 font-medium text-muted">Λήξη</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-rule">
               {customer.subscriptions.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-gray-400">
+                  <td colSpan={5} className="px-4 py-6 text-center text-muted">
                     Δεν υπάρχουν συνδρομές
                   </td>
                 </tr>
               ) : (
                 customer.subscriptions.map((s) => (
                   <tr key={s.id}>
-                    <td className="px-4 py-2 text-gray-900 font-medium">{s.packageName}</td>
+                    <td className="px-4 py-2 text-ink font-medium">{s.packageName}</td>
                     <td className="px-4 py-2 text-center">
                       <span
                         className={`inline-block text-xs px-2 py-0.5 rounded ${
                           s.status === "Active"
-                            ? "bg-green-50 text-green-700"
-                            : "bg-gray-100 text-gray-600"
+                            ? "bg-ok-bg text-ok"
+                            : "bg-band text-muted"
                         }`}
                       >
                         {s.status}
                       </span>
                     </td>
-                    <td className="px-4 py-2 text-right text-gray-700">
+                    <td className="px-4 py-2 text-right text-muted">
                       {s.paidAmount != null ? `${s.paidAmount.toFixed(2)}€` : "—"}
                     </td>
-                    <td className="px-4 py-2 text-gray-500">
+                    <td className="px-4 py-2 text-muted">
                       {s.activatedAt
                         ? new Date(s.activatedAt).toLocaleDateString("el")
                         : "—"}
                     </td>
-                    <td className="px-4 py-2 text-gray-500">
+                    <td className="px-4 py-2 text-muted">
                       {s.expiresAt
                         ? new Date(s.expiresAt).toLocaleDateString("el")
                         : "—"}

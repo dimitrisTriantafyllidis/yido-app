@@ -47,40 +47,40 @@ export default function AdminModerationPage() {
   return (
     <div className="max-w-7xl">
       <AdminPageTitle title="Έλεγχος φωτογραφιών">
-        <span className="text-sm text-gray-500">{data ? `${data.total} σε αναμονή` : ""}</span>
+        <span className="text-sm text-muted">{data ? `${data.total} σε αναμονή` : ""}</span>
       </AdminPageTitle>
-      <p className="mb-4 text-sm text-gray-500">
+      <p className="mb-4 text-sm text-muted">
         Φωτογραφίες που επισημάνθηκαν και φωτογραφίες καλεσμένων που δεν έχουν ελεγχθεί. Όσες μένουν κρυφές δεν
         εμφανίζονται στην πρόσκληση.
       </p>
 
       {!data ? (
-        <p className="text-gray-400">Φόρτωση...</p>
+        <p className="text-muted">Φόρτωση...</p>
       ) : data.items.length === 0 ? (
-        <p className="rounded-lg border border-gray-200 bg-white px-4 py-8 text-center text-gray-400">
+        <p className="rounded-xs border border-rule bg-card px-4 py-8 text-center text-muted">
           Δεν υπάρχει τίποτα για έλεγχο.
         </p>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {data.items.map((m) => (
-            <article key={m.id} className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-              <a href={m.url} target="_blank" rel="noopener noreferrer" className="block aspect-[4/3] bg-gray-100">
+            <article key={m.id} className="overflow-hidden rounded-xs border border-rule bg-card">
+              <a href={m.url} target="_blank" rel="noopener noreferrer" className="block aspect-[4/3] bg-band">
                 {/* eslint-disable-next-line @next/next/no-img-element -- media served by the API/CDN */}
                 <img src={m.thumbnailUrl ?? m.url} alt={m.originalFileName} className="size-full object-cover" loading="lazy" />
               </a>
-              <div className="space-y-1 p-3 text-xs text-gray-600">
+              <div className="space-y-1 p-3 text-xs text-muted">
                 <div className="flex flex-wrap gap-1">
-                  {m.isFlagged ? <span className="rounded bg-red-50 px-1.5 py-0.5 font-medium text-red-700">Επισημασμένη</span> : null}
-                  {m.isGuestUpload ? <span className="rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">Καλεσμένος</span> : null}
+                  {m.isFlagged ? <span className="rounded bg-danger-bg px-1.5 py-0.5 font-medium text-danger">Επισημασμένη</span> : null}
+                  {m.isGuestUpload ? <span className="rounded bg-info-bg px-1.5 py-0.5 font-medium text-info">Καλεσμένος</span> : null}
                 </div>
-                <p className="font-medium text-gray-900">{m.tenantName}</p>
+                <p className="font-medium text-ink">{m.tenantName}</p>
                 <p>{m.eventTitle}</p>
                 <p>{m.guestDisplayName ? `Από: ${m.guestDisplayName} · ` : ""}{formatDateTime(m.createdAt)}</p>
                 <div className="flex gap-2 pt-2">
                   <button className={`${adminButton} flex-1`} disabled={busy === m.id} onClick={() => decide(m.id, false)}>
                     Εντάξει
                   </button>
-                  <button className={`${adminButtonGhost} flex-1 text-red-700`} disabled={busy === m.id} onClick={() => decide(m.id, true)}>
+                  <button className={`${adminButtonGhost} flex-1 text-danger`} disabled={busy === m.id} onClick={() => decide(m.id, true)}>
                     Κρυφή
                   </button>
                 </div>

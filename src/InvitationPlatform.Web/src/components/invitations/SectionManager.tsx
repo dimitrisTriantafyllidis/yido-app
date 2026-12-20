@@ -159,7 +159,7 @@ export function SectionManager({ sections: initialSections, onUpdate }: SectionM
                   className="flex-shrink-0"
                 >
                   {section.isEnabled ? (
-                    <Eye className="h-5 w-5 text-green-600" />
+                    <Eye className="h-5 w-5 text-ok" />
                   ) : (
                     <EyeOff className="h-5 w-5 text-muted-foreground" />
                   )}

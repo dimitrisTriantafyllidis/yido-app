@@ -116,7 +116,7 @@ export function GuestImportModal({
         </label>
 
         {busy && !preview ? <p className="mt-4 text-sm text-muted">Ανάγνωση αρχείου...</p> : null}
-        {error ? <p className="mt-4 rounded-xs bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p> : null}
+        {error ? <p className="mt-4 rounded-xs bg-danger-bg px-3.5 py-2.5 text-sm text-danger">{error}</p> : null}
 
         {preview ? (
           <div className="mt-4 flex min-h-0 flex-1 flex-col gap-3">
