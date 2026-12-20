@@ -170,8 +170,8 @@ const VENUE_TYPE_LABELS: Record<string, string> = {
 };
 
 const inputClass =
-  "w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-sm text-[#1C1516] outline-none focus:border-[#C4993D]";
-const labelClass = "mb-1 block text-xs font-semibold text-[#6E6263]";
+  "w-full rounded-sm border border-rule bg-card px-3 py-2 text-sm text-ink outline-none focus:border-gold";
+const labelClass = "mb-1 block text-xs font-semibold text-muted";
 
 function parseConfig(json: string | null): Record<string, unknown> {
   if (!json) return {};
@@ -765,50 +765,50 @@ export function WeddingTemplateEditor({
       <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
         {error ? (
           <>
-            <p role="alert" className="text-sm text-[#C43D41]">{error}</p>
+            <p role="alert" className="text-sm text-danger">{error}</p>
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded-md border border-[#C4993D] px-4 py-2 text-sm font-semibold text-[#8A661C]"
+              className="rounded-xs border border-gold px-4 py-2 text-sm font-semibold text-burgundy"
             >
               Δοκιμάστε ξανά
             </button>
           </>
         ) : (
-          <div role="status" aria-label="Φόρτωση" className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+          <div role="status" aria-label="Φόρτωση" className="size-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
         )}
       </div>
     );
   }
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[#F9F8F6] lg:h-dvh">
-      <header className="flex shrink-0 flex-col gap-3 border-b border-[#EDE8E3] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-8 md:py-4">
+    <div className="flex h-[calc(100dvh-var(--portal-bar))] flex-col overflow-hidden bg-paper">
+      <header className="flex shrink-0 flex-col gap-3 border-b border-rule bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-8 md:py-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link
             href={`/dashboard/events/${eventId}`}
-            className="shrink-0 text-sm font-medium text-[#9C9293] transition-colors hover:text-[#1C1516]"
+            className="shrink-0 text-sm font-medium text-muted transition-colors hover:text-ink"
           >
             ← Πίσω
           </Link>
-          <span className="h-4 w-px bg-[#EDE8E3]" aria-hidden />
-          <h1 className="truncate font-display text-xl text-[#1C1516]">
+          <span className="h-4 w-px bg-band" aria-hidden />
+          <h1 className="truncate font-atelier text-xl text-ink">
             {invitation.template.name}
           </h1>
           <span
             className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
               invitation.isPublished
-                ? "bg-[#E3F3EA] text-[#1B5E3A]"
-                : "bg-[#FDF2F2] text-[#C43D41]"
+                ? "bg-ok-bg text-ok"
+                : "bg-danger-bg text-danger"
             }`}
           >
             {invitation.isPublished ? "Published" : "Draft"}
           </span>
           {saving ? (
-            <span className="text-xs text-[#9C9293]">Αποθήκευση...</span>
+            <span className="text-xs text-muted">Αποθήκευση...</span>
           ) : null}
           {saved ? (
-            <span className="text-xs font-medium text-[#1B5E3A]">Αποθηκεύτηκε</span>
+            <span className="text-xs font-medium text-ok">Αποθηκεύτηκε</span>
           ) : null}
         </div>
 
@@ -817,7 +817,7 @@ export function WeddingTemplateEditor({
             <Link
               href={`/e/${publishedSlug}`}
               target="_blank"
-              className="rounded-md border border-[#EDE8E3] px-3 py-2 text-[13px] font-semibold text-[#6E6263] transition-colors hover:text-[#1C1516]"
+              className="rounded-xs border border-rule px-3 py-2 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
             >
               Άνοιγμα
             </Link>
@@ -826,7 +826,7 @@ export function WeddingTemplateEditor({
             type="button"
             onClick={saveAll}
             disabled={saving}
-            className="rounded-md border border-[#C4993D] px-3 py-2 text-[13px] font-semibold text-[#C4993D] transition-colors hover:bg-[#C4993D]/5 disabled:opacity-50"
+            className="rounded-xs border border-gold px-3 py-2 text-[13px] font-semibold text-burgundy transition-colors hover:bg-burgundy-deep/5 disabled:opacity-50"
           >
             Αποθήκευση
           </button>
@@ -834,7 +834,7 @@ export function WeddingTemplateEditor({
             type="button"
             onClick={publishInvitation}
             disabled={saving}
-            className="rounded-md bg-[#C4993D] px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#B38935] disabled:opacity-50"
+            className="rounded-xs bg-burgundy px-3 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:opacity-50"
           >
             {invitation.isPublished ? "Ανανέωση" : "Δημοσίευση"}
           </button>
@@ -842,19 +842,19 @@ export function WeddingTemplateEditor({
       </header>
 
       {error ? (
-        <div className="border-b border-[#F5C6C7] bg-[#FDF2F2] px-6 py-2 text-sm text-[#C43D41]">
+        <div className="border-b border-danger-rule bg-danger-bg px-6 py-2 text-sm text-danger">
           {error}
         </div>
       ) : null}
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-        <aside className="flex max-h-[42vh] w-full shrink-0 flex-col overflow-y-auto border-b border-[#EDE8E3] bg-white p-4 lg:max-h-none lg:max-w-[420px] lg:border-b-0 lg:border-r lg:p-6">
-          <p className="mb-5 text-xs font-bold uppercase tracking-wide text-[#9C9293]">
+        <aside className="flex max-h-[42vh] w-full shrink-0 flex-col overflow-y-auto border-b border-rule bg-card p-4 lg:max-h-none lg:max-w-[420px] lg:border-b-0 lg:border-r lg:p-6">
+          <p className="mb-5 text-xs font-bold tracking-wide text-muted">
             Περιεχόμενο προτύπου
           </p>
 
           <section className="mb-8 space-y-3">
-            <h2 className="font-display text-lg text-[#1C1516]">Πρότυπο</h2>
+            <h2 className="font-atelier text-lg text-ink">Πρότυπο</h2>
             <select
               value={invitation.template.id}
               onFocus={() => {
@@ -875,14 +875,14 @@ export function WeddingTemplateEditor({
                   </option>
                 ))}
             </select>
-            <p className="text-[11px] text-[#9C9293]">
+            <p className="text-[11px] text-muted">
               Η αλλαγή επαναφέρει τις ενότητες στις προεπιλογές του νέου προτύπου.
             </p>
           </section>
 
           <section className="mb-8 space-y-3">
-            <h2 className="font-display text-lg text-[#1C1516]">Επιπλέον ενότητες</h2>
-            <p className="text-xs text-[#9C9293]">
+            <h2 className="font-atelier text-lg text-ink">Επιπλέον ενότητες</h2>
+            <p className="text-xs text-muted">
               Ενεργοποιήστε ή απενεργοποιήστε βίντεο, γκαλερί, κουίζ και άλλες ενότητες.
             </p>
             <div className="space-y-1">
@@ -892,16 +892,16 @@ export function WeddingTemplateEditor({
                 return (
                   <label
                     key={type}
-                    className="flex cursor-pointer items-center justify-between rounded-md px-2 py-2 hover:bg-[#F9F8F6]"
+                    className="flex cursor-pointer items-center justify-between rounded-xs px-2 py-2 hover:bg-paper"
                   >
-                    <span className="text-[13px] font-medium text-[#1C1516]">{label}</span>
+                    <span className="text-[13px] font-medium text-ink">{label}</span>
                     <input
                       type="checkbox"
                       checked={section.isEnabled}
                       onChange={() => {
                         void toggleExtraSection(type);
                       }}
-                      className="accent-[#C4993D]"
+                      className="accent-burgundy"
                     />
                   </label>
                 );
@@ -920,32 +920,32 @@ export function WeddingTemplateEditor({
             ) : null}
             {sectionByType(invitation.sections, "participants")?.isEnabled ? (
               <div className="space-y-2 pt-3">
-                <h3 className="text-sm font-semibold text-[#1C1516]">Πρωταγωνιστές</h3>
+                <h3 className="text-sm font-semibold text-ink">Πρωταγωνιστές</h3>
                 <PersonsEditor eventId={eventId} persons={persons} onChange={setPersons} />
               </div>
             ) : null}
             {sectionByType(invitation.sections, "vendors")?.isEnabled ? (
               <div className="space-y-2 pt-3">
-                <h3 className="text-sm font-semibold text-[#1C1516]">Συνεργάτες</h3>
+                <h3 className="text-sm font-semibold text-ink">Συνεργάτες</h3>
                 <VendorsEditor vendors={vendors} onChange={setVendors} />
               </div>
             ) : null}
             {sectionByType(invitation.sections, "quiz")?.isEnabled ? (
               <div className="space-y-2 pt-3">
-                <h3 className="text-sm font-semibold text-[#1C1516]">Κουίζ</h3>
+                <h3 className="text-sm font-semibold text-ink">Κουίζ</h3>
                 <QuizQuestionsEditor questions={quizQuestions} onChange={setQuizQuestions} />
               </div>
             ) : null}
             {sectionByType(invitation.sections, "wishes")?.isEnabled ? (
               <div className="space-y-2 pt-3">
-                <h3 className="text-sm font-semibold text-[#1C1516]">Ευχές καλεσμένων</h3>
+                <h3 className="text-sm font-semibold text-ink">Ευχές καλεσμένων</h3>
                 <WishesInbox wishes={wishes} />
               </div>
             ) : null}
           </section>
 
           <section className="mb-8 space-y-4">
-            <h2 className="font-display text-lg text-[#1C1516]">Κείμενα</h2>
+            <h2 className="font-atelier text-lg text-ink">Κείμενα</h2>
             <div>
               <label className={labelClass}>Τίτλος (ονόματα)</label>
               <input
@@ -1003,8 +1003,8 @@ export function WeddingTemplateEditor({
           </section>
 
           <section className="mb-8 space-y-4">
-            <h2 className="font-display text-lg text-[#1C1516]">Εικόνες</h2>
-            <p className="text-xs text-[#9C9293]">
+            <h2 className="font-atelier text-lg text-ink">Εικόνες</h2>
+            <p className="text-xs text-muted">
               Ανεβάστε τις φωτογραφίες που χρειάζεται αυτό το πρότυπο. Χωρίς δικές σας,
               εμφανίζονται δείγματα.
             </p>
@@ -1026,9 +1026,9 @@ export function WeddingTemplateEditor({
                 return (
                   <div
                     key={slot.sortOrder}
-                    className="flex gap-3 rounded-lg border border-[#EDE8E3] p-3"
+                    className="flex gap-3 rounded-xs border border-rule p-3"
                   >
-                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md bg-[#F9F8F6]">
+                    <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xs bg-paper">
                       {m ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -1037,14 +1037,14 @@ export function WeddingTemplateEditor({
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-[10px] text-[#9C9293]">
+                        <div className="flex h-full items-center justify-center text-[10px] text-muted">
                           Κενό
                         </div>
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-semibold text-[#1C1516]">{slot.label}</p>
-                      <p className="text-xs text-[#9C9293]">{slot.hint}</p>
+                      <p className="text-sm font-semibold text-ink">{slot.label}</p>
+                      <p className="text-xs text-muted">{slot.hint}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <button
                           type="button"
@@ -1053,7 +1053,7 @@ export function WeddingTemplateEditor({
                             pendingSlotRef.current = slot.sortOrder;
                             fileInputRef.current?.click();
                           }}
-                          className="rounded-md bg-[#3A1112] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
+                          className="rounded-xs bg-burgundy-deep px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-50"
                         >
                           {busy ? "…" : m ? "Αλλαγή" : "Ανέβασμα"}
                         </button>
@@ -1061,7 +1061,7 @@ export function WeddingTemplateEditor({
                           <button
                             type="button"
                             onClick={() => clearSlot(slot.sortOrder)}
-                            className="rounded-md border border-[#EDE8E3] px-2.5 py-1 text-xs font-medium text-[#6E6263]"
+                            className="rounded-xs border border-rule px-2.5 py-1 text-xs font-medium text-muted"
                           >
                             Αφαίρεση
                           </button>
@@ -1075,8 +1075,8 @@ export function WeddingTemplateEditor({
           </section>
 
           <section className="mb-4 space-y-5">
-            <h2 className="font-display text-lg text-[#1C1516]">Τοποθεσίες</h2>
-            <p className="text-xs text-[#9C9293]">
+            <h2 className="font-atelier text-lg text-ink">Τοποθεσίες</h2>
+            <p className="text-xs text-muted">
               Έως δύο τοποθεσίες (π.χ. εκκλησία και δεξίωση).
             </p>
             {([0, 1] as const).map((index) => {
@@ -1084,9 +1084,9 @@ export function WeddingTemplateEditor({
               return (
                 <div
                   key={index}
-                  className="space-y-2 rounded-lg border border-[#EDE8E3] p-3"
+                  className="space-y-2 rounded-xs border border-rule p-3"
                 >
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#9C9293]">
+                  <p className="text-xs font-bold tracking-wide text-muted">
                     {index === 0 ? "1η τοποθεσία" : "2η τοποθεσία"}
                   </p>
                   <input
@@ -1174,40 +1174,40 @@ export function WeddingTemplateEditor({
           </section>
         </aside>
 
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-[#EDE8E3]/40">
-          <div className="flex shrink-0 items-center justify-center gap-2 border-b border-[#EDE8E3] bg-white/80 px-4 py-3">
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden bg-band/40">
+          <div className="flex shrink-0 items-center justify-center gap-2 border-b border-rule bg-white/80 px-4 py-3">
             <button
               type="button"
               onClick={() => setPreviewMode("mobile")}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                previewMode === "mobile"
-                  ? "bg-[#3A1112] text-white"
-                  : "text-[#6E6263] hover:bg-[#F9F8F6]"
-              }`}
+              className={`rounded-xs px-3 py-1.5 text-xs font-semibold ${
+ previewMode === "mobile"
+ ? "bg-burgundy-deep text-white"
+ : "text-muted hover:bg-paper"
+ }`}
             >
               Κινητό
             </button>
             <button
               type="button"
               onClick={() => setPreviewMode("desktop")}
-              className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
-                previewMode === "desktop"
-                  ? "bg-[#3A1112] text-white"
-                  : "text-[#6E6263] hover:bg-[#F9F8F6]"
-              }`}
+              className={`rounded-xs px-3 py-1.5 text-xs font-semibold ${
+ previewMode === "desktop"
+ ? "bg-burgundy-deep text-white"
+ : "text-muted hover:bg-paper"
+ }`}
             >
               Desktop
             </button>
-            <span className="ml-2 text-xs text-[#9C9293]">Ζωντανή προεπισκόπηση</span>
+            <span className="ml-2 text-xs text-muted">Ζωντανή προεπισκόπηση</span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 md:p-8">
             <div
-              className={`mx-auto overflow-hidden bg-white shadow-lg ${
-                previewMode === "mobile"
-                  ? "w-full max-w-[390px] rounded-[1.5rem] border border-[#EDE8E3]"
-                  : "w-full max-w-4xl rounded-xl border border-[#EDE8E3]"
-              }`}
+              className={`mx-auto overflow-hidden bg-card ${
+ previewMode === "mobile"
+ ? "w-full max-w-[390px] rounded-[1.5rem] border border-rule"
+ : "w-full max-w-4xl border border-rule"
+ }`}
             >
               <div className="max-h-[calc(100vh-10rem)] overflow-y-auto">
                 <Template data={previewData} />

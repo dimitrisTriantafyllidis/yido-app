@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import { CheckoutDialog } from "@/components/pricing/checkout-dialog";
+import { StatusPill, buttonClass } from "@/components/atelier/ui";
 
 interface FeatureInfo {
   key: string;
@@ -165,10 +166,11 @@ export default function PricingPage() {
   }, [eventId]);
 
   useEffect(() => {
-    fetchData();
+    // Load after the first render; state changes only once the requests return.
+    void Promise.resolve().then(fetchData);
     const result = new URLSearchParams(window.location.search).get("checkout");
     // The address only exists in the browser, so it is read after mount.
-    setReturned(result);
+    void Promise.resolve().then(() => setReturned(result));
     if (result !== "success") return;
     // Stripe tells the API about the payment separately, sometimes a few seconds later.
     const timers = [3000, 8000].map((ms) => window.setTimeout(fetchData, ms));
@@ -180,7 +182,7 @@ export default function PricingPage() {
   if (loading) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
-        <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+        <div className="size-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
       </div>
     );
   }
@@ -190,33 +192,35 @@ export default function PricingPage() {
       <section className="flex flex-col gap-3">
         <Link
           href={`/dashboard/events/${eventId}`}
-          className="inline-flex items-center gap-1 text-sm font-semibold text-[#C4993D] hover:underline"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-burgundy hover:underline"
         >
           <ArrowLeftIcon />
           Πίσω στην εκδήλωση
         </Link>
         <div>
-          <h1 className="font-display text-4xl text-[#1C1516]">Επιλογή Πακέτου</h1>
-          <p className="mt-1 text-[15px] text-[#6E6263]">
+          <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep sm:text-[44px]">Επιλογή Πακέτου</h1>
+          <p className="mt-1 text-[15px] text-muted">
             Επιλέξτε το πακέτο που ταιριάζει στις ανάγκες σας.
           </p>
         </div>
       </section>
 
       {returned === "success" ? (
-        <p role="status" className="rounded-lg bg-[#E3F3EA] px-4 py-3 text-sm font-medium text-[#1B5E3A]">
+        <p role="status" className="rounded-xs bg-ok-bg px-4 py-3 text-sm font-medium text-ok">
           Ευχαριστούμε! Η πληρωμή ολοκληρώθηκε και σας στείλαμε επιβεβαίωση με email. Αν το πακέτο δεν έχει αλλάξει
           ακόμη, ανανεώστε τη σελίδα σε λίγα δευτερόλεπτα.
         </p>
       ) : returned === "cancel" ? (
-        <p role="status" className="rounded-lg bg-[#FFF3E0] px-4 py-3 text-sm text-[#8A4700]">
+        <p role="status" className="rounded-xs bg-warn-bg px-4 py-3 text-sm text-warn">
           Η πληρωμή ακυρώθηκε. Δεν χρεωθήκατε.
         </p>
       ) : null}
 
       {subscription ? (
-        <div className="flex items-center gap-2 rounded-lg border border-[#1B5E3A]/15 bg-[#E3F3EA] p-4 text-sm text-[#1B5E3A]">
-          <span className="size-2 shrink-0 rounded-full bg-[#1B5E3A]" aria-hidden />
+        <div className="flex items-center gap-2 border-y border-rule py-4 text-[15px]">
+          <StatusPill tone={subscription.status === "Active" ? "ok" : "neutral"}>
+            {subscription.status === "Active" ? "Ενεργή" : subscription.status}
+          </StatusPill>
           <p>
             <span className="font-bold">Ενεργή Συνδρομή:</span> {subscription.packageName}
             {" · "}
@@ -233,7 +237,7 @@ export default function PricingPage() {
         </div>
       ) : null}
 
-      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-4">
         {packages.map((pkg) => {
           const isActive =
             subscription?.packageTier === pkg.tier && subscription?.status === "Active";
@@ -261,21 +265,21 @@ export default function PricingPage() {
         })}
       </section>
 
-      <section className="overflow-hidden rounded-xl border border-[#EDE8E3] bg-white">
-        <div className="border-b border-[#EDE8E3] px-6 py-5">
-          <h2 className="font-display text-xl text-[#1C1516]">Σύγκριση Χαρακτηριστικών</h2>
+      <section className="overflow-hidden border border-rule bg-card">
+        <div className="border-b border-rule px-6 py-5">
+          <h2 className="font-atelier text-[24px] text-burgundy-deep">Σύγκριση Χαρακτηριστικών</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-[640px] w-full text-sm">
             <thead>
-              <tr className="border-b border-[#EDE8E3] bg-[#F9F8F6]">
-                <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wide text-[#9C9293]">
+              <tr className="border-b border-rule bg-paper">
+                <th className="px-6 py-3 text-left text-xs font-semibold tracking-wide text-muted">
                   Χαρακτηριστικό
                 </th>
                 {packages.map((pkg) => (
                   <th
                     key={pkg.id}
-                    className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-[#9C9293]"
+                    className="px-4 py-3 text-center text-xs font-semibold tracking-wide text-muted"
                   >
                     {pkg.displayName}
                   </th>
@@ -286,17 +290,17 @@ export default function PricingPage() {
               {COMPARISON_KEYS.map((key, rowIndex) => (
                 <tr
                   key={key}
-                  className={`border-b border-[#EDE8E3] last:border-0 ${
-                    rowIndex % 2 === 1 ? "bg-[#F9F8F6]" : "bg-white"
-                  }`}
+                  className={`border-b border-rule last:border-0 ${
+ rowIndex % 2 === 1 ? "bg-paper" : "bg-card"
+ }`}
                 >
-                  <td className="px-6 py-3 font-medium text-[#1C1516]">
+                  <td className="px-6 py-3 font-medium text-ink">
                     {FEATURE_LABELS[key] ?? key}
                   </td>
                   {packages.map((pkg) => {
                     const f = pkg.features.find((feat) => feat.key === key);
                     return (
-                      <td key={pkg.id} className="px-4 py-3 text-center text-[#6E6263]">
+                      <td key={pkg.id} className="px-4 py-3 text-center text-muted">
                         {formatComparisonValue(f, key, pkg)}
                       </td>
                     );
@@ -334,37 +338,31 @@ function PricingCard({
 }) {
   return (
     <article
-      className={`flex flex-col justify-between rounded-2xl bg-white p-7 ${
-        isPopular
-          ? "border-2 border-[#C4993D] shadow-[0_8px_12px_rgba(196,153,61,0.1)]"
-          : "border border-[#EDE8E3]"
-      }`}
+      className={`flex flex-col justify-between border-t-[3px] pt-5 ${isPopular ? "border-burgundy" : "border-rule"}`}
     >
       <div className="space-y-6">
         <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-[28px] text-[#1C1516]">{pkg.displayName}</h2>
+          <h2 className="font-atelier text-[24px] text-burgundy-deep">{pkg.displayName}</h2>
           {isPopular ? (
-            <span className="shrink-0 rounded border border-[#C4993D] bg-[#FAF3DF] px-2.5 py-1 text-[10px] font-bold uppercase text-[#A87D2C]">
-              Δημοφιλές
-            </span>
+            <span className="shrink-0 rounded-xs bg-burgundy px-2 py-0.5 text-xs font-semibold text-white">Δημοφιλές</span>
           ) : null}
         </div>
 
-        <p className="text-[13px] leading-relaxed text-[#6E6263]">{pkg.description}</p>
+        <p className="text-[13px] leading-relaxed text-muted">{pkg.description}</p>
 
         <div className="flex items-baseline gap-1">
-          <span className="text-[40px] font-extrabold leading-none text-[#1C1516]">
+          <span className={`font-atelier text-5xl leading-none ${isPopular ? "text-burgundy" : "text-ink"}`}>
             {pkg.priceAmount}€
           </span>
-          <span className="text-base text-[#9C9293]">/ εκδήλωση</span>
+          <span className="text-base text-muted">/ εκδήλωση</span>
         </div>
         {upgradePrice !== null ? (
-          <p className="!mt-2 text-sm font-semibold text-[#8A661C]">
+          <p className="!mt-2 text-sm font-semibold text-burgundy">
             Πληρώνετε μόνο τη διαφορά: {upgradePrice.toLocaleString("el-GR")}€
           </p>
         ) : null}
 
-        <div className="h-px bg-[#EDE8E3]" />
+        <div className="h-px bg-rule" />
 
         <ul className="space-y-2.5">
           {CARD_FEATURE_KEYS.map((key) => {
@@ -373,15 +371,15 @@ function PricingCard({
             const value = formatCardFeatureValue(f, key, pkg.tier);
 
             return (
-              <li key={key} className="flex items-start gap-2 text-xs">
+              <li key={key} className="flex items-start gap-2 text-sm">
                 {included ? (
-                  <CheckIcon className="mt-0.5 shrink-0 text-[#C4993D]" />
+                  <CheckIcon className="mt-0.5 shrink-0 text-burgundy" />
                 ) : (
-                  <XIcon className="mt-0.5 shrink-0 text-[#CFC5BC]" />
+                  <XIcon className="mt-0.5 shrink-0 text-muted" />
                 )}
-                <span className="text-[#6E6263]">
+                <span className="text-muted">
                   {FEATURE_LABELS[key]}:{" "}
-                  <span className="font-semibold text-[#1C1516]">{value}</span>
+                  <span className="font-semibold text-ink">{value}</span>
                 </span>
               </li>
             );
@@ -394,7 +392,7 @@ function PricingCard({
           <button
             type="button"
             disabled
-            className="h-12 w-full cursor-not-allowed rounded-lg border border-[#EDE8E3] bg-[#F9F8F6] text-sm font-semibold text-[#9C9293]"
+            className="min-h-12 w-full cursor-not-allowed rounded-xs border border-rule bg-band text-[15px] font-semibold text-muted"
           >
             Τρέχον πακέτο
           </button>
@@ -403,11 +401,7 @@ function PricingCard({
             type="button"
             onClick={onSelect}
             disabled={disabled}
-            className={`h-12 w-full rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-              isPopular
-                ? "bg-[#C4993D] text-white shadow-[0_4px_6px_rgba(196,153,61,0.15)] hover:bg-[#B38935]"
-                : "border border-[#C4993D] bg-white text-[#C4993D] hover:bg-[#FAF3DF]"
-            }`}
+            className={buttonClass(isPopular ? "primary" : "outline", "w-full")}
           >
             {isFree ? "Περιλαμβάνεται" : upgradePrice !== null ? "Αναβάθμιση" : "Επιλογή"}
           </button>

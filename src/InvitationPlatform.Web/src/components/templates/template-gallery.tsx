@@ -77,14 +77,14 @@ export function TemplateGallery({
         <section key={group.type}>
           <div className="mb-5 flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.35em] text-[#C4993D]">
+              <p className="text-[10px] font-semibold tracking-[0.35em] text-burgundy">
                 {group.type}
               </p>
-              <h2 className="mt-1 font-display text-2xl text-[#1C1516] sm:text-3xl">
+              <h2 className="mt-1 font-atelier text-2xl text-ink sm:text-3xl">
                 {GROUP_LABELS[group.type] ?? group.type}
               </h2>
             </div>
-            <span className="text-xs text-[#9C9293]">{group.items.length} πρότυπα</span>
+            <span className="text-xs text-muted">{group.items.length} πρότυπα</span>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {group.items.map((t) => (
@@ -107,10 +107,10 @@ function TemplateLandingCard({
   const styleId = isInvitationStyleId(template.category) ? template.category : null;
   const meta = styleId ? STYLE_TAGS[styleId] : undefined;
   const theme = styleId ? LANDING_THEMES[styleId] : undefined;
-  const accent = meta?.accent ?? theme?.accent ?? "#C4993D";
+  const accent = meta?.accent ?? theme?.accent ?? "var(--color-gold)";
 
   return (
-    <article className="group relative overflow-hidden rounded-sm border border-[#EDE8E3] bg-[#0D0D0C] text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg">
+    <article className="group relative overflow-hidden rounded-sm border border-rule bg-ink text-left">
       <div className="relative h-[420px] overflow-hidden">
         {styleId ? (
           <div className="pointer-events-none absolute left-1/2 top-0 origin-top -translate-x-1/2 scale-[0.42]">
@@ -119,19 +119,19 @@ function TemplateLandingCard({
             </div>
           </div>
         ) : (
-          <div className="flex h-full items-center justify-center bg-[#1C1516] text-white/60">
+          <div className="flex h-full items-center justify-center bg-ink text-white/60">
             {template.name}
           </div>
         )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
       </div>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 p-5">
-        <p className="mb-1 text-[8px] uppercase tracking-[0.45em]" style={{ color: `${accent}CC` }}>
+        <p className="mb-1 text-[8px] tracking-[0.45em]" style={{ color: `${accent}CC` }}>
           {meta?.en ?? template.eventType}
         </p>
-        <h3 className="font-display text-xl text-white">{template.name}</h3>
+        <h3 className="font-atelier text-xl text-white">{template.name}</h3>
         <p className="mt-1 line-clamp-2 text-[12px] leading-relaxed text-white/50">{template.description}</p>
-        <div className="mt-3 flex items-center justify-between text-[10px] uppercase tracking-[0.3em] text-white/40">
+        <div className="mt-3 flex items-center justify-between text-[10px] tracking-[0.3em] text-white/40">
           <span>{template.sectionCount} ενότητες</span>
           {template.isPremium ? <span style={{ color: accent }}>Premium</span> : <span>Επιλογή</span>}
         </div>

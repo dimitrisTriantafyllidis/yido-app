@@ -16,8 +16,8 @@ import {
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 const inputClass =
-  "w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-sm text-[#1C1516] outline-none focus:border-[#C4993D]";
-const labelClass = "mb-1 block text-xs font-semibold text-[#6E6263]";
+  "w-full rounded-sm border border-rule bg-card px-3 py-2 text-sm text-ink outline-none focus:border-gold";
+const labelClass = "mb-1 block text-xs font-semibold text-muted";
 
 export function PersonsEditor({
   eventId,
@@ -82,8 +82,8 @@ export function PersonsEditor({
         }}
       />
       {persons.map((p) => (
-        <div key={p.id} className="flex items-center gap-3 rounded-md border border-[#EDE8E3] p-2">
-          <div className="h-10 w-10 overflow-hidden rounded-full bg-[#F9F8F6]">
+        <div key={p.id} className="flex items-center gap-3 rounded-xs border border-rule p-2">
+          <div className="h-10 w-10 overflow-hidden rounded-full bg-paper">
             {p.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.photoUrl} alt={p.displayName} className="h-full w-full object-cover" />
@@ -91,11 +91,11 @@ export function PersonsEditor({
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{p.displayName}</p>
-            <p className="text-[11px] text-[#9C9293]">{PERSON_ROLE_LABELS[p.role] ?? p.role}</p>
+            <p className="text-[11px] text-muted">{PERSON_ROLE_LABELS[p.role] ?? p.role}</p>
           </div>
           <button
             type="button"
-            className="text-[11px] text-[#6E6263]"
+            className="text-[11px] text-muted"
             onClick={() => {
               setPhotoPersonId(p.id);
               photoInputRef.current?.click();
@@ -103,7 +103,7 @@ export function PersonsEditor({
           >
             Φωτο
           </button>
-          <button type="button" className="text-[11px] text-[#C43D41]" onClick={() => void remove(p.id)}>
+          <button type="button" className="text-[11px] text-danger" onClick={() => void remove(p.id)}>
             Διαγραφή
           </button>
         </div>
@@ -122,7 +122,7 @@ export function PersonsEditor({
         type="button"
         disabled={saving || !name.trim()}
         onClick={() => void add()}
-        className="rounded-md border border-[#C4993D] px-3 py-1.5 text-xs font-semibold text-[#C4993D] disabled:opacity-50"
+        className="rounded-xs border border-gold px-3 py-1.5 text-xs font-semibold text-burgundy disabled:opacity-50"
       >
         Προσθήκη προσώπου
       </button>
@@ -144,12 +144,12 @@ export function VendorsEditor({
   return (
     <div className="space-y-3">
       {vendors.map((vendor, index) => (
-        <div key={index} className="space-y-2 rounded-md border border-[#EDE8E3] p-3">
+        <div key={index} className="space-y-2 rounded-xs border border-rule p-3">
           <div className="flex justify-between">
-            <p className="text-xs font-semibold text-[#6E6263]">Συνεργάτης {index + 1}</p>
+            <p className="text-xs font-semibold text-muted">Συνεργάτης {index + 1}</p>
             <button
               type="button"
-              className="text-[11px] text-[#C43D41]"
+              className="text-[11px] text-danger"
               onClick={() => onChange(vendors.filter((_, i) => i !== index))}
             >
               Αφαίρεση
@@ -184,7 +184,7 @@ export function VendorsEditor({
       <button
         type="button"
         onClick={() => onChange([...vendors, emptyVendor()])}
-        className="rounded-md border border-[#C4993D] px-3 py-1.5 text-xs font-semibold text-[#C4993D]"
+        className="rounded-xs border border-gold px-3 py-1.5 text-xs font-semibold text-burgundy"
       >
         Προσθήκη συνεργάτη
       </button>
@@ -206,12 +206,12 @@ export function QuizQuestionsEditor({
   return (
     <div className="space-y-3">
       {questions.map((question, index) => (
-        <div key={index} className="space-y-2 rounded-md border border-[#EDE8E3] p-3">
+        <div key={index} className="space-y-2 rounded-xs border border-rule p-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#6E6263]">Ερώτηση {index + 1}</p>
+            <p className="text-xs font-semibold text-muted">Ερώτηση {index + 1}</p>
             <button
               type="button"
-              className="text-[11px] text-[#C43D41]"
+              className="text-[11px] text-danger"
               onClick={() => onChange(questions.filter((_, i) => i !== index))}
             >
               Αφαίρεση
@@ -236,7 +236,7 @@ export function QuizQuestionsEditor({
                 name={`quiz-correct-${index}`}
                 checked={question.correct === optIndex}
                 onChange={() => update(index, { correct: optIndex })}
-                className="accent-[#C4993D]"
+                className="accent-burgundy"
               />
               <input
                 className={inputClass}
@@ -250,13 +250,13 @@ export function QuizQuestionsEditor({
               />
             </label>
           ))}
-          <p className="text-[11px] text-[#9C9293]">Επιλέξτε την σωστή απάντηση.</p>
+          <p className="text-[11px] text-muted">Επιλέξτε την σωστή απάντηση.</p>
         </div>
       ))}
       <button
         type="button"
         onClick={() => onChange([...questions, emptyQuizQuestion()])}
-        className="rounded-md border border-[#C4993D] px-3 py-1.5 text-xs font-semibold text-[#C4993D]"
+        className="rounded-xs border border-gold px-3 py-1.5 text-xs font-semibold text-burgundy"
       >
         Προσθήκη ερώτησης
       </button>
@@ -266,15 +266,15 @@ export function QuizQuestionsEditor({
 
 export function WishesInbox({ wishes }: { wishes: GuestWishItem[] }) {
   if (wishes.length === 0) {
-    return <p className="text-xs text-[#9C9293]">Δεν έχουν σταλεί ευχές ακόμα.</p>;
+    return <p className="text-xs text-muted">Δεν έχουν σταλεί ευχές ακόμα.</p>;
   }
 
   return (
     <div className="space-y-2">
       {wishes.map((wish, i) => (
-        <div key={wish.id ?? `${wish.name}-${i}`} className="rounded-md border border-[#EDE8E3] p-3">
-          <p className="text-sm font-semibold text-[#1C1516]">{wish.name}</p>
-          <p className="mt-1 text-sm italic text-[#6E6263]">“{wish.message}”</p>
+        <div key={wish.id ?? `${wish.name}-${i}`} className="rounded-xs border border-rule p-3">
+          <p className="text-sm font-semibold text-ink">{wish.name}</p>
+          <p className="mt-1 text-sm italic text-muted">“{wish.message}”</p>
         </div>
       ))}
     </div>

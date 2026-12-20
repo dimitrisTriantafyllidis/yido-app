@@ -91,21 +91,21 @@ export function GuestImportModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-[#EDE8E3] bg-white p-6 shadow-[0_8px_24px_rgba(28,21,22,0.08)] sm:p-8">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col border border-rule bg-card p-6 sm:p-8">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl text-[#1C1516]">Εισαγωγή καλεσμένων</h2>
-          <button type="button" onClick={onClose} className="text-lg text-[#9C9293] hover:text-[#1C1516]" aria-label="Κλείσιμο">
+          <h2 className="font-atelier text-xl text-ink">Εισαγωγή καλεσμένων</h2>
+          <button type="button" onClick={onClose} className="text-lg text-muted hover:text-ink" aria-label="Κλείσιμο">
             ✕
           </button>
         </div>
 
-        <p className="text-sm leading-relaxed text-[#6E6263]">
+        <p className="text-sm leading-relaxed text-muted">
           Ανεβάστε αρχείο Excel (.xlsx) ή CSV. Η πρώτη γραμμή πρέπει να έχει τίτλους στηλών:{" "}
-          <span className="font-medium text-[#1C1516]">Όνομα, Επώνυμο, Email, Τηλέφωνο, Ομάδα, Συνοδοί</span>{" "}
+          <span className="font-medium text-ink">Όνομα, Επώνυμο, Email, Τηλέφωνο, Ομάδα, Συνοδοί</span>{" "}
           (ή FirstName, LastName, Email, Phone, Group, PlusOnes). Μόνο το Όνομα είναι υποχρεωτικό.
         </p>
 
-        <label className="mt-4 flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-[#C4993D] bg-[#FAF3DF]/40 px-4 py-5 text-sm font-semibold text-[#A87D2C] hover:bg-[#FAF3DF]">
+        <label className="mt-4 flex cursor-pointer items-center justify-center rounded-xs border border-dashed border-gold bg-band/40 px-4 py-5 text-sm font-semibold text-burgundy hover:bg-band">
           {file ? file.name : "Επιλογή αρχείου"}
           <input
             type="file"
@@ -115,21 +115,21 @@ export function GuestImportModal({
           />
         </label>
 
-        {busy && !preview ? <p className="mt-4 text-sm text-[#6E6263]">Ανάγνωση αρχείου...</p> : null}
-        {error ? <p className="mt-4 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p> : null}
+        {busy && !preview ? <p className="mt-4 text-sm text-muted">Ανάγνωση αρχείου...</p> : null}
+        {error ? <p className="mt-4 rounded-xs bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p> : null}
 
         {preview ? (
           <div className="mt-4 flex min-h-0 flex-1 flex-col gap-3">
             <div className="grid grid-cols-3 gap-3 text-center text-sm">
-              <div className="rounded-lg bg-[#E3F3EA] px-3 py-2 text-[#1B5E3A]">
+              <div className="rounded-xs bg-ok-bg px-3 py-2 text-ok">
                 <p className="text-xl font-bold">{preview.validRows}</p>
                 <p>έτοιμοι</p>
               </div>
-              <div className="rounded-lg bg-[#FDF0F0] px-3 py-2 text-[#A82020]">
+              <div className="rounded-xs bg-danger-bg px-3 py-2 text-danger">
                 <p className="text-xl font-bold">{preview.errorRows}</p>
                 <p>με λάθη</p>
               </div>
-              <div className={`rounded-lg px-3 py-2 ${preview.withinLimit ? "bg-[#F9F8F6] text-[#1C1516]" : "bg-[#FFF3E0] text-[#B65F00]"}`}>
+              <div className={`rounded-xs px-3 py-2 ${preview.withinLimit ? "bg-paper text-ink" : "bg-warn-bg text-warn"}`}>
                 <p className="text-xl font-bold">
                   {preview.currentPeople + preview.peopleToAdd}
                   {preview.limit >= 0 ? ` / ${preview.limit}` : ""}
@@ -139,24 +139,24 @@ export function GuestImportModal({
             </div>
 
             {!preview.withinLimit ? (
-              <p className="rounded-lg bg-[#FFF3E0] px-3.5 py-2.5 text-sm text-[#B65F00]">
+              <p className="rounded-xs bg-warn-bg px-3.5 py-2.5 text-sm text-warn">
                 Η εισαγωγή ξεπερνά το όριο ατόμων του πακέτου σας. Αναβαθμίστε το πακέτο ή αφαιρέστε γραμμές.
               </p>
             ) : null}
 
             {preview.errorRows > 0 ? (
-              <p className="text-sm text-[#6E6263]">Οι γραμμές με λάθη θα παραλειφθούν. Διορθώστε τις στο αρχείο και ανεβάστε το ξανά αν θέλετε.</p>
+              <p className="text-sm text-muted">Οι γραμμές με λάθη θα παραλειφθούν. Διορθώστε τις στο αρχείο και ανεβάστε το ξανά αν θέλετε.</p>
             ) : null}
 
-            <label className="flex items-center gap-2 text-sm text-[#6E6263]">
-              <input type="checkbox" checked={showValid} onChange={(e) => setShowValid(e.target.checked)} className="accent-[#C4993D]" />
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <input type="checkbox" checked={showValid} onChange={(e) => setShowValid(e.target.checked)} className="accent-burgundy" />
               Εμφάνιση όλων των γραμμών
             </label>
 
             {rows.length > 0 ? (
-              <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-[#EDE8E3]">
+              <div className="min-h-0 flex-1 overflow-auto rounded-xs border border-rule">
                 <table className="w-full text-left text-[13px]">
-                  <thead className="sticky top-0 bg-[#F9F8F6] text-[11px] uppercase text-[#9C9293]">
+                  <thead className="sticky top-0 bg-paper text-[11px] text-muted">
                     <tr>
                       <th className="px-3 py-2">Γρ.</th>
                       <th className="px-3 py-2">Όνομα</th>
@@ -167,12 +167,12 @@ export function GuestImportModal({
                   </thead>
                   <tbody>
                     {rows.map((r) => (
-                      <tr key={r.rowNumber} className="border-t border-[#EDE8E3] align-top">
-                        <td className="px-3 py-2 text-[#9C9293]">{r.rowNumber}</td>
-                        <td className="px-3 py-2 text-[#1C1516]">{`${r.firstName} ${r.lastName}`.trim() || "—"}</td>
-                        <td className="break-all px-3 py-2 text-[#6E6263]">{r.email ?? "—"}</td>
-                        <td className="px-3 py-2 text-[#6E6263]">{r.allowedPlusOnes}</td>
-                        <td className="px-3 py-2 text-[#A82020]">{r.errors.join(" ") || <span className="text-[#1B5E3A]">OK</span>}</td>
+                      <tr key={r.rowNumber} className="border-t border-rule align-top">
+                        <td className="px-3 py-2 text-muted">{r.rowNumber}</td>
+                        <td className="px-3 py-2 text-ink">{`${r.firstName} ${r.lastName}`.trim() || "—"}</td>
+                        <td className="break-all px-3 py-2 text-muted">{r.email ?? "—"}</td>
+                        <td className="px-3 py-2 text-muted">{r.allowedPlusOnes}</td>
+                        <td className="px-3 py-2 text-danger">{r.errors.join(" ") || <span className="text-ok">OK</span>}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -186,7 +186,7 @@ export function GuestImportModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 rounded-lg border border-[#EDE8E3] px-4 py-2.5 text-sm font-medium text-[#1C1516] hover:bg-[#F9F8F6]"
+            className="flex-1 rounded-xs border border-rule px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper"
           >
             Ακύρωση
           </button>
@@ -194,7 +194,7 @@ export function GuestImportModal({
             type="button"
             onClick={confirm}
             disabled={busy || !preview || preview.validRows === 0 || !preview.withinLimit}
-            className="flex-1 rounded-lg bg-[#C4993D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#B38935] disabled:opacity-50"
+            className="flex-1 rounded-xs bg-burgundy px-4 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-deep disabled:opacity-50"
           >
             {busy && preview ? "Εισαγωγή..." : `Εισαγωγή ${preview?.validRows ?? 0} καλεσμένων`}
           </button>

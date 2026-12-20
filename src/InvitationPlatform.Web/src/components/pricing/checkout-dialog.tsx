@@ -91,9 +91,9 @@ export function CheckoutDialog({
   };
 
   const input =
-    "h-11 w-full rounded-lg border border-[#EDE8E3] bg-white px-3.5 text-sm text-[#1C1516] outline-none focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]";
-  const label = "mb-1.5 block text-sm font-medium text-[#1C1516]";
-  const check = "mt-0.5 size-[18px] shrink-0 accent-[#C4993D]";
+    "h-11 w-full rounded-sm border border-rule bg-card px-3.5 text-sm text-ink outline-none focus:border-gold focus:ring-1 focus:ring-burgundy";
+  const label = "mb-1.5 block text-sm font-medium text-ink";
+  const check = "mt-0.5 size-[18px] shrink-0 accent-burgundy";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
@@ -102,19 +102,19 @@ export function CheckoutDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="checkout-title"
-        className="max-h-[92dvh] w-full max-w-lg space-y-5 overflow-y-auto rounded-2xl border border-[#EDE8E3] bg-white p-5 text-[#1C1516] shadow-lg sm:p-8"
+        className="max-h-[92dvh] w-full max-w-lg space-y-5 overflow-y-auto border border-rule bg-card p-5 text-ink sm:p-8"
       >
         <div className="flex items-start justify-between gap-4">
-          <h2 id="checkout-title" className="font-display text-2xl">
+          <h2 id="checkout-title" className="font-atelier text-2xl">
             {quote ? `${quote.isUpgrade ? "Αναβάθμιση σε" : "Πακέτο"} ${quote.packageName}` : "Αγορά πακέτου"}
           </h2>
-          <button type="button" onClick={onClose} aria-label="Κλείσιμο" className="size-10 shrink-0 text-lg text-[#6E6263] hover:text-[#1C1516]">
+          <button type="button" onClick={onClose} aria-label="Κλείσιμο" className="size-10 shrink-0 text-lg text-muted hover:text-ink">
             ✕
           </button>
         </div>
 
         {quote ? (
-          <dl className="space-y-1.5 rounded-lg bg-[#F9F8F6] p-4 text-sm">
+          <dl className="space-y-1.5 rounded-xs bg-paper p-4 text-sm">
             {quote.isUpgrade ? (
               <>
                 <Row label={`Τιμή ${quote.packageName}`} value={euro(quote.price)} />
@@ -143,7 +143,7 @@ export function CheckoutDialog({
           </div>
         </div>
         {country !== "GR" ? (
-          <p className="rounded-lg bg-[#FFF3E0] px-3.5 py-2.5 text-sm text-[#8A4700]">{ERRORS.country_not_supported}</p>
+          <p className="rounded-xs bg-warn-bg px-3.5 py-2.5 text-sm text-warn">{ERRORS.country_not_supported}</p>
         ) : null}
 
         <label className="flex cursor-pointer items-start gap-2.5 text-sm">
@@ -171,13 +171,13 @@ export function CheckoutDialog({
           </div>
         ) : null}
 
-        <div className="space-y-3 border-t border-[#EDE8E3] pt-5 text-sm leading-relaxed">
+        <div className="space-y-3 border-t border-rule pt-5 text-sm leading-relaxed">
           <label className="flex cursor-pointer items-start gap-2.5">
             <input type="checkbox" required checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} className={check} />
             <span>
               Αποδέχομαι τους{" "}
-              <Link href="/terms" target="_blank" className="font-semibold text-[#8A661C] underline">όρους χρήσης</Link> και την{" "}
-              <Link href="/refunds" target="_blank" className="font-semibold text-[#8A661C] underline">πολιτική επιστροφών</Link>.
+              <Link href="/terms" target="_blank" className="font-semibold text-burgundy underline">όρους χρήσης</Link> και την{" "}
+              <Link href="/refunds" target="_blank" className="font-semibold text-burgundy underline">πολιτική επιστροφών</Link>.
             </span>
           </label>
           {quote ? (
@@ -188,12 +188,12 @@ export function CheckoutDialog({
           ) : null}
         </div>
 
-        {error ? <p role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p> : null}
+        {error ? <p role="alert" className="rounded-xs bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p> : null}
 
         <button
           type="submit"
           disabled={busy || !quote || country !== "GR"}
-          className="h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white transition-colors hover:bg-[#3A0E1A] disabled:opacity-50"
+          className="h-12 w-full rounded-xs bg-burgundy text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:opacity-50"
         >
           {busy ? "Μεταφορά στην πληρωμή..." : quote ? `Πληρωμή ${euro(quote.total)}` : "Φόρτωση..."}
         </button>
@@ -204,7 +204,7 @@ export function CheckoutDialog({
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-4 text-[#6E6263]">
+    <div className="flex justify-between gap-4 text-muted">
       <dt>{label}</dt>
       <dd className="tabular-nums">{value}</dd>
     </div>

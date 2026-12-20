@@ -1,7 +1,7 @@
 "use client";
 
 import { RequireAuth } from "@/lib/require-auth";
-import { DashboardShell } from "@/components/dashboard/dashboard-sidebar";
+import { PortalShell } from "@/components/dashboard/portal-shell";
 
 export default function DashboardLayout({
   children,
@@ -10,7 +10,7 @@ export default function DashboardLayout({
 }) {
   return (
     <RequireAuth>
-      <DashboardShell>{children}</DashboardShell>
+      <PortalShell>{children}</PortalShell>
     </RequireAuth>
   );
 }

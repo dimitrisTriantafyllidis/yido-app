@@ -64,8 +64,10 @@ export default function GalleryPage() {
   }, [eventId, tab]);
 
   useEffect(() => {
-    setLoading(true);
-    fetchMedia();
+    void Promise.resolve().then(() => {
+      setLoading(true);
+      return fetchMedia();
+    });
   }, [fetchMedia]);
 
   async function uploadFiles(files: FileList | null) {
@@ -178,7 +180,7 @@ export default function GalleryPage() {
       <section className="flex flex-col gap-3">
         <Link
           href={`/dashboard/events/${eventId}`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#C4993D] transition-colors hover:text-[#A87D2C]"
+          className="inline-flex items-center gap-2 text-sm font-medium text-burgundy transition-colors hover:text-burgundy"
         >
           <DashboardIcon name="arrow-left" className="size-3.5" />
           Πίσω στην εκδήλωση
@@ -186,8 +188,8 @@ export default function GalleryPage() {
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div className="flex flex-col gap-1">
-            <h1 className="font-display text-[32px] text-[#1C1516]">Γκαλερί & αρχεία</h1>
-            <p className="text-sm text-[#6E6263]">
+            <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep sm:text-[44px]">Γκαλερί & αρχεία</h1>
+            <p className="text-sm text-muted">
               Διαχείριση μέσων και φωτογραφιών καλεσμένων
             </p>
           </div>
@@ -214,7 +216,7 @@ export default function GalleryPage() {
                   type="button"
                   onClick={() => mediaInputRef.current?.click()}
                   disabled={uploading}
-                  className="flex items-center gap-2 rounded-lg bg-[#C4993D] px-4 py-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#B38935] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-xs bg-burgundy px-4 py-3 text-[13px] font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <DashboardIcon name="images" className="size-4 text-white" />
                   {uploading ? "Ανέβασμα..." : "Ανέβασμα φωτο/βίντεο"}
@@ -223,7 +225,7 @@ export default function GalleryPage() {
                   type="button"
                   onClick={() => pdfInputRef.current?.click()}
                   disabled={uploading}
-                  className="flex items-center gap-2 rounded-lg border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-3 text-[13px] font-semibold text-[#C4993D] transition-colors hover:border-[#C4993D]/40 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex items-center gap-2 rounded-xs border border-rule bg-paper px-4 py-3 text-[13px] font-semibold text-burgundy transition-colors hover:border-gold/40 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <DashboardIcon name="file-text" className="size-4" />
                   Ανέβασμα PDF πρόσκλησης
@@ -234,7 +236,7 @@ export default function GalleryPage() {
                 <button
                   type="button"
                   onClick={downloadUploadQr}
-                  className="flex items-center gap-2 rounded-lg bg-[#C4993D] px-4 py-3 text-[13px] font-semibold text-white transition-colors hover:bg-[#B38935]"
+                  className="flex items-center gap-2 rounded-xs bg-burgundy px-4 py-3 text-[13px] font-semibold text-white transition-colors hover:bg-burgundy-deep"
                 >
                   <DashboardIcon name="qr-code" className="size-4 text-white" />
                   QR ανεβάσματος καλεσμένων
@@ -242,7 +244,7 @@ export default function GalleryPage() {
                 <button
                   type="button"
                   onClick={downloadZip}
-                  className="flex items-center gap-2 rounded-lg border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-3 text-[13px] font-semibold text-[#C4993D] transition-colors hover:border-[#C4993D]/40"
+                  className="flex items-center gap-2 rounded-xs border border-rule bg-paper px-4 py-3 text-[13px] font-semibold text-burgundy transition-colors hover:border-gold/40"
                 >
                   <DashboardIcon name="download" className="size-4" />
                   Λήψη όλων (ZIP)
@@ -253,14 +255,14 @@ export default function GalleryPage() {
         </div>
       </section>
 
-      <div className="flex gap-6 border-b border-[#EDE8E3]">
+      <div className="flex gap-6 border-b border-rule">
         <button
           type="button"
           onClick={() => setTab("owner")}
           className={`pb-2 text-sm transition-colors ${
             tab === "owner"
-              ? "border-b-2 border-[#C4993D] font-semibold text-[#C4993D]"
-              : "font-normal text-[#6E6263] hover:text-[#1C1516]"
+              ? "border-b-2 border-gold font-semibold text-burgundy"
+              : "font-normal text-muted hover:text-ink"
           }`}
         >
           Δικά σας αρχεία
@@ -270,8 +272,8 @@ export default function GalleryPage() {
           onClick={() => setTab("guest")}
           className={`pb-2 text-sm transition-colors ${
             tab === "guest"
-              ? "border-b-2 border-[#C4993D] font-semibold text-[#C4993D]"
-              : "font-normal text-[#6E6263] hover:text-[#1C1516]"
+              ? "border-b-2 border-gold font-semibold text-burgundy"
+              : "font-normal text-muted hover:text-ink"
           }`}
         >
           Φωτογραφίες καλεσμένων
@@ -279,22 +281,22 @@ export default function GalleryPage() {
       </div>
 
       {error ? (
-        <div className="rounded-lg border border-[#FBE4E4] bg-[#FDF0F0] px-4 py-3 text-sm text-[#A82020]">
+        <div className="rounded-xs border border-danger-rule bg-danger-bg px-4 py-3 text-sm text-danger">
           {error}
         </div>
       ) : null}
 
       {loading ? (
         <div className="flex items-center justify-center py-24">
-          <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+          <div className="size-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
         </div>
       ) : tab === "guest" ? (
         <section className="flex flex-col gap-4">
           <div>
-            <h2 className="text-base font-semibold uppercase tracking-wide text-[#6E6263]">
+            <h2 className="text-base font-semibold tracking-wide text-muted">
               Φωτογραφίες καλεσμένων
             </h2>
-            <p className="mt-1 text-[13px] text-[#9C9293]">
+            <p className="mt-1 text-[13px] text-muted">
               Οι καλεσμένοι σκανάρουν το QR και ανεβάζουν στο{" "}
               <code className="text-xs">/e/&#123;slug&#125;/upload</code>. Μπορείτε να
               εγκρίνετε, να απορρίψετε ή να κατεβάσετε.
@@ -302,8 +304,8 @@ export default function GalleryPage() {
           </div>
 
           {media.length === 0 ? (
-            <div className="flex items-center justify-center rounded-xl border border-[#EDE8E3] bg-white p-8">
-              <p className="text-sm text-[#6E6263]">
+            <div className="flex items-center justify-center border border-rule bg-card p-8">
+              <p className="text-sm text-muted">
                 Δεν υπάρχουν φωτογραφίες καλεσμένων ακόμα.
               </p>
             </div>
@@ -338,30 +340,30 @@ export default function GalleryPage() {
         <>
           <section className="flex flex-col gap-4">
             <div>
-              <h2 className="text-base font-semibold uppercase tracking-wide text-[#6E6263]">
+              <h2 className="text-base font-semibold tracking-wide text-muted">
                 Εκτυπώσιμη πρόσκληση (PDF)
               </h2>
-              <p className="mt-1 text-[13px] text-[#9C9293]">
+              <p className="mt-1 text-[13px] text-muted">
                 Ιδανικό εάν έχετε Digital ή Video. Εμφανίζεται στη δημόσια σελίδα σας.
               </p>
             </div>
 
             {pdfs.length === 0 ? (
-              <div className="flex items-center justify-center rounded-xl border border-[#EDE8E3] bg-white p-8">
-                <p className="text-sm text-[#6E6263]">Δεν υπάρχει PDF ακόμα</p>
+              <div className="flex items-center justify-center border border-rule bg-card p-8">
+                <p className="text-sm text-muted">Δεν υπάρχει PDF ακόμα</p>
               </div>
             ) : (
               <ul className="space-y-3">
                 {pdfs.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[#EDE8E3] bg-white px-5 py-4"
+                    className="flex items-center justify-between gap-3 border border-rule bg-card px-5 py-4"
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-[#1C1516]">
+                      <p className="truncate text-sm font-semibold text-ink">
                         {item.originalFileName}
                       </p>
-                      <p className="text-[11px] text-[#9C9293]">
+                      <p className="text-[11px] text-muted">
                         PDF · {formatSize(item.fileSizeBytes)}
                       </p>
                     </div>
@@ -370,14 +372,14 @@ export default function GalleryPage() {
                         href={item.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-[13px] font-medium text-[#C4993D] hover:text-[#A87D2C]"
+                        className="text-[13px] font-medium text-burgundy hover:text-burgundy"
                       >
                         Προβολή
                       </a>
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="text-[13px] font-medium text-[#A82020] hover:underline"
+                        className="text-[13px] font-medium text-danger hover:underline"
                       >
                         Διαγραφή
                       </button>
@@ -389,13 +391,13 @@ export default function GalleryPage() {
           </section>
 
           <section className="flex flex-col gap-4">
-            <h2 className="text-base font-semibold uppercase tracking-wide text-[#6E6263]">
+            <h2 className="text-base font-semibold tracking-wide text-muted">
               Φωτογραφίες & βίντεο
             </h2>
 
             {visuals.length === 0 ? (
-              <div className="flex items-center justify-center rounded-xl border border-[#EDE8E3] bg-white p-8">
-                <p className="text-sm text-[#6E6263]">Δεν υπάρχουν αρχεία ακόμα</p>
+              <div className="flex items-center justify-center border border-rule bg-card p-8">
+                <p className="text-sm text-muted">Δεν υπάρχουν αρχεία ακόμα</p>
               </div>
             ) : (
               <div className="flex flex-wrap gap-4">
@@ -435,8 +437,8 @@ function MediaCard({
   const title = displayName ?? item.originalFileName;
 
   return (
-    <div className="group w-[240px] overflow-hidden rounded-xl border border-[#EDE8E3] bg-white">
-      <div className="relative h-[160px] bg-[#F9F8F6]">
+    <div className="group w-[240px] overflow-hidden border border-rule bg-card">
+      <div className="relative h-[160px] bg-paper">
         {item.mediaType === "Video" ? (
           <video
             src={item.url}
@@ -447,7 +449,7 @@ function MediaCard({
           />
         ) : item.mediaType === "Pdf" ? (
           <div className="flex size-full items-center justify-center">
-            <DashboardIcon name="file-text" className="size-10 text-[#C4993D]" />
+            <DashboardIcon name="file-text" className="size-10 text-burgundy" />
           </div>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
@@ -460,7 +462,7 @@ function MediaCard({
         <button
           type="button"
           onClick={onDelete}
-          className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 text-[#A82020] opacity-0 shadow-sm transition-opacity group-hover:opacity-100"
+          className="absolute right-2 top-2 flex size-7 items-center justify-center rounded-full bg-white/90 text-danger opacity-0 transition-opacity group-hover:opacity-100"
           title="Διαγραφή"
           aria-label="Διαγραφή"
         >
@@ -469,8 +471,8 @@ function MediaCard({
       </div>
 
       <div className="flex flex-col gap-1 p-3">
-        <p className="truncate text-sm font-semibold text-[#1C1516]">{title}</p>
-        <p className="text-[11px] text-[#9C9293]">
+        <p className="truncate text-sm font-semibold text-ink">{title}</p>
+        <p className="text-[11px] text-muted">
           {formatMediaType(item.mediaType)} · {formatSize(item.fileSizeBytes)}
           {moderation ? ` · ${moderation}` : ""}
         </p>
@@ -482,7 +484,7 @@ function MediaCard({
               download={item.originalFileName}
               target="_blank"
               rel="noreferrer"
-              className="text-[11px] font-medium text-[#C4993D] hover:text-[#A87D2C]"
+              className="text-[11px] font-medium text-burgundy hover:text-burgundy"
             >
               Λήψη
             </a>
@@ -490,7 +492,7 @@ function MediaCard({
               <button
                 type="button"
                 onClick={onApprove}
-                className="text-[11px] font-medium text-[#1B5E3A] hover:underline"
+                className="text-[11px] font-medium text-ok hover:underline"
               >
                 Έγκριση
               </button>
@@ -499,7 +501,7 @@ function MediaCard({
               <button
                 type="button"
                 onClick={onReject}
-                className="text-[11px] font-medium text-[#A82020] hover:underline"
+                className="text-[11px] font-medium text-danger hover:underline"
               >
                 Απόρριψη
               </button>

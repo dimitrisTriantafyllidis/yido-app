@@ -99,7 +99,7 @@ export function EventManageSections({
   const [photoPersonId, setPhotoPersonId] = useState<string | null>(null);
 
   const inputClass =
-    "w-full rounded-lg border border-[#EDE8E3] bg-white px-3 py-2 text-sm text-[#1C1516] outline-none focus:border-[#C4993D]";
+    "w-full rounded-sm border border-rule bg-card px-3 py-2 text-sm text-ink outline-none focus:border-gold";
 
   const saveVenue = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -207,8 +207,8 @@ export function EventManageSections({
         }}
       />
 
-      <div className="rounded-xl border border-[#EDE8E3] bg-white p-6">
-        <h3 className="font-display text-lg font-semibold text-[#1C1516]">Τοποθεσίες</h3>
+      <div className="border border-rule bg-card p-6">
+        <h3 className="font-atelier text-lg font-semibold text-ink">Τοποθεσίες</h3>
         <form onSubmit={saveVenue} className="mt-4 grid gap-3 md:grid-cols-2">
           <input
             required
@@ -244,7 +244,7 @@ export function EventManageSections({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[#C4993D] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+              className="rounded-xs bg-burgundy px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             >
               {editingVenueId ? "Αποθήκευση" : "Προσθήκη τοποθεσίας"}
             </button>
@@ -255,28 +255,28 @@ export function EventManageSections({
                   setEditingVenueId(null);
                   setVenueForm(emptyVenue);
                 }}
-                className="rounded-lg border border-[#EDE8E3] px-4 py-2 text-sm"
+                className="rounded-xs border border-rule px-4 py-2 text-sm"
               >
                 Ακύρωση
               </button>
             ) : null}
           </div>
         </form>
-        <ul className="mt-4 divide-y divide-[#EDE8E3]">
+        <ul className="mt-4 divide-y divide-rule">
           {event.venues.map((v) => (
             <li key={v.id} className="flex items-start justify-between gap-4 py-3">
               <div>
-                <p className="text-xs uppercase tracking-wide text-[#9C9293]">
+                <p className="text-xs tracking-wide text-muted">
                   {VENUE_TYPE_LABELS[v.venueType] ?? v.venueType}
                 </p>
-                <p className="font-semibold text-[#1C1516]">{v.name}</p>
-                <p className="text-sm text-[#6E6263]">{[v.address, v.city].filter(Boolean).join(", ")}</p>
+                <p className="font-semibold text-ink">{v.name}</p>
+                <p className="text-sm text-muted">{[v.address, v.city].filter(Boolean).join(", ")}</p>
               </div>
               <div className="flex gap-3 text-sm">
-                <button type="button" onClick={() => startEditVenue(v)} className="text-[#C4993D]">
+                <button type="button" onClick={() => startEditVenue(v)} className="text-burgundy">
                   Επεξεργασία
                 </button>
-                <button type="button" onClick={() => deleteVenue(v.id)} className="text-[#C43D41]">
+                <button type="button" onClick={() => deleteVenue(v.id)} className="text-danger">
                   Διαγραφή
                 </button>
               </div>
@@ -285,8 +285,8 @@ export function EventManageSections({
         </ul>
       </div>
 
-      <div className="rounded-xl border border-[#EDE8E3] bg-white p-6">
-        <h3 className="font-display text-lg font-semibold text-[#1C1516]">Πρόσωπα</h3>
+      <div className="border border-rule bg-card p-6">
+        <h3 className="font-atelier text-lg font-semibold text-ink">Πρόσωπα</h3>
         <form onSubmit={addPerson} className="mt-4 grid gap-3 md:grid-cols-3">
           <input
             required
@@ -318,24 +318,24 @@ export function EventManageSections({
           <button
             type="submit"
             disabled={saving}
-            className="md:col-span-3 rounded-lg bg-[#C4993D] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+            className="md:col-span-3 rounded-xs bg-burgundy px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
           >
             Προσθήκη προσώπου
           </button>
         </form>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {event.persons.map((p) => (
-            <div key={p.id} className="flex items-center gap-3 rounded-lg border border-[#EDE8E3] p-3">
-              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#F9F8F6]">
+            <div key={p.id} className="flex items-center gap-3 rounded-xs border border-rule p-3">
+              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-paper">
                 {p.photoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.photoUrl} alt={p.displayName} className="size-full object-cover" />
                 ) : (
-                  <span className="font-semibold text-[#C4993D]">{p.displayName.charAt(0)}</span>
+                  <span className="font-semibold text-burgundy">{p.displayName.charAt(0)}</span>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-[#9C9293]">{PERSON_ROLE_LABELS[p.role] ?? p.role}</p>
+                <p className="text-xs text-muted">{PERSON_ROLE_LABELS[p.role] ?? p.role}</p>
                 <p className="truncate font-semibold text-sm">{p.displayName}</p>
                 <div className="mt-1 flex gap-2 text-xs">
                   <button
@@ -344,11 +344,11 @@ export function EventManageSections({
                       setPhotoPersonId(p.id);
                       photoInputRef.current?.click();
                     }}
-                    className="text-[#C4993D]"
+                    className="text-burgundy"
                   >
                     Φωτο
                   </button>
-                  <button type="button" onClick={() => deletePerson(p.id)} className="text-[#C43D41]">
+                  <button type="button" onClick={() => deletePerson(p.id)} className="text-danger">
                     Διαγραφή
                   </button>
                 </div>

@@ -87,15 +87,6 @@ interface ThemeListItem {
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
-const EVENT_TYPE_LABELS: Record<string, string> = {
-  Wedding: "Γάμος",
-  Baptism: "Βάπτιση",
-  Party: "Γενέθλια / Πάρτι",
-  Engagement: "Αρραβώνας",
-  Corporate: "Εταιρική",
-  Custom: "Άλλο",
-};
-
 const SECTION_LABELS: Record<string, string> = {
   hero: "Κεντρική εικόνα",
   welcome_text: "Καλωσόρισμα",
@@ -163,7 +154,8 @@ export default function EditorPage() {
   }, [eventId, selectedSection]);
 
   useEffect(() => {
-    loadInvitation();
+    // Load after the first render; state changes only once the requests return.
+    void Promise.resolve().then(loadInvitation);
   }, [loadInvitation]);
 
   const loadEventAssets = useCallback(async () => {
@@ -219,7 +211,7 @@ export default function EditorPage() {
   }, [eventId]);
 
   useEffect(() => {
-    void loadEventAssets();
+    void Promise.resolve().then(loadEventAssets);
   }, [loadEventAssets]);
 
   useEffect(() => {
@@ -330,8 +322,8 @@ export default function EditorPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F9F8F6]">
-        <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+      <div className="flex min-h-screen items-center justify-center bg-paper">
+        <div className="size-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
       </div>
     );
   }
@@ -342,14 +334,14 @@ export default function EditorPage() {
       <main className="flex flex-col gap-8 px-4 py-8 pb-12 sm:px-6 md:px-12 md:py-10">
         <Link
           href={`/dashboard/events/${eventId}`}
-          className="inline-flex items-center gap-2 text-sm font-medium text-[#C4993D] hover:text-[#A87D2C]"
+          className="inline-flex items-center gap-2 text-sm font-medium text-burgundy hover:text-burgundy"
         >
           <DashboardIcon name="arrow-left" className="size-3.5" />
           Πίσω στην εκδήλωση
         </Link>
         <div>
-          <h1 className="font-display text-[28px] text-[#1C1516] sm:text-[32px]">Επιλέξτε πρότυπο</h1>
-          <p className="mt-1 text-sm text-[#6E6263]">
+          <h1 className="font-atelier text-[28px] text-ink sm:text-[32px]">Επιλέξτε πρότυπο</h1>
+          <p className="mt-1 text-sm text-muted">
             Δείτε κάθε πρότυπο ως ολοκληρωμένη σελίδα πρόσκλησης και διαλέξτε αυτό που σας ταιριάζει.
           </p>
         </div>
@@ -415,16 +407,16 @@ export default function EditorPage() {
   const previewContent = landingPreview ? (
     <div
       className={`overflow-hidden ${
-        previewMode === "mobile" ? "w-full" : "w-full max-w-3xl rounded-xl border border-[#EDE8E3] shadow-sm"
-      }`}
+ previewMode === "mobile" ? "w-full" : "w-full max-w-3xl border border-rule "
+ }`}
     >
       <InvitationRenderer data={{ ...landingPreview, isPreview: true }} />
     </div>
   ) : (
     <div
       className={`overflow-hidden transition-all ${
-        previewMode === "mobile" ? "w-full" : "w-full max-w-3xl rounded-xl border border-[#EDE8E3] shadow-sm"
-      }`}
+ previewMode === "mobile" ? "w-full" : "w-full max-w-3xl border border-rule "
+ }`}
       style={
         invitation.theme
           ? ({
@@ -448,39 +440,39 @@ export default function EditorPage() {
   );
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[#F9F8F6] lg:h-dvh">
-      <header className="flex shrink-0 flex-col gap-3 border-b border-[#EDE8E3] bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-8 md:py-4">
+    <div className="flex h-[calc(100dvh-var(--portal-bar))] flex-col overflow-hidden bg-paper">
+      <header className="flex shrink-0 flex-col gap-3 border-b border-rule bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between md:px-8 md:py-4">
         <div className="flex min-w-0 flex-wrap items-center gap-3">
           <Link
             href={`/dashboard/events/${eventId}`}
-            className="text-sm font-medium text-[#9C9293] transition-colors hover:text-[#1C1516]"
+            className="text-sm font-medium text-muted transition-colors hover:text-ink"
           >
             ← Πίσω
           </Link>
-          <span className="hidden h-4 w-px bg-[#EDE8E3] sm:block" aria-hidden />
-          <h1 className="truncate font-display text-lg text-[#1C1516] sm:text-xl">
+          <span className="hidden h-4 w-px bg-band sm:block" aria-hidden />
+          <h1 className="truncate font-atelier text-lg text-ink sm:text-xl">
             {invitation.template.name}
           </h1>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
               invitation.isPublished
-                ? "bg-[#E3F3EA] text-[#1B5E3A]"
-                : "bg-[#FDF2F2] text-[#C43D41]"
+                ? "bg-ok-bg text-ok"
+                : "bg-danger-bg text-danger"
             }`}
           >
             <span
               className={`size-1.5 rounded-full ${
-                invitation.isPublished ? "bg-[#1B5E3A]" : "bg-[#C43D41]"
+                invitation.isPublished ? "bg-ok" : "bg-danger"
               }`}
               aria-hidden
             />
             {invitation.isPublished ? "Published" : "Draft"}
           </span>
           {saving ? (
-            <span className="text-xs text-[#9C9293]">Αποθήκευση...</span>
+            <span className="text-xs text-muted">Αποθήκευση...</span>
           ) : null}
           {saved ? (
-            <span className="text-xs font-medium text-[#1B5E3A]">Αποθηκεύτηκε</span>
+            <span className="text-xs font-medium text-ok">Αποθηκεύτηκε</span>
           ) : null}
         </div>
 
@@ -489,7 +481,7 @@ export default function EditorPage() {
             <Link
               href={`/e/${publishedSlug}`}
               target="_blank"
-              className="rounded-md border border-[#EDE8E3] px-3 py-2 text-[13px] font-semibold text-[#6E6263] transition-colors hover:text-[#1C1516] sm:px-4"
+              className="rounded-xs border border-rule px-3 py-2 text-[13px] font-semibold text-muted transition-colors hover:text-ink sm:px-4"
             >
               Άνοιγμα
             </Link>
@@ -498,7 +490,7 @@ export default function EditorPage() {
             <button
               type="button"
               onClick={publishInvitation}
-              className="rounded-md bg-[#C4993D] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#B38935]"
+              className="rounded-xs bg-burgundy px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-burgundy-deep"
             >
               Δημοσίευση
             </button>
@@ -506,7 +498,7 @@ export default function EditorPage() {
             <button
               type="button"
               onClick={publishInvitation}
-              className="rounded-md border border-[#C4993D] px-4 py-2 text-[13px] font-semibold text-[#C4993D] transition-colors hover:bg-[#C4993D]/5"
+              className="rounded-xs border border-gold px-4 py-2 text-[13px] font-semibold text-burgundy transition-colors hover:bg-burgundy-deep/5"
             >
               Ανανέωση δημοσίευσης
             </button>
@@ -515,8 +507,8 @@ export default function EditorPage() {
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-        <aside className="flex max-h-[42vh] w-full shrink-0 flex-col gap-5 overflow-y-auto border-b border-[#EDE8E3] bg-white p-4 lg:max-h-none lg:w-[240px] lg:border-b-0 lg:border-r lg:p-6">
-          <p className="text-xs font-bold uppercase tracking-wide text-[#9C9293]">
+        <aside className="flex max-h-[42vh] w-full shrink-0 flex-col gap-5 overflow-y-auto border-b border-rule bg-card p-4 lg:max-h-none lg:w-[240px] lg:border-b-0 lg:border-r lg:p-6">
+          <p className="text-xs font-bold tracking-wide text-muted">
             Ενότητες πρόσκλησης
           </p>
 
@@ -529,19 +521,19 @@ export default function EditorPage() {
               return (
                 <div
                   key={section.id}
-                  className={`flex items-center justify-between rounded-md px-2.5 py-2 ${
-                    isSelected ? "bg-[#F9F8F6]" : ""
-                  }`}
+                  className={`flex items-center justify-between rounded-xs px-2.5 py-2 ${
+ isSelected ? "bg-paper" : ""
+ }`}
                 >
                   <button
                     type="button"
                     onClick={() => setSelectedSection(section)}
                     className={`flex-1 text-left text-[13px] transition-colors ${
                       isSelected
-                        ? "font-semibold text-[#1C1516]"
+                        ? "font-semibold text-ink"
                         : section.isEnabled
-                          ? "font-medium text-[#6E6263] hover:text-[#1C1516]"
-                          : "font-medium text-[#9C9293] hover:text-[#6E6263]"
+                          ? "font-medium text-muted hover:text-ink"
+                          : "font-medium text-muted hover:text-muted"
                     }`}
                   >
                     {label}
@@ -553,7 +545,7 @@ export default function EditorPage() {
                     aria-label={section.isEnabled ? `Απενεργοποίηση ${label}` : `Ενεργοποίηση ${label}`}
                   >
                     {section.isEnabled ? (
-                      <DashboardIcon name="check" className="size-3.5 text-[#C4993D]" />
+                      <DashboardIcon name="check" className="size-3.5 text-burgundy" />
                     ) : (
                       <span className="inline-block size-3.5" aria-hidden />
                     )}
@@ -563,10 +555,10 @@ export default function EditorPage() {
             })}
           </div>
 
-          <div className="h-px bg-[#EDE8E3]" />
+          <div className="h-px bg-band" />
 
           <div className="flex flex-col gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9C9293]">
+            <p className="text-[11px] font-semibold tracking-wide text-muted">
               Θέμα πρόσκλησης
             </p>
             <div className="relative">
@@ -578,7 +570,7 @@ export default function EditorPage() {
                 onChange={(e) => {
                   if (e.target.value) changeTheme(e.target.value);
                 }}
-                className="w-full appearance-none rounded-md border border-[#EDE8E3] bg-white px-3 py-2 pr-8 text-[13px] font-medium text-[#1C1516] outline-none focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]"
+                className="w-full appearance-none rounded-sm border border-rule bg-card px-3 py-2 pr-8 text-[13px] font-medium text-ink outline-none focus:border-gold focus:ring-1 focus:ring-burgundy"
               >
                 <option value="" disabled>
                   {invitation.theme?.name ?? "Επιλογή θέματος"}
@@ -598,15 +590,15 @@ export default function EditorPage() {
               </select>
               <DashboardIcon
                 name="chevron-down"
-                className="pointer-events-none absolute right-3 top-1/2 size-3 -translate-y-1/2 text-[#9C9293]"
+                className="pointer-events-none absolute right-3 top-1/2 size-3 -translate-y-1/2 text-muted"
               />
             </div>
           </div>
 
-          <div className="h-px bg-[#EDE8E3]" />
+          <div className="h-px bg-band" />
 
           <div className="flex flex-col gap-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-[#9C9293]">
+            <p className="text-[11px] font-semibold tracking-wide text-muted">
               Πρότυπο πρόσκλησης
             </p>
             <div className="relative">
@@ -620,7 +612,7 @@ export default function EditorPage() {
                     changeTemplate(e.target.value);
                   }
                 }}
-                className="w-full appearance-none rounded-md border border-[#EDE8E3] bg-white px-3 py-2 pr-8 text-[13px] font-medium text-[#1C1516] outline-none focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]"
+                className="w-full appearance-none rounded-sm border border-rule bg-card px-3 py-2 pr-8 text-[13px] font-medium text-ink outline-none focus:border-gold focus:ring-1 focus:ring-burgundy"
               >
                 <option value={invitation.template.id}>
                   {invitation.template.name}
@@ -635,44 +627,44 @@ export default function EditorPage() {
               </select>
               <DashboardIcon
                 name="chevron-down"
-                className="pointer-events-none absolute right-3 top-1/2 size-3 -translate-y-1/2 text-[#9C9293]"
+                className="pointer-events-none absolute right-3 top-1/2 size-3 -translate-y-1/2 text-muted"
               />
             </div>
-            <p className="text-[10px] text-[#9C9293]">
+            <p className="text-[10px] text-muted">
               Η αλλαγή θα επαναφέρει τις ενότητες στις προεπιλογές
             </p>
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col items-center overflow-y-auto px-4 pb-12 pt-6 md:px-6 md:pt-8">
-          <div className="mb-5 flex rounded-lg bg-[#EDE8E3] p-0.5">
+          <div className="mb-5 flex rounded-xs bg-band p-0.5">
             <button
               type="button"
               onClick={() => setPreviewMode("mobile")}
-              className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
-                previewMode === "mobile"
-                  ? "bg-white font-semibold text-[#1C1516] shadow-sm"
-                  : "font-medium text-[#6E6263]"
-              }`}
+              className={`rounded-xs px-3 py-1.5 text-xs transition-colors ${
+ previewMode === "mobile"
+ ? "bg-card font-semibold text-ink "
+ : "font-medium text-muted"
+ }`}
             >
               Κινητό
             </button>
             <button
               type="button"
               onClick={() => setPreviewMode("desktop")}
-              className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
-                previewMode === "desktop"
-                  ? "bg-white font-semibold text-[#1C1516] shadow-sm"
-                  : "font-medium text-[#6E6263]"
-              }`}
+              className={`rounded-xs px-3 py-1.5 text-xs transition-colors ${
+ previewMode === "desktop"
+ ? "bg-card font-semibold text-ink "
+ : "font-medium text-muted"
+ }`}
             >
               Υπολογιστής
             </button>
           </div>
 
           {previewMode === "mobile" ? (
-            <div className="h-[520px] w-[300px] shrink-0 rounded-[36px] border-8 border-[#1C1516] bg-white p-2 shadow-[0_16px_16px_rgba(28,21,22,0.02)]">
-              <div className="size-full overflow-hidden rounded-[26px]">{previewContent}</div>
+            <div className="h-[520px] w-[300px] shrink-0 border-8 border-ink bg-card p-2">
+              <div className="size-full overflow-hidden">{previewContent}</div>
             </div>
           ) : (
             previewContent
@@ -680,12 +672,12 @@ export default function EditorPage() {
         </div>
 
         {selectedSection ? (
-          <aside className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-[#EDE8E3] bg-white p-7">
+          <aside className="flex w-[320px] shrink-0 flex-col overflow-y-auto border-l border-rule bg-card p-7">
             <div className="mb-6 flex flex-col gap-1">
-              <p className="text-xs font-bold uppercase tracking-wide text-[#9C9293]">
+              <p className="text-xs font-bold tracking-wide text-muted">
                 Ρύθμιση ενότητας
               </p>
-              <h2 className="font-display text-2xl text-[#1C1516]">
+              <h2 className="font-atelier text-2xl text-ink">
                 {SECTION_LABELS[selectedSection.sectionType] ??
                   selectedSection.sectionType}
               </h2>
@@ -728,8 +720,8 @@ function SectionPreview({
       onClick={onClick}
       className={`cursor-pointer transition-all ${
         isSelected
-          ? "ring-2 ring-[#C4993D] ring-inset"
-          : "hover:ring-1 hover:ring-[#C4993D]/30 hover:ring-inset"
+          ? "ring-2 ring-burgundy ring-inset"
+          : "hover:ring-1 hover:ring-burgundy/30 hover:ring-inset"
       }`}
     >
       {section.sectionType === "hero" && (
@@ -823,7 +815,7 @@ function SectionPreview({
           >
             {config.heading || "Τοποθεσία"}
           </h3>
-          <div className="h-20 bg-gray-100 rounded-lg flex items-center justify-center text-xs text-gray-400">
+          <div className="h-20 bg-gray-100 rounded-xs flex items-center justify-center text-xs text-gray-400">
             Χάρτης τοποθεσιών
           </div>
         </div>
@@ -866,7 +858,7 @@ function SectionPreview({
             {[1, 2, 3].map((i) => (
               <div
                 key={i}
-                className="h-20 bg-gray-100 rounded-lg"
+                className="h-20 bg-gray-100 rounded-xs"
               />
             ))}
           </div>
@@ -888,7 +880,7 @@ function SectionPreview({
             {config.description || "Παρακαλούμε απαντήστε"}
           </p>
           <div
-            className="inline-block px-6 py-2 rounded-lg text-white text-sm"
+            className="inline-block px-6 py-2 rounded-xs text-white text-sm"
             style={{ backgroundColor: accentColor }}
           >
             Απάντηση
@@ -921,7 +913,7 @@ function SectionPreview({
           >
             {config.heading || "Βίντεο"}
           </h3>
-          <div className="h-40 bg-gray-900 rounded-lg flex items-center justify-center">
+          <div className="h-40 bg-gray-900 rounded-xs flex items-center justify-center">
             <div className="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center">
               <div className="w-0 h-0 border-l-[12px] border-l-white border-y-[8px] border-y-transparent ml-1" />
             </div>
@@ -962,14 +954,13 @@ function SectionEditor({
 
   const [fields, setFields] = useState<Record<string, unknown>>(config);
 
-  // Reset fields when section changes
-  useEffect(() => {
-    setFields(
-      section.configurationJson
-        ? JSON.parse(section.configurationJson)
-        : {}
-    );
-  }, [section.id, section.configurationJson]);
+  // Reset fields when the section (or its saved settings) changes, during render rather than in an effect.
+  const sectionKey = `${section.id}|${section.configurationJson ?? ""}`;
+  const [fieldsKey, setFieldsKey] = useState(sectionKey);
+  if (fieldsKey !== sectionKey) {
+    setFieldsKey(sectionKey);
+    setFields(config);
+  }
 
   const update = (key: string, value: unknown) => {
     const next = { ...fields, [key]: value };
@@ -979,8 +970,8 @@ function SectionEditor({
   const save = () => onSave(JSON.stringify(fields));
 
   const inputClass =
-    "w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] text-[#1C1516] outline-none transition-colors focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]";
-  const labelClass = "mb-1.5 block text-xs font-semibold text-[#6E6263]";
+    "w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] text-ink outline-none transition-colors focus:border-gold focus:ring-1 focus:ring-burgundy";
+  const labelClass = "mb-1.5 block text-xs font-semibold text-muted";
 
   return (
     <div className="flex flex-col gap-4">
@@ -1035,10 +1026,10 @@ function SectionEditor({
           </div>
           <div>
             <div className="mb-2 flex items-center justify-between">
-              <label className="text-xs font-semibold text-[#6E6263]">
+              <label className="text-xs font-semibold text-muted">
                 Διαφάνεια overlay
               </label>
-              <span className="text-xs font-semibold text-[#1C1516]">
+              <span className="text-xs font-semibold text-ink">
                 {Math.round(((fields.overlayOpacity as number) ?? 0.3) * 100)}%
               </span>
             </div>
@@ -1051,7 +1042,7 @@ function SectionEditor({
               onChange={(e) =>
                 update("overlayOpacity", parseFloat(e.target.value))
               }
-              className="w-full accent-[#C4993D]"
+              className="w-full accent-burgundy"
             />
           </div>
           <div>
@@ -1070,7 +1061,7 @@ function SectionEditor({
 
       {section.sectionType === "countdown" && (
         <>
-          <label className="flex items-center gap-2 text-sm text-[#1C1516] cursor-pointer">
+          <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
             <input
               type="checkbox"
               checked={(fields.showSeconds as boolean) ?? true}
@@ -1540,7 +1531,7 @@ function SectionEditor({
       <button
         type="button"
         onClick={save}
-        className="mt-3 w-full rounded-lg bg-[#C4993D] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B38935]"
+        className="mt-3 w-full rounded-xs bg-burgundy px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-burgundy-deep"
       >
         Αποθήκευση
       </button>
@@ -1574,37 +1565,37 @@ function ScheduleFields({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-[#6E6263]">Πρόγραμμα</label>
+        <label className="text-xs font-semibold text-muted">Πρόγραμμα</label>
         <button
           type="button"
           onClick={() => onChange([...items, emptyScheduleItem()])}
-          className="text-xs font-semibold text-[#C4993D]"
+          className="text-xs font-semibold text-burgundy"
         >
           + Στάδιο
         </button>
       </div>
       {items.map((item, index) => (
-        <div key={`${item.title}-${index}`} className="space-y-2 rounded-md border border-[#EDE8E3] p-3">
+        <div key={`${item.title}-${index}`} className="space-y-2 rounded-xs border border-rule p-3">
           <input
             type="text"
             value={item.time}
             onChange={(e) => updateItem(index, "time", e.target.value)}
             placeholder="Ώρα π.χ. 18:00"
-            className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]"
+            className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold"
           />
           <input
             type="text"
             value={item.title}
             onChange={(e) => updateItem(index, "title", e.target.value)}
             placeholder="Τίτλος"
-            className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]"
+            className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold"
           />
           <input
             type="text"
             value={item.description ?? ""}
             onChange={(e) => updateItem(index, "description", e.target.value)}
             placeholder="Περιγραφή"
-            className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]"
+            className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold"
           />
           <button
             type="button"
@@ -1670,35 +1661,35 @@ function VenueFields({ eventId, onChanged }: { eventId: string; onChanged: () =>
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-semibold text-[#6E6263]">Χώροι εκδήλωσης</p>
+      <p className="text-xs font-semibold text-muted">Χώροι εκδήλωσης</p>
       {venues.map((v) => (
-        <div key={v.id} className="flex items-start justify-between gap-2 rounded-md border border-[#EDE8E3] p-3">
+        <div key={v.id} className="flex items-start justify-between gap-2 rounded-xs border border-rule p-3">
           <div>
-            <p className="text-sm font-medium text-[#1C1516]">{v.name}</p>
-            <p className="text-xs text-[#6E6263]">{[v.city, v.address, v.time].filter(Boolean).join(" · ")}</p>
+            <p className="text-sm font-medium text-ink">{v.name}</p>
+            <p className="text-xs text-muted">{[v.city, v.address, v.time].filter(Boolean).join(" · ")}</p>
           </div>
           <button type="button" onClick={() => remove(v.id)} className="text-xs text-red-500">
             Διαγραφή
           </button>
         </div>
       ))}
-      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Όνομα χώρου" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
-      <select value={venueType} onChange={(e) => setVenueType(e.target.value)} className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]">
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Όνομα χώρου" className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold" />
+      <select value={venueType} onChange={(e) => setVenueType(e.target.value)} className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold">
         <option value="Church">Εκκλησία</option>
         <option value="Reception">Δεξίωση</option>
         <option value="Ceremony">Τελετή</option>
         <option value="Party">Πάρτι</option>
         <option value="Custom">Άλλο</option>
       </select>
-      <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Διεύθυνση" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
-      <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Πόλη" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
-      <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="Ώρα π.χ. 18:00" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
-      <input value={maps} onChange={(e) => setMaps(e.target.value)} placeholder="Google Maps URL" className="w-full rounded-md border border-[#EDE8E3] bg-white px-3 py-2 text-[13px] outline-none focus:border-[#C4993D]" />
+      <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Διεύθυνση" className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold" />
+      <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="Πόλη" className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold" />
+      <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="Ώρα π.χ. 18:00" className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold" />
+      <input value={maps} onChange={(e) => setMaps(e.target.value)} placeholder="Google Maps URL" className="w-full rounded-sm border border-rule bg-card px-3 py-2 text-[13px] outline-none focus:border-gold" />
       <button
         type="button"
         onClick={add}
         disabled={saving}
-        className="w-full rounded-md border border-[#C4993D] px-3 py-2 text-xs font-semibold text-[#C4993D]"
+        className="w-full rounded-xs border border-gold px-3 py-2 text-xs font-semibold text-burgundy"
       >
         Προσθήκη χώρου
       </button>
@@ -1733,7 +1724,7 @@ function CoverImageField({ eventId, onChanged }: { eventId: string; onChanged: (
 
   return (
     <div>
-      <label className="mb-1.5 block text-xs font-semibold text-[#6E6263]">Κεντρική φωτογραφία</label>
+      <label className="mb-1.5 block text-xs font-semibold text-muted">Κεντρική φωτογραφία</label>
       <input
         type="file"
         accept="image/jpeg,image/png,image/webp"
@@ -1743,7 +1734,7 @@ function CoverImageField({ eventId, onChanged }: { eventId: string; onChanged: (
           if (file) void upload(file);
           e.target.value = "";
         }}
-        className="block w-full text-xs text-[#6E6263]"
+        className="block w-full text-xs text-muted"
       />
     </div>
   );
@@ -1766,7 +1757,11 @@ function GalleryMediaField({ eventId, onChanged }: { eventId: string; onChanged:
   };
 
   useEffect(() => {
-    void reload().catch(() => setItems([]));
+    void Promise.resolve()
+      .then(reload)
+      .catch(() => setItems([]));
+    // reload only depends on eventId.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId]);
 
   const upload = async (file: File) => {
@@ -1795,7 +1790,7 @@ function GalleryMediaField({ eventId, onChanged }: { eventId: string; onChanged:
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-semibold text-[#6E6263]">Φωτογραφίες γκαλερί</p>
+      <p className="text-xs font-semibold text-muted">Φωτογραφίες γκαλερί</p>
       <div className="grid grid-cols-3 gap-2">
         {items.map((item) => (
           <div key={item.id} className="relative overflow-hidden rounded-md">
@@ -1820,7 +1815,7 @@ function GalleryMediaField({ eventId, onChanged }: { eventId: string; onChanged:
           if (file) void upload(file);
           e.target.value = "";
         }}
-        className="block w-full text-xs text-[#6E6263]"
+        className="block w-full text-xs text-muted"
       />
     </div>
   );

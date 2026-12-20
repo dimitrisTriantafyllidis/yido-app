@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   Check,
   Download,
@@ -13,10 +12,9 @@ import {
   Plus,
   Search,
   Trash2,
-  X,
 } from "lucide-react";
+import { Button, Loading } from "@/components/atelier/ui";
 import { api, ApiError, getApiErrorMessage } from "@/lib/api";
-import { useAuth } from "@/lib/auth-context";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -70,9 +68,7 @@ function seatPositions(capacity: number, radius = 58) {
 }
 
 export function SeatingPlanner({ eventId }: { eventId: string }) {
-  const { user } = useAuth();
-  const router = useRouter();
-  const [event, setEvent] = useState<EventInfo | null>(null);
+  const [, setEvent] = useState<EventInfo | null>(null);
   const [guests, setGuests] = useState<GuestRow[]>([]);
   const [tables, setTables] = useState<EventTableRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,7 +108,8 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
   }, [eventId]);
 
   useEffect(() => {
-    load();
+    // Load after the first render; state changes only once the requests return.
+    void Promise.resolve().then(load);
   }, [load]);
 
   const filteredGuests = useMemo(() => {
@@ -227,144 +224,67 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
 
   if (loading) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#F9F8F6]">
-        <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
-      </div>
+      <Loading />
     );
   }
 
   if (forbidden) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-[#F9F8F6]">
-        <header className="flex min-h-[56px] items-center justify-between border-b border-white/[0.04] bg-[#3A1112] px-4 py-3 md:min-h-[72px] md:px-6">
-          <Link href="/dashboard" className="flex items-center gap-2">
-            <span className="font-display text-[32px] text-white">YIDO</span>
-            <span className="size-1.5 rounded-[3px] bg-[#C4993D]" />
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-[#A38B8E]">
-              PRO
-            </span>
-          </Link>
-          <button
-            type="button"
-            onClick={() => router.push(`/dashboard/events/${eventId}`)}
-            className="text-sm text-[#A38B8E] hover:text-white"
-          >
-            ← Πίσω
-          </button>
-        </header>
+      <div className="flex min-h-[calc(100dvh-var(--portal-bar))] flex-col bg-paper">
         <div className="mx-auto flex max-w-lg flex-1 flex-col items-center justify-center px-6 text-center">
-          <h1 className="font-display text-3xl text-[#1C1516]">Κατανομή τραπεζιών</h1>
-          <p className="mt-3 text-sm text-[#6E6263]">
+          <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep sm:text-[44px]">Κατανομή τραπεζιών</h1>
+          <p className="mt-3 text-sm text-muted">
             Η διαχείριση θέσεων περιλαμβάνεται μόνο στο πακέτο Video (μέγιστο). Αναβαθμίστε για
             να οργανώσετε τραπέζια με drag &amp; drop.
           </p>
-          <Link
-            href={`/dashboard/events/${eventId}/pricing`}
-            className="mt-6 rounded-lg bg-[#C4993D] px-5 py-2.5 text-sm font-semibold text-white"
-          >
+          <Button href={`/dashboard/events/${eventId}/pricing`} className="mt-6">
             Δείτε πακέτα
-          </Link>
+          </Button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-[#F9F8F6]">
-      {/* Top nav — Figma 53:4 */}
-      <header className="flex min-h-[56px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/[0.04] bg-[#3A1112] px-4 py-3 md:min-h-[72px] md:px-6">
-        <div className="flex min-w-0 items-center gap-5">
-          <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
-            <span className="font-display text-[32px] leading-none text-white">YIDO</span>
-            <span className="size-1.5 rounded-[3px] bg-[#C4993D]" aria-hidden />
-            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#A38B8E]">
-              PRO
-            </span>
-          </Link>
-          <span className="hidden h-7 w-px bg-white/15 sm:block" aria-hidden />
-          <div className="hidden min-w-0 items-center gap-2 sm:flex">
-            <Link
-              href="/dashboard"
-              className="shrink-0 text-sm font-medium text-[#A38B8E] hover:text-white"
-            >
-              Events
-            </Link>
-            <span className="text-[#A38B8E]">›</span>
-            <Link
-              href={`/dashboard/events/${eventId}`}
-              className="truncate text-[15px] font-semibold text-white hover:text-[#C4993D]"
-            >
-              {event?.title ?? "…"}
-            </Link>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={exportPlan}
-            className="inline-flex items-center gap-2 rounded-lg border border-[#EDE8E3]/30 bg-[#C4993D] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_4px_6px_rgba(196,153,61,0.2)] transition-colors hover:bg-[#B38935]"
-          >
-            <Download className="size-4" />
-            <span className="hidden sm:inline">Export Plan</span>
-          </button>
-          <span className="hidden h-6 w-px bg-white/15 md:block" aria-hidden />
-          <div className="hidden items-center gap-2 md:flex">
-            <span className="flex size-9 items-center justify-center rounded-full bg-[#C4993D]/25 text-xs font-semibold text-[#C4993D]">
-              {(user?.firstName?.[0] ?? "") + (user?.lastName?.[0] ?? "") || "Y"}
-            </span>
-            <span className="max-w-[160px] truncate text-sm font-medium text-white">
-              {user?.email}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => router.push(`/dashboard/events/${eventId}`)}
-            className="rounded-md p-1.5 text-[#A38B8E] hover:bg-white/10 hover:text-white"
-            aria-label="Κλείσιμο"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-      </header>
+    <div className="flex h-[calc(100dvh-var(--portal-bar))] flex-col bg-paper">
 
       {error ? (
-        <div className="border-b border-[#F5C6C7] bg-[#FDF2F2] px-4 py-2 text-sm text-[#C43D41]">
+        <div className="border-b border-danger-rule bg-danger-bg px-4 py-2 text-sm text-danger">
           {error}
         </div>
       ) : null}
 
       <div className="flex min-h-0 flex-1">
         {/* Left guest sidebar */}
-        <aside className="flex w-full max-w-[340px] shrink-0 flex-col border-r border-[#EDE8E3] bg-white">
+        <aside className="flex w-full max-w-[340px] shrink-0 flex-col border-r border-rule bg-card">
           <div className="space-y-3 p-5">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#9C9293]" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Αναζήτηση καλεσμένων…"
-                className="w-full rounded-lg border border-[#EDE8E3] bg-[#F9F8F6] py-2.5 pl-9 pr-3 text-sm outline-none focus:border-[#C4993D]"
+                className="w-full rounded-sm border border-rule bg-paper py-2.5 pl-9 pr-3 text-sm outline-none focus:border-gold"
               />
             </div>
             <button
               type="button"
               onClick={() => setShowAddGuest((v) => !v)}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#C4993D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#B38935]"
+              className="inline-flex items-center gap-2 rounded-xs bg-burgundy px-4 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-deep"
             >
               <Plus className="size-4" />
               Προσθήκη
             </button>
             {showAddGuest ? (
-              <div className="space-y-2 rounded-lg border border-[#EDE8E3] p-3">
+              <div className="space-y-2 rounded-xs border border-rule p-3">
                 <input
-                  className="w-full rounded-md border border-[#EDE8E3] px-2 py-1.5 text-sm"
+                  className="w-full rounded-xs border border-rule px-2 py-1.5 text-sm"
                   placeholder="Όνομα"
                   value={newGuestFirst}
                   onChange={(e) => setNewGuestFirst(e.target.value)}
                 />
                 <input
-                  className="w-full rounded-md border border-[#EDE8E3] px-2 py-1.5 text-sm"
+                  className="w-full rounded-xs border border-rule px-2 py-1.5 text-sm"
                   placeholder="Επώνυμο"
                   value={newGuestLast}
                   onChange={(e) => setNewGuestLast(e.target.value)}
@@ -372,7 +292,7 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                 <button
                   type="button"
                   onClick={addGuest}
-                  className="w-full rounded-md bg-[#3A1112] py-1.5 text-xs font-semibold text-white"
+                  className="w-full rounded-xs bg-burgundy-deep py-1.5 text-xs font-semibold text-white"
                 >
                   Αποθήκευση
                 </button>
@@ -380,22 +300,22 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
             ) : null}
           </div>
 
-          <div className="mx-5 mb-4 grid grid-cols-3 rounded-xl border border-[#EDE8E3] bg-[#F9F8F6] px-2 py-3 text-center">
+          <div className="mx-5 mb-4 grid grid-cols-3 border border-rule bg-paper px-2 py-3 text-center">
             <div>
-              <p className="text-lg font-bold text-[#1C1516]">{total}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9C9293]">
+              <p className="text-lg font-bold text-ink">{total}</p>
+              <p className="text-[10px] font-semibold tracking-wide text-muted">
                 Σύνολο
               </p>
             </div>
             <div>
-              <p className="text-lg font-bold text-[#1B5E3A]">{seated}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9C9293]">
+              <p className="text-lg font-bold text-ok">{seated}</p>
+              <p className="text-[10px] font-semibold tracking-wide text-muted">
                 Καθισμένοι
               </p>
             </div>
             <div>
-              <p className="text-lg font-bold text-[#C4993D]">{left}</p>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#9C9293]">
+              <p className="text-lg font-bold text-burgundy">{left}</p>
+              <p className="text-[10px] font-semibold tracking-wide text-muted">
                 Υπόλοιπο
               </p>
             </div>
@@ -411,7 +331,7 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
               setDragGuestId(null);
             }}
           >
-            <p className="mb-3 text-[11px] font-bold uppercase tracking-wide text-[#9C9293]">
+            <p className="mb-3 text-[11px] font-bold tracking-wide text-muted">
               Καλεσμένοι ({filteredGuests.length})
             </p>
             <div className="space-y-2">
@@ -429,18 +349,18 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                       e.dataTransfer.effectAllowed = "move";
                     }}
                     onDragEnd={() => setDragGuestId(null)}
-                    className="flex cursor-grab items-center gap-2 rounded-xl border border-[#EDE8E3] bg-white px-3 py-3 active:cursor-grabbing"
+                    className="flex cursor-grab items-center gap-2 border border-rule bg-card px-3 py-3 active:cursor-grabbing"
                   >
-                    <GripVertical className="size-4 shrink-0 text-[#C4BBB8]" />
+                    <GripVertical className="size-4 shrink-0 text-muted" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[#1C1516]">
+                      <p className="truncate text-sm font-semibold text-ink">
                         {g.firstName} {g.lastName}
                       </p>
                       <span
                         className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                           seatedAt
-                            ? "bg-[#E3F3EA] text-[#1B5E3A]"
-                            : "bg-[#F0ECE8] text-[#6E6263]"
+                            ? "bg-ok-bg text-ok"
+                            : "bg-band text-muted"
                         }`}
                       >
                         {seatedAt ?? "Χωρίς τραπέζι"}
@@ -449,7 +369,7 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                     <button
                       type="button"
                       onClick={() => deleteGuest(g.id)}
-                      className="rounded-md p-1.5 text-[#9C9293] hover:bg-[#FDF2F2] hover:text-[#C43D41]"
+                      className="rounded-xs p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
                       aria-label="Διαγραφή"
                     >
                       <Trash2 className="size-3.5" />
@@ -463,23 +383,27 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
 
         {/* Main canvas */}
         <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#EDE8E3] px-6 py-5 md:px-8">
+          <div className="flex flex-wrap items-start justify-between gap-4 border-b border-rule px-6 py-5 md:px-8">
             <div>
-              <h1 className="font-display text-[28px] text-[#1C1516]">Κατανομή θέσεων</h1>
-              <p className="mt-1 text-sm text-[#6E6263]">
+              <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep sm:text-[44px]">Κατανομή θέσεων</h1>
+              <p className="mt-1 text-sm text-muted">
                 Σύρετε καλεσμένους από την αριστερή λίστα στα τραπέζια.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <div className="inline-flex rounded-lg border border-[#EDE8E3] bg-white p-1">
+              <Button variant="outline" onClick={exportPlan}>
+                <Download className="size-4" aria-hidden />
+                Export Plan
+              </Button>
+              <div className="inline-flex rounded-xs border border-rule bg-card p-1">
                 <button
                   type="button"
                   onClick={() => setView("grid")}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
-                    view === "grid"
-                      ? "bg-[#3A1112] text-white"
-                      : "text-[#6E6263] hover:bg-[#F9F8F6]"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-semibold ${
+ view === "grid"
+ ? "bg-burgundy-deep text-white"
+ : "text-muted hover:bg-paper"
+ }`}
                 >
                   <LayoutGrid className="size-3.5" />
                   Πλέγμα
@@ -487,11 +411,11 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                 <button
                   type="button"
                   onClick={() => setView("list")}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold ${
-                    view === "list"
-                      ? "bg-[#3A1112] text-white"
-                      : "text-[#6E6263] hover:bg-[#F9F8F6]"
-                  }`}
+                  className={`inline-flex items-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-semibold ${
+ view === "list"
+ ? "bg-burgundy-deep text-white"
+ : "text-muted hover:bg-paper"
+ }`}
                 >
                   <List className="size-3.5" />
                   Λίστα
@@ -500,7 +424,7 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
               <button
                 type="button"
                 onClick={addTable}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#C4993D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#B38935]"
+                className="inline-flex items-center gap-2 rounded-xs bg-burgundy px-4 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-deep"
               >
                 <Plus className="size-4" />
                 Προσθήκη τραπεζιού
@@ -510,12 +434,12 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
 
           <div className="min-h-0 flex-1 overflow-y-auto p-6 md:p-8">
             {tables.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#C4BBB8] bg-white px-6 py-20 text-center">
-                <p className="text-sm text-[#6E6263]">Δεν υπάρχουν τραπέζια ακόμα.</p>
+              <div className="flex flex-col items-center justify-center border border-dashed border-rule bg-card px-6 py-20 text-center">
+                <p className="text-sm text-muted">Δεν υπάρχουν τραπέζια ακόμα.</p>
                 <button
                   type="button"
                   onClick={addTable}
-                  className="mt-4 rounded-lg bg-[#C4993D] px-4 py-2 text-sm font-semibold text-white"
+                  className="mt-4 rounded-xs bg-burgundy px-4 py-2 text-sm font-semibold text-white"
                 >
                   Προσθήκη πρώτου τραπεζιού
                 </button>
@@ -550,7 +474,7 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                 {tables.map((table) => (
                   <div
                     key={table.id}
-                    className="rounded-xl border border-[#EDE8E3] bg-white p-4"
+                    className="border border-rule bg-card p-4"
                     onDragOver={(e) => e.preventDefault()}
                     onDrop={(e) => {
                       e.preventDefault();
@@ -560,8 +484,8 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                   >
                     <div className="mb-2 flex items-center justify-between">
                       <div>
-                        <p className="font-semibold text-[#1C1516]">{table.name}</p>
-                        <p className="text-xs text-[#9C9293]">
+                        <p className="font-semibold text-ink">{table.name}</p>
+                        <p className="text-xs text-muted">
                           {table.guests.length}/{table.capacity} ·{" "}
                           {table.categoryLabel || "Χωρίς κατηγορία"}
                         </p>
@@ -569,25 +493,25 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
                       <button
                         type="button"
                         onClick={() => deleteTable(table.id)}
-                        className="text-[#9C9293] hover:text-[#C43D41]"
+                        className="text-muted hover:text-danger"
                       >
                         <Trash2 className="size-4" />
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {table.guests.length === 0 ? (
-                        <span className="text-xs text-[#9C9293]">Κενό — σύρετε καλεσμένους εδώ</span>
+                        <span className="text-xs text-muted">Κενό — σύρετε καλεσμένους εδώ</span>
                       ) : (
                         table.guests.map((g) => (
                           <span
                             key={g.id}
-                            className="inline-flex items-center gap-1 rounded-full bg-[#F9F8F6] px-2.5 py-1 text-xs font-medium text-[#1C1516]"
+                            className="inline-flex items-center gap-1 rounded-full bg-paper px-2.5 py-1 text-xs font-medium text-ink"
                           >
                             {g.firstName} {g.lastName}
                             <button
                               type="button"
                               onClick={() => unassignGuest(g.id)}
-                              className="text-[#9C9293] hover:text-[#C43D41]"
+                              className="text-muted hover:text-danger"
                             >
                               ×
                             </button>
@@ -602,23 +526,23 @@ export function SeatingPlanner({ eventId }: { eventId: string }) {
           </div>
 
           {/* Bottom summary */}
-          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDE8E3] bg-white px-6 py-4 md:px-8">
-            <p className="text-sm text-[#6E6263]">
-              Σύνολο: <strong className="text-[#1C1516]">{total} καλεσμένοι</strong>
+          <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-rule bg-card px-6 py-4 md:px-8">
+            <p className="text-sm text-muted">
+              Σύνολο: <strong className="text-ink">{total} καλεσμένοι</strong>
               {" · "}
-              <strong className="text-[#1C1516]">{tables.length} τραπέζια</strong>
+              <strong className="text-ink">{tables.length} τραπέζια</strong>
               {" · "}
-              <strong className="text-[#1C1516]">{seated} καθισμένοι</strong>
+              <strong className="text-ink">{seated} καθισμένοι</strong>
               {" · "}
-              <strong className="text-[#C4993D]">{left} υπόλοιπο</strong>
+              <strong className="text-burgundy">{left} υπόλοιπο</strong>
             </p>
-            <p className="hidden text-xs text-[#9C9293] lg:block">
+            <p className="hidden text-xs text-muted lg:block">
               Προτείνουμε έως 8–10 άτομα ανά τραπέζι για άνετη διάταξη.
             </p>
             <button
               type="button"
               onClick={exportPlan}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#C4993D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#B38935]"
+              className="inline-flex items-center gap-2 rounded-xs bg-burgundy px-4 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-deep"
             >
               <Check className="size-4" />
               Οριστικοποίηση &amp; εξαγωγή
@@ -672,7 +596,7 @@ function TableCard({
 
   return (
     <div
-      className="flex flex-col rounded-2xl border border-[#EDE8E3] bg-white p-5 shadow-sm"
+      className="flex flex-col border border-rule bg-card p-5"
       onDragOver={(e) => {
         e.preventDefault();
         e.dataTransfer.dropEffect = "move";
@@ -690,26 +614,26 @@ function TableCard({
               <input
                 value={editName}
                 onChange={(e) => onEditName(e.target.value)}
-                className="w-full rounded-md border border-[#EDE8E3] px-2 py-1 text-sm font-semibold"
+                className="w-full rounded-xs border border-rule px-2 py-1 text-sm font-semibold"
               />
               <input
                 value={editCategory}
                 onChange={(e) => onEditCategory(e.target.value)}
                 placeholder="Κατηγορία (π.χ. Οικογένεια)"
-                className="w-full rounded-md border border-[#EDE8E3] px-2 py-1 text-xs"
+                className="w-full rounded-xs border border-rule px-2 py-1 text-xs"
               />
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={onEditSave}
-                  className="rounded bg-[#C4993D] px-2 py-1 text-[11px] font-semibold text-white"
+                  className="rounded bg-burgundy px-2 py-1 text-[11px] font-semibold text-white"
                 >
                   OK
                 </button>
                 <button
                   type="button"
                   onClick={onEditCancel}
-                  className="rounded border border-[#EDE8E3] px-2 py-1 text-[11px]"
+                  className="rounded border border-rule px-2 py-1 text-[11px]"
                 >
                   Άκυρο
                 </button>
@@ -717,8 +641,8 @@ function TableCard({
             </div>
           ) : (
             <>
-              <h3 className="text-base font-semibold text-[#1C1516]">{table.name}</h3>
-              <p className="text-xs text-[#9C9293]">
+              <h3 className="text-base font-semibold text-ink">{table.name}</h3>
+              <p className="text-xs text-muted">
                 {table.categoryLabel || "Χωρίς κατηγορία"}
               </p>
             </>
@@ -729,14 +653,14 @@ function TableCard({
             <button
               type="button"
               onClick={onEditStart}
-              className="rounded-md p-1.5 text-[#9C9293] hover:bg-[#F9F8F6] hover:text-[#1C1516]"
+              className="rounded-xs p-1.5 text-muted hover:bg-paper hover:text-ink"
             >
               <Pencil className="size-3.5" />
             </button>
             <button
               type="button"
               onClick={onDelete}
-              className="rounded-md p-1.5 text-[#9C9293] hover:bg-[#FDF2F2] hover:text-[#C43D41]"
+              className="rounded-xs p-1.5 text-muted hover:bg-danger-bg hover:text-danger"
             >
               <Trash2 className="size-3.5" />
             </button>
@@ -746,18 +670,18 @@ function TableCard({
 
       <div className="relative mx-auto mb-4 flex h-[172px] w-full max-w-[288px] items-center justify-center">
         {empty ? (
-          <div className="flex h-[140px] w-full flex-col items-center justify-center rounded-xl border border-dashed border-[#C4BBB8] bg-[#F9F8F6] text-center">
-            <p className="text-xs font-medium text-[#9C9293]">Σύρετε καλεσμένους εδώ</p>
-            <p className="mt-1 text-[10px] text-[#C4BBB8]">Κενό τραπέζι</p>
+          <div className="flex h-[140px] w-full flex-col items-center justify-center border border-dashed border-rule bg-paper text-center">
+            <p className="text-xs font-medium text-muted">Σύρετε καλεσμένους εδώ</p>
+            <p className="mt-1 text-[10px] text-muted">Κενό τραπέζι</p>
           </div>
         ) : (
           <svg viewBox="0 0 140 144" className="h-[140px] w-[140px]">
-            <circle cx="70" cy="72" r="35" fill="#F9F8F6" stroke="#EDE8E3" strokeWidth="2" />
+            <circle cx="70" cy="72" r="35" fill="var(--color-paper)" stroke="var(--color-rule)" strokeWidth="2" />
             <text
               x="70"
               y="70"
               textAnchor="middle"
-              className="fill-[#1C1516]"
+              className="fill-ink"
               style={{ fontSize: 11, fontWeight: 700 }}
             >
               {filled}/{table.capacity}
@@ -766,7 +690,7 @@ function TableCard({
               x="70"
               y="84"
               textAnchor="middle"
-              className="fill-[#9C9293]"
+              className="fill-rule"
               style={{ fontSize: 7, fontWeight: 600, letterSpacing: 1 }}
             >
               ΘΕΣΕΙΣ
@@ -776,7 +700,7 @@ function TableCard({
               if (guest) {
                 return (
                   <g key={s.index}>
-                    <circle cx={s.x} cy={s.y} r="12" fill="#C4993D" />
+                    <circle cx={s.x} cy={s.y} r="12" fill="var(--color-gold)" />
                     <text
                       x={s.x}
                       y={s.y + 3.5}
@@ -799,7 +723,7 @@ function TableCard({
                   cy={s.y}
                   r="12"
                   fill="none"
-                  stroke="#D4CDC6"
+                  stroke="var(--color-leader)"
                   strokeWidth="1.5"
                   strokeDasharray="3 2"
                 />
@@ -812,7 +736,7 @@ function TableCard({
       <div className="mt-auto flex items-center justify-between gap-2">
         <p
           className={`text-xs font-medium ${
-            full ? "text-[#1B5E3A]" : "text-[#6E6263]"
+            full ? "text-ok" : "text-muted"
           }`}
         >
           {full
@@ -828,7 +752,7 @@ function TableCard({
               type="button"
               title={`${g.firstName} ${g.lastName} — κλικ για αφαίρεση`}
               onClick={() => onUnseat(g.id)}
-              className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-[#C4993D] text-[8px] font-bold text-white"
+              className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-burgundy text-[8px] font-bold text-white"
               style={{ marginLeft: i === 0 ? 0 : -6 }}
             >
               {initials(g.firstName, g.lastName)}
@@ -836,7 +760,7 @@ function TableCard({
           ))}
           {table.guests.length > 4 ? (
             <span
-              className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-[#EDE8E3] text-[8px] font-bold text-[#6E6263]"
+              className="flex size-6 items-center justify-center rounded-full border-2 border-white bg-band text-[8px] font-bold text-muted"
               style={{ marginLeft: -6 }}
             >
               +{table.guests.length - 4}

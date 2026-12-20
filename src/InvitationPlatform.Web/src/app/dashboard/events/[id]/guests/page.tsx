@@ -45,18 +45,18 @@ interface SubscriptionSummary {
 
 const RSVP_STYLES = {
   pending: {
-    pill: "bg-[#FFF3E0] text-[#B65F00]",
-    dot: "bg-[#B65F00]",
+    pill: "bg-warn-bg text-warn",
+    dot: "bg-warn",
     label: "Εκκρεμεί",
   },
   confirmed: {
-    pill: "bg-[#E3F3EA] text-[#1B5E3A]",
-    dot: "bg-[#1B5E3A]",
+    pill: "bg-ok-bg text-ok",
+    dot: "bg-ok",
     label: "Ναι",
   },
   declined: {
-    pill: "bg-[#FDF0F0] text-[#A82020]",
-    dot: "bg-[#A82020]",
+    pill: "bg-danger-bg text-danger",
+    dot: "bg-danger",
     label: "Όχι",
   },
 } as const;
@@ -103,7 +103,8 @@ export default function GuestsPage() {
   }, [eventId]);
 
   useEffect(() => {
-    loadGuests();
+    // Load after the first render; state changes only once the requests return.
+    void Promise.resolve().then(loadGuests);
   }, [loadGuests]);
 
   const inviteLink = (token: string) =>
@@ -177,63 +178,63 @@ export default function GuestsPage() {
     <main className="flex flex-col gap-8 px-4 py-8 pb-12 sm:px-6 md:px-12 md:py-10">
       <section className="flex flex-col gap-3">
         <nav className="flex items-center gap-2 text-xs">
-          <Link href="/dashboard" className="font-medium text-[#9C9293] hover:text-[#1C1516]">
+          <Link href="/dashboard" className="font-medium text-muted hover:text-ink">
             YIDO
           </Link>
-          <span className="text-[#9C9293]">/</span>
+          <span className="text-muted">/</span>
           <Link
             href={`/dashboard/events/${eventId}`}
-            className="font-medium text-[#9C9293] hover:text-[#1C1516]"
+            className="font-medium text-muted hover:text-ink"
           >
             Εκδήλωση
           </Link>
-          <span className="text-[#9C9293]">/</span>
-          <span className="font-semibold text-[#C4993D]">Καλεσμένοι</span>
+          <span className="text-muted">/</span>
+          <span className="font-semibold text-burgundy">Καλεσμένοι</span>
         </nav>
 
         <div>
-          <h1 className="text-[28px] font-bold text-[#1C1516]">Διαχείριση Καλεσμένων</h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[#6E6263]">
+          <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep sm:text-[44px]">Διαχείριση Καλεσμένων</h1>
+          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted">
             <span>
               Διαχειριστής:{" "}
-              <span className="font-semibold text-[#1C1516]">{tenantName}</span>
+              <span className="font-semibold text-ink">{tenantName}</span>
             </span>
             {packageDisplay ? (
               <>
-                <span className="size-1 rounded-full bg-[#9C9293]" aria-hidden />
-                <span className="text-[#9C9293]">{packageDisplay} Συνδρομή</span>
+                <span className="size-1 rounded-full bg-rule" aria-hidden />
+                <span className="text-muted">{packageDisplay} Συνδρομή</span>
               </>
             ) : null}
           </p>
         </div>
       </section>
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <GuestStatCard label="ΣΥΝΟΛΟ" value={guests.length} />
+      <section className="grid grid-cols-2 border-y border-rule lg:grid-cols-5 [&>*]:border-rule [&>*:not(:last-child)]:border-r max-lg:[&>*:nth-child(2n)]:border-r-0 max-lg:[&>*]:border-b max-lg:[&>*:nth-last-child(-n+1)]:border-b-0">
+        <GuestStatCard label="Σύνολο" value={guests.length} />
         <GuestStatCard
-          label="ΕΠΙΒΕΒΑΙΩΜΕΝΟΙ"
+          label="Επιβεβαιωμένοι"
           value={confirmed.length}
-          dotColor="bg-[#1B5E3A]"
-          valueClass="text-[#1B5E3A]"
+          dotColor="bg-ok"
+          valueClass="text-ok"
         />
         <GuestStatCard
-          label="ΑΡΝΗΘΗΚΑΝ"
+          label="Αρνήθηκαν"
           value={declined.length}
-          dotColor="bg-[#A82020]"
-          valueClass="text-[#A82020]"
+          dotColor="bg-danger"
+          valueClass="text-danger"
         />
         <GuestStatCard
-          label="ΕΚΚΡΕΜΟΥΝ"
+          label="Εκκρεμούν"
           value={pending.length}
-          dotColor="bg-[#B65F00]"
-          valueClass="text-[#B65F00]"
+          dotColor="bg-warn"
+          valueClass="text-warn"
         />
         <GuestStatCard
-          label="ΑΤΟΜΑ (ΕΝΗΛ. + ΠΑΙΔ.)"
+          label="Άτομα (ενήλ. + παιδ.)"
           value={
             <>
               {totalAdults}{" "}
-              <span className="text-base font-normal text-[#9C9293]">+ {totalChildren}</span>
+              <span className="text-base font-normal text-muted">+ {totalChildren}</span>
             </>
           }
         />
@@ -241,12 +242,12 @@ export default function GuestsPage() {
 
       <section className="flex flex-col gap-6 xl:flex-row xl:items-start">
         <aside className="w-full shrink-0 xl:w-[320px]">
-          <div className="rounded-2xl border border-[#EDE8E3] bg-white p-6">
-            <h2 className="text-base font-semibold text-[#1C1516]">Ομάδες</h2>
+          <div className="border border-rule bg-card p-6">
+            <h2 className="text-base font-semibold text-ink">Ομάδες</h2>
 
             <div className="mt-5 space-y-3">
               <div className="space-y-1.5">
-                <label htmlFor="group-name" className="block text-xs font-medium text-[#6E6263]">
+                <label htmlFor="group-name" className="block text-xs font-medium text-muted">
                   Όνομα ομάδας
                 </label>
                 <input
@@ -260,22 +261,22 @@ export default function GuestsPage() {
                     }
                   }}
                   placeholder="Νέα ομάδα..."
-                  className="h-10 w-full rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-3 text-[13px] text-[#1C1516] placeholder:text-[#9C9293] outline-none focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]"
+                  className="h-10 w-full rounded-sm border border-rule bg-paper px-3 text-[13px] text-ink placeholder:text-muted outline-none focus:border-gold focus:ring-1 focus:ring-burgundy"
                 />
               </div>
               <button
                 type="button"
                 onClick={addGroup}
-                className="h-10 w-full rounded-md bg-[#C4993D] text-[13px] font-semibold text-white transition-colors hover:bg-[#B38935]"
+                className="h-10 w-full rounded-xs bg-burgundy text-[13px] font-semibold text-white transition-colors hover:bg-burgundy-deep"
               >
                 Προσθήκη
               </button>
             </div>
 
-            <div className="my-5 h-px bg-[#EDE8E3]" />
+            <div className="my-5 h-px bg-band" />
 
             {groups.length === 0 ? (
-              <p className="text-[13px] text-[#9C9293]">Δεν υπάρχουν ομάδες ακόμα.</p>
+              <p className="text-[13px] text-muted">Δεν υπάρχουν ομάδες ακόμα.</p>
             ) : (
               <ul className="space-y-1">
                 {groups.map((g) => (
@@ -283,8 +284,8 @@ export default function GuestsPage() {
                     key={g.id}
                     className="flex items-center justify-between py-2 text-[13px]"
                   >
-                    <span className="text-[#6E6263]">{g.name}</span>
-                    <span className="text-xs text-[#9C9293]">
+                    <span className="text-muted">{g.name}</span>
+                    <span className="text-xs text-muted">
                       {g.guestCount} καλεσμέν{g.guestCount === 1 ? "ος" : "οι"}
                     </span>
                   </li>
@@ -294,28 +295,28 @@ export default function GuestsPage() {
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1 overflow-hidden rounded-2xl border border-[#EDE8E3] bg-white">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EDE8E3] p-5">
-            <h2 className="text-base font-semibold text-[#1C1516]">Καλεσμένοι</h2>
+        <div className="min-w-0 flex-1 overflow-hidden border border-rule bg-card">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rule p-5">
+            <h2 className="text-base font-semibold text-ink">Καλεσμένοι</h2>
             <div className="flex gap-3">
               <button
                 type="button"
                 onClick={() => setShowImport(true)}
-                className="rounded-md border border-[#EDE8E3] px-3.5 py-2 text-[13px] font-semibold text-[#6E6263] transition-colors hover:text-[#1C1516]"
+                className="rounded-xs border border-rule px-3.5 py-2 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
               >
                 Εισαγωγή Excel/CSV
               </button>
               <button
                 type="button"
                 onClick={exportExcel}
-                className="rounded-md border border-[#EDE8E3] px-3.5 py-2 text-[13px] font-semibold text-[#6E6263] transition-colors hover:text-[#1C1516]"
+                className="rounded-xs border border-rule px-3.5 py-2 text-[13px] font-semibold text-muted transition-colors hover:text-ink"
               >
                 Εξαγωγή Excel
               </button>
               <button
                 type="button"
                 onClick={() => setShowAdd(true)}
-                className="rounded-md bg-[#C4993D] px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#B38935]"
+                className="rounded-xs bg-burgundy px-3.5 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-burgundy-deep"
               >
                 + Προσθήκη
               </button>
@@ -324,15 +325,15 @@ export default function GuestsPage() {
 
           {loading ? (
             <div className="flex items-center justify-center py-24">
-              <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+              <div className="size-8 animate-spin rounded-full border-2 border-gold border-t-transparent" />
             </div>
           ) : guests.length === 0 ? (
             <div className="px-5 py-16 text-center">
-              <p className="mb-4 text-[#9C9293]">Δεν υπάρχουν καλεσμένοι ακόμα.</p>
+              <p className="mb-4 text-muted">Δεν υπάρχουν καλεσμένοι ακόμα.</p>
               <button
                 type="button"
                 onClick={() => setShowAdd(true)}
-                className="rounded-md bg-[#C4993D] px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-[#B38935]"
+                className="rounded-xs bg-burgundy px-5 py-2.5 text-[13px] font-semibold text-white hover:bg-burgundy-deep"
               >
                 + Προσθήκη πρώτου καλεσμένου
               </button>
@@ -340,7 +341,7 @@ export default function GuestsPage() {
           ) : (
             <div className="overflow-x-auto">
               <div className="min-w-[900px]">
-                <div className="flex gap-3 border-b border-[#EDE8E3] bg-[#F9F8F6] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#9C9293]">
+                <div className="flex gap-3 border-b border-rule bg-paper px-5 py-2.5 text-[11px] font-semibold tracking-wide text-muted">
                   <span className="min-w-[140px] flex-1">Όνομα</span>
                   <span className="w-[160px] shrink-0">Email</span>
                   <span className="w-[110px] shrink-0">Τηλέφωνο</span>
@@ -362,18 +363,18 @@ export default function GuestsPage() {
                   return (
                     <div
                       key={g.id}
-                      className="flex items-center gap-3 border-b border-[#EDE8E3] px-5 py-4 last:border-0"
+                      className="flex items-center gap-3 border-b border-rule px-5 py-4 last:border-0"
                     >
-                      <span className="min-w-[140px] flex-1 truncate text-sm font-semibold text-[#1C1516]">
+                      <span className="min-w-[140px] flex-1 truncate text-sm font-semibold text-ink">
                         {g.firstName} {g.lastName}
                       </span>
-                      <span className="w-[160px] shrink-0 truncate text-[13px] text-[#6E6263]">
+                      <span className="w-[160px] shrink-0 truncate text-[13px] text-muted">
                         {g.email ?? "—"}
                       </span>
-                      <span className="w-[110px] shrink-0 text-[13px] text-[#6E6263]">
+                      <span className="w-[110px] shrink-0 text-[13px] text-muted">
                         {g.phone ?? "—"}
                       </span>
-                      <span className="w-[100px] shrink-0 truncate text-[13px] text-[#9C9293]">
+                      <span className="w-[100px] shrink-0 truncate text-[13px] text-muted">
                         {g.groupName ?? "—"}
                       </span>
                       <span className="w-[100px] shrink-0">
@@ -384,7 +385,7 @@ export default function GuestsPage() {
                           {rsvp.label}
                         </span>
                       </span>
-                      <span className="w-[70px] shrink-0 text-[13px] text-[#9C9293]">
+                      <span className="w-[70px] shrink-0 text-[13px] text-muted">
                         {g.rsvpStatus
                           ? `${g.rsvpStatus.adultCount} + ${g.rsvpStatus.childrenCount}`
                           : "—"}
@@ -394,19 +395,19 @@ export default function GuestsPage() {
                           <button
                             type="button"
                             onClick={() => copyInvite(g.inviteToken!)}
-                            className="rounded-md border border-[#EDE8E3] px-2 py-1 text-[11px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
+                            className="rounded-xs border border-rule px-2 py-1 text-[11px] font-semibold text-muted hover:text-ink"
                           >
                             Αντιγραφή
                           </button>
                         ) : (
-                          <span className="text-[13px] text-[#9C9293]">—</span>
+                          <span className="text-[13px] text-muted">—</span>
                         )}
                       </span>
                       <span className="flex w-[100px] shrink-0 items-center justify-end gap-1.5">
                         <button
                           type="button"
                           onClick={() => setEditingGuest(g)}
-                          className="flex size-[26px] items-center justify-center rounded-md border border-[#EDE8E3] text-[#6E6263] hover:text-[#1C1516]"
+                          className="flex size-[26px] items-center justify-center rounded-xs border border-rule text-muted hover:text-ink"
                           aria-label="Επεξεργασία"
                         >
                           <DashboardIcon name="edit" className="size-3.5" />
@@ -414,7 +415,7 @@ export default function GuestsPage() {
                         <button
                           type="button"
                           onClick={() => deleteGuest(g.id)}
-                          className="flex size-[26px] items-center justify-center rounded-md bg-[#FDF0F0] text-[#A82020] hover:bg-[#FBE4E4]"
+                          className="flex size-[26px] items-center justify-center rounded-xs bg-danger-bg text-danger hover:bg-danger-bg"
                           aria-label="Διαγραφή"
                         >
                           <DashboardIcon name="trash" className="size-3.5" />
@@ -468,7 +469,7 @@ function GuestStatCard({
   label,
   value,
   dotColor,
-  valueClass = "text-[#1C1516]",
+  valueClass = "text-ink",
 }: {
   label: string;
   value: ReactNode;
@@ -476,12 +477,12 @@ function GuestStatCard({
   valueClass?: string;
 }) {
   return (
-    <div className="rounded-xl border border-[#EDE8E3] bg-white p-4">
+    <div className="px-4 py-4">
       <div className="flex items-center gap-1.5">
         {dotColor ? <span className={`size-1.5 rounded-full ${dotColor}`} aria-hidden /> : null}
-        <p className="text-xs font-medium uppercase tracking-wide text-[#6E6263]">{label}</p>
+        <p className="text-sm text-muted">{label}</p>
       </div>
-      <p className={`mt-2 text-2xl font-bold ${valueClass}`}>{value}</p>
+      <p className={`font-atelier mt-1 text-[32px] leading-none ${valueClass}`}>{value}</p>
     </div>
   );
 }
@@ -550,19 +551,19 @@ function GuestFormModal({
   };
 
   const inputClass =
-    "h-11 w-full rounded-lg border border-[#EDE8E3] bg-[#F9F8F6] px-3.5 text-sm text-[#1C1516] outline-none focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]";
+    "h-11 w-full rounded-sm border border-rule bg-paper px-3.5 text-sm text-ink outline-none focus:border-gold focus:ring-1 focus:ring-burgundy";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="w-full max-w-md rounded-2xl border border-[#EDE8E3] bg-white p-8 shadow-[0_8px_24px_rgba(28,21,22,0.08)]">
+      <div className="w-full max-w-md border border-rule bg-card p-8">
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-display text-xl text-[#1C1516]">
+          <h2 className="font-atelier text-xl text-ink">
             {guest ? "Επεξεργασία καλεσμένου" : "Νέος καλεσμένος"}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-lg text-[#9C9293] hover:text-[#1C1516]"
+            className="text-lg text-muted hover:text-ink"
             aria-label="Κλείσιμο"
           >
             ✕
@@ -571,7 +572,7 @@ function GuestFormModal({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Όνομα</label>
+              <label className="mb-1.5 block text-sm font-medium text-ink">Όνομα</label>
               <input
                 type="text"
                 required
@@ -581,7 +582,7 @@ function GuestFormModal({
               />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Επώνυμο</label>
+              <label className="mb-1.5 block text-sm font-medium text-ink">Επώνυμο</label>
               <input
                 type="text"
                 required
@@ -592,7 +593,7 @@ function GuestFormModal({
             </div>
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Email</label>
+            <label className="mb-1.5 block text-sm font-medium text-ink">Email</label>
             <input
               type="email"
               value={form.email}
@@ -601,7 +602,7 @@ function GuestFormModal({
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Τηλέφωνο</label>
+            <label className="mb-1.5 block text-sm font-medium text-ink">Τηλέφωνο</label>
             <input
               type="tel"
               value={form.phone}
@@ -610,7 +611,7 @@ function GuestFormModal({
             />
           </div>
           <div>
-            <label htmlFor="allowedPlusOnes" className="mb-1.5 block text-sm font-medium text-[#1C1516]">
+            <label htmlFor="allowedPlusOnes" className="mb-1.5 block text-sm font-medium text-ink">
               Συνοδοί που μπορεί να φέρει
             </label>
             <input
@@ -623,39 +624,39 @@ function GuestFormModal({
               className={inputClass}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm text-[#6E6263]">
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input
               type="checkbox"
               checked={form.isCeremonyOnly}
               onChange={(e) => update("isCeremonyOnly", e.target.checked)}
-              className="size-[18px] rounded border-[#EDE8E3] accent-[#C4993D]"
+              className="size-[18px] rounded border-rule accent-burgundy"
             />
             Μόνο τελετή
           </label>
-          <label className="flex items-center gap-2 text-sm text-[#6E6263]">
+          <label className="flex items-center gap-2 text-sm text-muted">
             <input
               type="checkbox"
               checked={form.isReceptionEligible}
               onChange={(e) => update("isReceptionEligible", e.target.checked)}
-              className="size-[18px] rounded border-[#EDE8E3] accent-[#C4993D]"
+              className="size-[18px] rounded border-rule accent-burgundy"
             />
             Δεξίωση
           </label>
           {error ? (
-            <p className="rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>
+            <p className="rounded-xs bg-red-50 px-3.5 py-2.5 text-sm text-red-700">{error}</p>
           ) : null}
           <div className="flex gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 rounded-lg border border-[#EDE8E3] px-4 py-2.5 text-sm font-medium text-[#1C1516] hover:bg-[#F9F8F6]"
+              className="flex-1 rounded-xs border border-rule px-4 py-2.5 text-sm font-medium text-ink hover:bg-paper"
             >
               Ακύρωση
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="flex-1 rounded-lg bg-[#C4993D] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#B38935] disabled:opacity-50"
+              className="flex-1 rounded-xs bg-burgundy px-4 py-2.5 text-sm font-semibold text-white hover:bg-burgundy-deep disabled:opacity-50"
             >
               {submitting ? "Αποθήκευση..." : guest ? "Αποθήκευση" : "Προσθήκη"}
             </button>

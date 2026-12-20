@@ -176,3 +176,14 @@ body {
   border-radius: 2px;
 }
 
+
+/* Height of the customer portal bar (logo row + tab row on phones, one row on desktop). */
+.portal {
+  --portal-bar: 6.5rem;
+}
+
+@media (min-width: 64rem) {
+  .portal {
+    --portal-bar: 3.5rem;
+  }
+}

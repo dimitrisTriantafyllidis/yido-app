@@ -126,7 +126,7 @@ export function SectionManager({ sections: initialSections, onUpdate }: SectionM
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xs bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? "Αποθήκευση..." : "Αποθήκευση Αλλαγών"}
@@ -145,9 +145,9 @@ export function SectionManager({ sections: initialSections, onUpdate }: SectionM
               onDragStart={(e) => handleDragStart(e, index)}
               onDragOver={(e) => handleDragOver(e, index)}
               onDragEnd={handleDragEnd}
-              className={`rounded-lg border bg-card transition-all ${
-                draggedIndex === index ? "opacity-50" : ""
-              } ${section.isEnabled ? "border-border" : "border-border/50 opacity-70"}`}
+              className={`rounded-xs border bg-card transition-all ${
+ draggedIndex === index ? "opacity-50" : ""
+ } ${section.isEnabled ? "border-border" : "border-border/50 opacity-70"}`}
             >
               <div className="flex items-center gap-3 p-4">
                 <button className="cursor-grab active:cursor-grabbing">
@@ -224,7 +224,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
               type="text"
               value={config.title || ""}
               onChange={(e) => onChange("title", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
               placeholder="π.χ. Μαρία & Γιώργος"
             />
           </div>
@@ -234,7 +234,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
               type="text"
               value={config.subtitle || ""}
               onChange={(e) => onChange("subtitle", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
               placeholder="π.χ. Σας προσκαλούμε στον γάμο μας"
             />
           </div>
@@ -248,7 +248,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
           <textarea
             value={config.text || ""}
             onChange={(e) => onChange("text", e.target.value)}
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
             rows={4}
             placeholder="Γράψτε το μήνυμα καλωσορίσματός σας..."
           />
@@ -264,7 +264,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
               type="text"
               value={config.heading || ""}
               onChange={(e) => onChange("heading", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
               placeholder="π.χ. Επιβεβαίωση Παρουσίας"
             />
           </div>
@@ -273,7 +273,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
             <textarea
               value={config.description || ""}
               onChange={(e) => onChange("description", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
               rows={2}
               placeholder="Παρακαλούμε απαντήστε έως..."
             />
@@ -290,7 +290,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
               type="text"
               value={config.heading || ""}
               onChange={(e) => onChange("heading", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
               placeholder="π.χ. Λίστα Δώρων"
             />
           </div>
@@ -300,7 +300,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
               type="text"
               value={config.iban || ""}
               onChange={(e) => onChange("iban", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm font-mono"
               placeholder="GR..."
             />
           </div>
@@ -310,7 +310,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
               type="text"
               value={config.beneficiary || ""}
               onChange={(e) => onChange("beneficiary", e.target.value)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
               placeholder="π.χ. Μαρία Παπαδοπούλου"
             />
           </div>
@@ -325,7 +325,7 @@ function SectionConfig({ sectionType, config, onChange }: SectionConfigProps) {
             type="url"
             value={config.videoUrl || ""}
             onChange={(e) => onChange("videoUrl", e.target.value)}
-            className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+            className="mt-1 w-full rounded-xs border border-input bg-background px-3 py-2 text-sm"
             placeholder="https://www.youtube.com/watch?v=..."
           />
           <p className="mt-1 text-xs text-muted-foreground">

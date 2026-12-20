@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { api } from "@/lib/api";
-import { DashboardIcon } from "@/components/dashboard/dashboard-icons";
+import { Button, Loading, Notice, PageHeader, StatusPill, buttonClass, inputClass, type Tone } from "@/components/atelier/ui";
 
 interface EventSummary {
   id: string;
@@ -35,43 +35,27 @@ type EventFilter = "all" | "active" | "drafts";
 const PAGE_SIZE = 7;
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
-  Wedding: "ΓΑΜΟΣ",
-  Baptism: "ΒΑΠΤΙΣΗ",
-  Party: "ΠΑΡΤΙ",
-  Engagement: "ΑΡΡΑΒΩΝΑΣ",
-  Corporate: "ΕΤΑΙΡΙΚΗ",
-  Custom: "ΑΛΛΟ",
+  Wedding: "Γάμος",
+  Baptism: "Βάπτιση",
+  Party: "Πάρτι",
+  Engagement: "Αρραβώνας",
+  Corporate: "Εταιρική",
+  Custom: "Άλλο",
 };
 
-const EVENT_TYPE_STYLES: Record<string, { chip: string; text: string }> = {
-  Wedding: { chip: "bg-[#F8EFF0]", text: "text-[#5C1A1B]" },
-  Baptism: { chip: "bg-[#EFF6F8]", text: "text-[#1A4E5C]" },
-  Party: { chip: "bg-[#FDF8EF]", text: "text-[#8A661C]" },
-  Engagement: { chip: "bg-[#F8EFF0]", text: "text-[#5C1A1B]" },
-  Corporate: { chip: "bg-[#EFF6F8]", text: "text-[#1A4E5C]" },
-  Custom: { chip: "bg-[#F0ECE6]", text: "text-[#5E5654]" },
+const STATUS: Record<string, { label: string; tone: Tone }> = {
+  Published: { label: "Δημοσιευμένη", tone: "ok" },
+  Draft: { label: "Πρόχειρη", tone: "neutral" },
+  Archived: { label: "Αρχειοθετημένη", tone: "neutral" },
 };
 
-const STATUS_STYLES: Record<string, { label: string; pill: string; dot: string; text: string }> = {
-  Published: {
-    label: "Δημοσιευμένη",
-    pill: "bg-[#E3F3EA]",
-    dot: "bg-[#1B5E3A]",
-    text: "text-[#1B5E3A]",
-  },
-  Draft: {
-    label: "Πρόχειρη",
-    pill: "bg-[#F0ECE6]",
-    dot: "bg-[#9C9293]",
-    text: "text-[#5E5654]",
-  },
-  Archived: {
-    label: "Αρχειοθετημένη",
-    pill: "bg-[#F0ECE6]",
-    dot: "bg-[#9C9293]",
-    text: "text-[#5E5654]",
-  },
-};
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+const FILTERS = [
+  ["all", "Όλες"],
+  ["active", "Ενεργές"],
+  ["drafts", "Πρόχειρες"],
+] as const;
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -81,30 +65,34 @@ export default function DashboardPage() {
   const [filter, setFilter] = useState<EventFilter>("all");
   const [page, setPage] = useState(0);
   const [subscriptionLabel, setSubscriptionLabel] = useState<string | null>(null);
-
-  const loadEvents = useCallback(async () => {
-    try {
-      const [data, subscriptions] = await Promise.all([
-        api<EventSummary[]>("/api/v1/events"),
-        api<SubscriptionSummary[]>("/api/v1/subscriptions").catch(() => [] as SubscriptionSummary[]),
-      ]);
-      setEvents(data);
-      const active = subscriptions.find((s) => s.status === "Active");
-      setSubscriptionLabel(active?.packageName ?? null);
-    } catch {
-      // empty list shown
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    loadEvents();
-  }, [loadEvents]);
+    let cancelled = false;
+    Promise.all([
+      api<EventSummary[]>("/api/v1/events"),
+      api<SubscriptionSummary[]>("/api/v1/subscriptions").catch(() => [] as SubscriptionSummary[]),
+    ])
+      .then(([data, subscriptions]) => {
+        if (cancelled) return;
+        setEvents(data);
+        setSubscriptionLabel(subscriptions.find((s) => s.status === "Active")?.packageName ?? null);
+      })
+      .catch(() => {
+        // empty list shown
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadKey]);
 
-  useEffect(() => {
+  const chooseFilter = (next: EventFilter) => {
+    setFilter(next);
     setPage(0);
-  }, [filter]);
+  };
 
   const filteredEvents = useMemo(() => {
     if (filter === "active") return events.filter((e) => e.status === "Published");
@@ -117,105 +105,51 @@ export default function DashboardPage() {
 
   const stats = useMemo(() => {
     const drafts = events.filter((e) => e.status === "Draft").length;
-    const completed = events.filter((e) => e.status !== "Draft").length;
     const published = events.filter((e) => e.status === "Published").length;
     const totalGuests = events.reduce((sum, e) => sum + (e.guestCount ?? 0), 0);
     const confirmedRsvps = events.reduce((sum, e) => sum + (e.confirmedRsvpCount ?? 0), 0);
-    return { drafts, completed, published, totalGuests, confirmedRsvps };
+    return { drafts, published, totalGuests, confirmedRsvps };
   }, [events]);
-
-  const formatShortDate = (dateStr: string | null) => {
-    if (!dateStr) return "—";
-    return new Date(dateStr).toLocaleDateString("el-GR", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    });
-  };
-
-  const formatEventId = (id: string, createdAt: string) => {
-    const year = new Date(createdAt).getFullYear();
-    const suffix = id.replace(/-/g, "").slice(-4).toUpperCase();
-    return `YD-${year}-${suffix}`;
-  };
-
-  const packageBadge = (name: string | null) => {
-    if (!name) return null;
-    const upper = name.toUpperCase();
-    if (upper === "DIGITAL") return "PREMIUM";
-    return upper;
-  };
 
   const tenantName = user?.currentTenant?.name ?? "—";
   const firstName = user?.firstName ?? "χρήστη";
 
   return (
-    <main className="flex flex-col gap-8 px-4 py-8 sm:px-6 md:px-12 md:py-10">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-[#1C1516] sm:text-[28px]">Καλώς ήρθες, {firstName}</h1>
-          <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-[#6E6263]">
-            <span>
-              Διαχειριστής: <span className="font-semibold text-[#1C1516]">{tenantName}</span>
-            </span>
-            {subscriptionLabel ? (
-              <>
-                <span className="size-1 rounded-full bg-[#9C9293]" />
-                <span className="text-[#9C9293]">{subscriptionLabel} Συνδρομή</span>
-              </>
-            ) : null}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowCreate(true)}
-          className="inline-flex items-center gap-2 rounded-lg border border-[#EDE8E3] bg-[#C4993D] px-5 py-3 text-sm font-semibold text-white shadow-[0_4px_6px_rgba(196,153,61,0.2)] transition-colors hover:bg-[#B38935]"
-        >
-          <DashboardIcon name="plus" className="size-3.5 text-white" />
-          Νέα εκδήλωση
-        </button>
-      </div>
+    <main className="mx-auto w-full max-w-[1000px] px-4 pb-16 pt-10 sm:px-6 md:pt-12 lg:px-8">
+      <PageHeader
+        eyebrow={`Καλώς ήρθες, ${firstName}`}
+        title="Οι εκδηλώσεις σας"
+        description={
+          <>
+            Διαχειριστής: <span className="font-semibold text-ink">{tenantName}</span>
+            {subscriptionLabel ? <> · {subscriptionLabel} Συνδρομή</> : null}
+          </>
+        }
+        actions={<Button onClick={() => setShowCreate(true)}>Νέα εκδήλωση</Button>}
+      />
 
-      <div className="grid gap-5 md:grid-cols-3">
-        <StatCard
-          label="Συνολικές εκδηλώσεις"
-          value={events.length}
-          hint={`${stats.drafts} σε σχεδίαση • ${stats.completed} ολοκληρωμένες`}
-          icon="calendar-check"
-        />
-        <StatCard
-          label="Δημοσιευμένες προσκλήσεις"
-          value={stats.published}
-          hint="Ενεργά URL προσκλητηρίων"
-          icon="chrome"
-        />
-        <StatCard
-          label="Συνολικοί καλεσμένοι"
-          value={stats.totalGuests}
-          hint={`${stats.confirmedRsvps} Επιβεβαιωμένα RSVP`}
-          icon="users"
-        />
-      </div>
+      {!loading && events.length > 0 ? (
+        <p className="mt-8 text-[17px] leading-relaxed">
+          {count(events.length, "εκδήλωση", "εκδηλώσεις")}: {count(stats.published, "δημοσιευμένη", "δημοσιευμένες")} και{" "}
+          {stats.drafts} σε σχεδίαση. Συνολικά {count(stats.totalGuests, "καλεσμένος", "καλεσμένοι")},{" "}
+          {count(stats.confirmedRsvps, "επιβεβαιωμένο RSVP", "επιβεβαιωμένα RSVP")}.
+        </p>
+      ) : null}
 
-      <section className="overflow-hidden rounded-2xl border border-[#EDE8E3] bg-white shadow-[0_2px_8px_rgba(28,21,22,0.02)]">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#EDE8E3] p-5">
-          <h2 className="text-base font-semibold text-[#1C1516]">Οι Εκδηλώσεις σας</h2>
-          <div className="flex gap-2">
-            {(
-              [
-                ["all", "Όλες"],
-                ["active", "Ενεργές"],
-                ["drafts", "Πρόχειρες"],
-              ] as const
-            ).map(([key, label]) => (
+      <section aria-labelledby="events-title" className="mt-10 border-t border-rule">
+        <div className="flex flex-wrap items-center justify-between gap-4 py-4">
+          <h2 id="events-title" className="font-atelier text-[22px] text-burgundy-deep">
+            Λίστα εκδηλώσεων
+          </h2>
+          <div role="group" aria-label="Φίλτρο εκδηλώσεων" className="flex gap-5">
+            {FILTERS.map(([key, label]) => (
               <button
                 key={key}
                 type="button"
-                onClick={() => setFilter(key)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                  filter === key
-                    ? "bg-[#F9F8F6] font-semibold text-[#1C1516]"
-                    : "text-[#9C9293] hover:text-[#1C1516]"
+                aria-pressed={filter === key}
+                onClick={() => chooseFilter(key)}
+                className={`min-h-11 border-b-2 text-[15px] ${
+                  filter === key ? "border-gold font-semibold text-ink" : "border-transparent text-muted hover:text-ink"
                 }`}
               >
                 {label}
@@ -225,86 +159,41 @@ export default function DashboardPage() {
         </div>
 
         {loading ? (
-          <div className="flex items-center justify-center py-24">
-            <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
-          </div>
+          <Loading />
         ) : filteredEvents.length === 0 ? (
-          <div className="px-5 py-20 text-center">
-            <p className="font-display text-xl font-semibold text-[#1C1516]">Δεν υπάρχουν εκδηλώσεις</p>
-            <p className="mt-2 text-sm text-[#6E6263]">
+          <div className="border-t border-rule px-5 py-16 text-center">
+            <p className="font-atelier text-2xl text-burgundy-deep">Δεν υπάρχουν εκδηλώσεις</p>
+            <p className="mt-2 text-[15px] text-muted">
               {filter === "all"
                 ? "Δημιουργήστε την πρώτη σας ψηφιακή πρόσκληση."
                 : "Δεν βρέθηκαν εκδηλώσεις με αυτό το φίλτρο."}
             </p>
             {filter === "all" ? (
-              <button
-                type="button"
-                onClick={() => setShowCreate(true)}
-                className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#C4993D] px-5 py-3 text-sm font-semibold text-white"
-              >
-                <DashboardIcon name="plus" className="size-3.5 text-white" />
+              <Button className="mt-6" onClick={() => setShowCreate(true)}>
                 Νέα εκδήλωση
-              </button>
+              </Button>
             ) : null}
           </div>
         ) : (
-          <>
-            <div className="hidden overflow-x-auto lg:block">
-              <div className="grid grid-cols-[minmax(240px,1fr)_110px_140px_110px_130px_110px] gap-4 border-b border-[#EDE8E3] bg-[#F9F8F6] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-[#9C9293]">
-                <span>Όνομα εκδήλωσης</span>
-                <span>Τύπος</span>
-                <span>Ημερομηνία</span>
-                <span>Καλεσμένοι</span>
-                <span>Κατάσταση</span>
-                <span className="text-right">Ενέργειες</span>
-              </div>
-              {pageEvents.map((evt) => (
-                <EventRow
-                  key={evt.id}
-                  event={evt}
-                  formatShortDate={formatShortDate}
-                  formatEventId={formatEventId}
-                  packageBadge={packageBadge}
-                />
-              ))}
-            </div>
-
-            <div className="flex flex-col gap-3 p-4 lg:hidden">
-              {pageEvents.map((evt) => (
-                <EventCardMobile
-                  key={evt.id}
-                  event={evt}
-                  formatShortDate={formatShortDate}
-                  formatEventId={formatEventId}
-                  packageBadge={packageBadge}
-                />
-              ))}
-            </div>
-          </>
+          <ul className="border-t border-rule">
+            {pageEvents.map((evt) => (
+              <EventRow key={evt.id} event={evt} />
+            ))}
+          </ul>
         )}
 
-        {!loading && filteredEvents.length > 0 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EDE8E3] px-5 py-4 text-sm">
-            <p className="text-[#9C9293]">
+        {!loading && filteredEvents.length > PAGE_SIZE ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm">
+            <p className="text-muted">
               Εμφάνιση {pageEvents.length} από {filteredEvents.length} εκδηλώσεων
             </p>
             <div className="flex gap-4">
-              <button
-                type="button"
-                disabled={page === 0}
-                onClick={() => setPage((p) => p - 1)}
-                className="font-semibold text-[#9C9293] disabled:opacity-40 hover:text-[#1C1516]"
-              >
+              <Button variant="text" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                 Προηγούμενη
-              </button>
-              <button
-                type="button"
-                disabled={page >= pageCount - 1}
-                onClick={() => setPage((p) => p + 1)}
-                className="font-semibold text-[#1C1516] disabled:opacity-40"
-              >
+              </Button>
+              <Button variant="text" disabled={page >= pageCount - 1} onClick={() => setPage((p) => p + 1)}>
                 Επόμενη
-              </button>
+              </Button>
             </div>
           </div>
         ) : null}
@@ -315,7 +204,7 @@ export default function DashboardPage() {
           onClose={() => setShowCreate(false)}
           onCreated={() => {
             setShowCreate(false);
-            loadEvents();
+            setReloadKey((k) => k + 1);
           }}
         />
       ) : null}
@@ -323,160 +212,42 @@ export default function DashboardPage() {
   );
 }
 
-function StatCard({
-  label,
-  value,
-  hint,
-  icon,
-}: {
-  label: string;
-  value: number;
-  hint: string;
-  icon: "calendar-check" | "chrome" | "users";
-}) {
-  return (
-    <article className="rounded-xl border border-[#EDE8E3] bg-white p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium uppercase tracking-wide text-[#6E6263]">{label}</p>
-        <span className="rounded-lg bg-[#F9F8F6] p-2 text-[#6E6263]">
-          <DashboardIcon name={icon} className="size-4" />
-        </span>
-      </div>
-      <p className="mt-4 text-[28px] font-bold text-[#1C1516]">{value}</p>
-      <p className="mt-1 text-xs text-[#9C9293]">{hint}</p>
-    </article>
-  );
-}
-
-function EventRow({
-  event,
-  formatShortDate,
-  formatEventId,
-  packageBadge,
-}: {
-  event: EventSummary;
-  formatShortDate: (d: string | null) => string;
-  formatEventId: (id: string, createdAt: string) => string;
-  packageBadge: (name: string | null) => string | null;
-}) {
-  const typeStyle = EVENT_TYPE_STYLES[event.eventType] ?? EVENT_TYPE_STYLES.Custom;
-  const status = STATUS_STYLES[event.status] ?? STATUS_STYLES.Draft;
-  const badge = packageBadge(event.packageName);
+function EventRow({ event }: { event: EventSummary }) {
+  const status = STATUS[event.status] ?? STATUS.Draft;
+  const date = event.eventDate
+    ? new Date(event.eventDate).toLocaleDateString("el-GR", { day: "numeric", month: "long", year: "numeric" })
+    : "Χωρίς ημερομηνία";
 
   return (
-    <div className="grid grid-cols-[minmax(240px,1fr)_110px_140px_110px_130px_110px] items-center gap-4 border-b border-[#EDE8E3] px-5 py-3.5 last:border-b-0">
+    <li className="grid gap-x-8 gap-y-2 border-b border-rule py-5 md:grid-cols-[1fr_auto] md:items-center">
       <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-2">
-          <p className="truncate text-[15px] font-semibold text-[#1C1516]">{event.title}</p>
-          {badge ? (
-            <span className="shrink-0 rounded border border-[#EADFCB] bg-[#FAF3DF] px-1.5 py-0.5 text-[10px] font-semibold text-[#C4993D]">
-              {badge}
-            </span>
+        <Link
+          href={`/dashboard/events/${event.id}`}
+          className="font-atelier text-[26px] leading-tight text-burgundy-deep [overflow-wrap:anywhere] hover:text-burgundy hover:underline"
+        >
+          {event.title}
+        </Link>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted">
+          <span>{EVENT_TYPE_LABELS[event.eventType] ?? event.eventType}</span>
+          <span aria-hidden>·</span>
+          <span>{date}</span>
+          <span aria-hidden>·</span>
+          <span>{event.guestCount ?? 0} άτομα</span>
+          {event.packageName ? (
+            <>
+              <span aria-hidden>·</span>
+              <span>{event.packageName}</span>
+            </>
           ) : null}
-        </div>
-        <p className="mt-1 text-xs text-[#9C9293]">ID: {formatEventId(event.id, event.createdAt)}</p>
+        </p>
       </div>
-
-      <div>
-        <span className={`inline-flex rounded-md px-2.5 py-1 text-[11px] font-bold ${typeStyle.chip} ${typeStyle.text}`}>
-          {EVENT_TYPE_LABELS[event.eventType] ?? event.eventType.toUpperCase()}
-        </span>
-      </div>
-
-      <div className="flex items-center gap-2 text-[13px] font-medium text-[#6E6263]">
-        <DashboardIcon name="calendar" className="size-3.5" />
-        {formatShortDate(event.eventDate)}
-      </div>
-
-      <div className="flex items-center gap-2 text-[13px] text-[#6E6263]">
-        <DashboardIcon name="users" className="size-3.5" />
-        <span className="font-semibold">{event.guestCount ?? 0}</span>
-        <span className="font-normal text-[#9C9293]">άτομα</span>
-      </div>
-
-      <div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.pill} ${status.text}`}>
-          <span className={`size-1.5 rounded-full ${status.dot}`} />
-          {status.label}
-        </span>
-      </div>
-
-      <div className="flex justify-end gap-2">
-        <Link
-          href={`/dashboard/events/${event.id}/editor`}
-          className="rounded-md bg-[#F9F8F6] p-2 text-[#6E6263] transition-colors hover:text-[#1C1516]"
-          aria-label="Επεξεργασία"
-        >
-          <DashboardIcon name="edit" className="size-3.5" />
-        </Link>
-        <Link
-          href={`/dashboard/events/${event.id}`}
-          className="rounded-md bg-[#F9F8F6] p-2 text-[#6E6263] transition-colors hover:text-[#1C1516]"
-          aria-label="Ρυθμίσεις εκδήλωσης"
-        >
-          <DashboardIcon name="settings-row" className="size-3.5" />
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <StatusPill tone={status.tone}>{status.label}</StatusPill>
+        <Link href={`/dashboard/events/${event.id}/editor`} className={buttonClass("text", "px-0")}>
+          Επεξεργασία πρόσκλησης
         </Link>
       </div>
-    </div>
-  );
-}
-
-function EventCardMobile({
-  event,
-  formatShortDate,
-  formatEventId,
-  packageBadge,
-}: {
-  event: EventSummary;
-  formatShortDate: (d: string | null) => string;
-  formatEventId: (id: string, createdAt: string) => string;
-  packageBadge: (name: string | null) => string | null;
-}) {
-  const typeStyle = EVENT_TYPE_STYLES[event.eventType] ?? EVENT_TYPE_STYLES.Custom;
-  const status = STATUS_STYLES[event.status] ?? STATUS_STYLES.Draft;
-  const badge = packageBadge(event.packageName);
-
-  return (
-    <article className="rounded-xl border border-[#EDE8E3] p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-semibold text-[#1C1516]">{event.title}</h3>
-            {badge ? (
-              <span className="rounded border border-[#EADFCB] bg-[#FAF3DF] px-1.5 py-0.5 text-[10px] font-semibold text-[#C4993D]">
-                {badge}
-              </span>
-            ) : null}
-          </div>
-          <p className="mt-1 text-xs text-[#9C9293]">ID: {formatEventId(event.id, event.createdAt)}</p>
-        </div>
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.pill} ${status.text}`}>
-          <span className={`size-1.5 rounded-full ${status.dot}`} />
-          {status.label}
-        </span>
-      </div>
-      <div className="mt-3 flex flex-wrap gap-2 text-sm text-[#6E6263]">
-        <span className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${typeStyle.chip} ${typeStyle.text}`}>
-          {EVENT_TYPE_LABELS[event.eventType] ?? event.eventType}
-        </span>
-        <span>{formatShortDate(event.eventDate)}</span>
-        <span>{event.guestCount ?? 0} καλεσμένοι</span>
-      </div>
-      <div className="mt-4 flex gap-2">
-        <Link
-          href={`/dashboard/events/${event.id}/editor`}
-          className="flex-1 rounded-lg border border-[#EDE8E3] py-2 text-center text-sm font-medium"
-        >
-          Επεξεργασία
-        </Link>
-        <Link
-          href={`/dashboard/events/${event.id}`}
-          className="flex-1 rounded-lg bg-[#3A1112] py-2 text-center text-sm font-medium text-white"
-        >
-          Ρυθμίσεις
-        </Link>
-      </div>
-    </article>
+    </li>
   );
 }
 
@@ -523,9 +294,6 @@ function CreateEventModal({
     }
   };
 
-  const inputClass =
-    "w-full rounded-lg border border-[#EDE8E3] bg-white px-3.5 py-2.5 text-sm text-[#1C1516] placeholder:text-[#9C9293] outline-none focus:border-[#C4993D] focus:ring-1 focus:ring-[#C4993D]";
-
   const eventTypeOptions: Record<string, string> = {
     Wedding: "Γάμος",
     Baptism: "Βάπτιση",
@@ -536,27 +304,31 @@ function CreateEventModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4">
-      <div className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[#EDE8E3] bg-white p-5 shadow-lg sm:p-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-event-title"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto border border-rule bg-card p-5 sm:p-8"
+      >
         <div className="mb-6 flex items-center justify-between">
-          <h2 className="font-display text-xl font-semibold text-[#1C1516]">Νέα εκδήλωση</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-lg text-[#9C9293] hover:text-[#1C1516]"
-          >
-            ✕
-          </button>
+          <h2 id="create-event-title" className="font-atelier text-[28px] text-burgundy-deep">
+            Νέα εκδήλωση
+          </h2>
+          <Button variant="text" onClick={onClose}>
+            Κλείσιμο
+          </Button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {error ? (
-            <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+            <Notice tone="danger">{error}</Notice>
           ) : null}
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Τίτλος</label>
+            <label htmlFor="new-event-title" className="mb-1.5 block text-sm font-medium text-ink">Τίτλος</label>
             <input
+              id="new-event-title"
               type="text"
               required
               value={form.title}
@@ -567,8 +339,9 @@ function CreateEventModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Τύπος εκδήλωσης</label>
+            <label htmlFor="new-event-type" className="mb-1.5 block text-sm font-medium text-ink">Τύπος εκδήλωσης</label>
             <select
+              id="new-event-type"
               value={form.eventType}
               onChange={(e) => update("eventType", e.target.value)}
               className={inputClass}
@@ -582,8 +355,9 @@ function CreateEventModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">Ημερομηνία</label>
+            <label htmlFor="new-event-date" className="mb-1.5 block text-sm font-medium text-ink">Ημερομηνία</label>
             <input
+              id="new-event-date"
               type="datetime-local"
               value={form.eventDate}
               onChange={(e) => update("eventDate", e.target.value)}
@@ -592,10 +366,11 @@ function CreateEventModal({
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-[#1C1516]">
-              Περιγραφή <span className="font-normal text-[#9C9293]">(προαιρετικό)</span>
+            <label htmlFor="new-event-description" className="mb-1.5 block text-sm font-medium text-ink">
+              Περιγραφή <span className="font-normal text-muted">(προαιρετικό)</span>
             </label>
             <textarea
+              id="new-event-description"
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
               rows={3}
@@ -605,20 +380,12 @@ function CreateEventModal({
           </div>
 
           <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 rounded-lg border border-[#EDE8E3] px-4 py-2.5 text-sm font-medium text-[#1C1516] hover:bg-[#F9F8F6]"
-            >
+            <Button variant="outline" className="flex-1" onClick={onClose}>
               Ακύρωση
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex-1 rounded-lg bg-[#C4993D] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#B38935] disabled:opacity-50"
-            >
+            </Button>
+            <Button type="submit" className="flex-1" disabled={submitting}>
               {submitting ? "Δημιουργία..." : "Δημιουργία"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

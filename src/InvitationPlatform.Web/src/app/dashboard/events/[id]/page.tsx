@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { DashboardIcon } from "@/components/dashboard/dashboard-icons";
-import { EventDetailTabs } from "@/components/dashboard/event-detail-tabs";
 import { EventManageSections } from "@/components/dashboard/event-manage-sections";
+import { Button, LedgerSection, Loading, Notice, ProgressBar, StatusPill, WaxSeal, buttonClass } from "@/components/atelier/ui";
 import { api, ApiError, getApiErrorMessage } from "@/lib/api";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
@@ -53,7 +52,23 @@ interface EventDetail {
 interface RsvpStats {
   totalGuests: number;
   confirmed: number;
+  declined: number;
   pending: number;
+}
+
+interface PackageState {
+  name: string | null;
+  tier: string | null;
+  maxPeople: number | null;
+  expiresAt: string | null;
+}
+
+interface Overview {
+  event: EventDetail;
+  stats: RsvpStats | null;
+  peopleInvited: number;
+  hasInvitation: boolean;
+  pkg: PackageState;
 }
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
@@ -91,70 +106,103 @@ const PERSON_ROLE_LABELS: Record<string, string> = {
   Custom: "Άλλο",
 };
 
-const STATUS_STYLES: Record<string, { label: string; pill: string; dot: string; text: string }> = {
-  Published: {
-    label: "Δημοσιευμένη",
-    pill: "bg-[#E3F3EA]",
-    dot: "bg-[#1B5E3A]",
-    text: "text-[#1B5E3A]",
-  },
-  Draft: {
-    label: "Πρόχειρη",
-    pill: "bg-[#F0ECE6]",
-    dot: "bg-[#9C9293]",
-    text: "text-[#5E5654]",
-  },
-  Archived: {
-    label: "Αρχειοθετημένη",
-    pill: "bg-[#F0ECE6]",
-    dot: "bg-[#9C9293]",
-    text: "text-[#5E5654]",
-  },
+const STATUS: Record<string, { label: string; tone: "ok" | "neutral" }> = {
+  Published: { label: "Δημοσιευμένη", tone: "ok" },
+  Draft: { label: "Πρόχειρη", tone: "neutral" },
+  Archived: { label: "Αρχειοθετημένη", tone: "neutral" },
 };
+
+const NEXT_TIER: Record<string, string | undefined> = { Free: "Silver", Silver: "Gold", Gold: "Platinum" };
 
 /** Guest photo uploads are hidden at launch; matches the API setting Media:GuestUploadsEnabled. */
 const GUEST_UPLOADS_ENABLED = process.env.NEXT_PUBLIC_GUEST_UPLOADS_ENABLED === "true";
 
+/** Everything the overview shows, from the existing endpoints. Optional parts fall back to null. */
+async function loadOverview(eventId: string): Promise<Overview> {
+  const [event, stats, guests, features, subscription, hasInvitation] = await Promise.all([
+    api<EventDetail>(`/api/v1/events/${eventId}`),
+    api<RsvpStats>(`/api/v1/events/${eventId}/rsvps/statistics`).catch(() => null),
+    api<{ allowedPlusOnes: number }[]>(`/api/v1/events/${eventId}/guests`).catch(() => [] as { allowedPlusOnes: number }[]),
+    api<{ packageTier: string | null; packageName: string | null; features: Record<string, { integerValue: number | null }> }>(
+      `/api/v1/subscriptions/event/${eventId}/features`
+    ).catch(() => null),
+    api<{ expiresAt: string | null }>(`/api/v1/subscriptions/event/${eventId}`).catch(() => null),
+    api(`/api/v1/events/${eventId}/invitation`).then(
+      () => true,
+      () => false
+    ),
+  ]);
+  // Same count the API enforces: each guest plus the companions they may bring.
+  const peopleInvited = guests.reduce((sum, g) => sum + 1 + Math.max(0, g.allowedPlusOnes ?? 0), 0);
+  const maxPeople = features?.features?.max_guests?.integerValue ?? null;
+  return {
+    event,
+    stats,
+    peopleInvited,
+    hasInvitation,
+    pkg: {
+      name: features?.packageName ?? null,
+      tier: features?.packageTier ?? null,
+      maxPeople: maxPeople === -1 ? null : maxPeople,
+      expiresAt: subscription?.expiresAt ?? event.expiresAt,
+    },
+  };
+}
+
+function daysUntil(iso: string | null): number | null {
+  if (!iso) return null;
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const day = new Date(iso);
+  day.setHours(0, 0, 0, 0);
+  return Math.round((day.getTime() - start.getTime()) / 86_400_000);
+}
+
+function countdown(days: number | null): string | null {
+  if (days === null) return null;
+  if (days > 1) return `σε ${days} ημέρες`;
+  if (days === 1) return "αύριο";
+  if (days === 0) return "σήμερα";
+  return null;
+}
+
+/** "Μαρία & Γιώργος" → "Μ&Γ"; otherwise the first letter. */
+function monogram(title: string): string {
+  const parts = title.split("&").map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) return `${parts[0].charAt(0)}&${parts[1].charAt(0)}`;
+  return title.trim().charAt(0).toUpperCase() || "Y";
+}
+
+const longDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("el-GR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
 export default function EventDetailPage() {
   const params = useParams();
   const router = useRouter();
-  const [event, setEvent] = useState<EventDetail | null>(null);
-  const [stats, setStats] = useState<RsvpStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const eventId = params.id as string;
+  const [data, setData] = useState<Overview | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [publishError, setPublishError] = useState("");
   const [publishSlug, setPublishSlug] = useState<string | null>(null);
   const [showManage, setShowManage] = useState(false);
-
-  const eventId = params.id as string;
-
-  const loadEvent = useCallback(async () => {
-    try {
-      const [data, rsvpStats] = await Promise.all([
-        api<EventDetail>(`/api/v1/events/${eventId}`),
-        api<{
-          totalGuests: number;
-          confirmed: number;
-          pending: number;
-        }>(`/api/v1/events/${eventId}/rsvps/statistics`).catch(() => null),
-      ]);
-      setEvent(data);
-      if (rsvpStats) {
-        setStats({
-          totalGuests: rsvpStats.totalGuests,
-          confirmed: rsvpStats.confirmed,
-          pending: rsvpStats.pending,
-        });
-      }
-    } catch {
-      router.push("/dashboard");
-    } finally {
-      setLoading(false);
-    }
-  }, [eventId, router]);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
-    loadEvent();
-  }, [loadEvent]);
+    let cancelled = false;
+    loadOverview(eventId).then(
+      (overview) => {
+        if (!cancelled) setData(overview);
+      },
+      () => {
+        if (!cancelled) router.push("/dashboard");
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, reloadKey, router]);
+
+  const reload = () => setReloadKey((k) => k + 1);
 
   const handlePublish = async () => {
     setPublishError("");
@@ -169,17 +217,12 @@ export default function EventDetailPage() {
         }
         throw err;
       }
-      const result = await api<{ slug: string }>(
-        `/api/v1/events/${eventId}/invitation/publish`,
-        { method: "POST" }
-      );
+      const result = await api<{ slug: string }>(`/api/v1/events/${eventId}/invitation/publish`, { method: "POST" });
       setPublishSlug(result.slug);
-      await loadEvent();
+      reload();
     } catch (err) {
       if (err instanceof ApiError) {
-        setPublishError(
-          getApiErrorMessage(err, "Η δημοσίευση απέτυχε. Επιλέξτε πρότυπο στον επεξεργαστή πρώτα.")
-        );
+        setPublishError(getApiErrorMessage(err, "Η δημοσίευση απέτυχε. Επιλέξτε πρότυπο στον επεξεργαστή πρώτα."));
       } else {
         setPublishError("Η δημοσίευση απέτυχε.");
       }
@@ -195,9 +238,7 @@ export default function EventDetailPage() {
   const downloadQr = async (target: "invitation" | "upload") => {
     try {
       const qs = target === "upload" ? "?target=upload" : "";
-      const res = await fetch(`${API_BASE}/api/v1/events/${eventId}/qr${qs}`, {
-        credentials: "include",
-      });
+      const res = await fetch(`${API_BASE}/api/v1/events/${eventId}/qr${qs}`, { credentials: "include" });
       if (!res.ok) throw new Error();
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -215,274 +256,294 @@ export default function EventDetailPage() {
     }
   };
 
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return "—";
-    return new Date(dateStr).toLocaleDateString("el-GR", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
+  if (!data) return <Loading />;
 
-  const summarizeVenues = (venues: Venue[]) => {
-    if (venues.length === 0) return "Καμία καταχωρημένη";
-    const labels = venues.map((v) => VENUE_TYPE_LABELS[v.venueType] ?? v.venueType);
-    const unique = [...new Set(labels)];
-    return `${venues.length} καταχωρημένες (${unique.join(", ")})`;
-  };
-
-  const summarizePersons = (persons: Person[]) => {
-    if (persons.length === 0) return "Κανένα καταχωρημένο";
-    const roles = persons.map((p) => PERSON_ROLE_LABELS[p.role] ?? p.role);
-    const unique = [...new Set(roles)].slice(0, 3);
-    return `${persons.length} (${unique.join(", ")}${roles.length > unique.length ? "…" : ""})`;
-  };
-
-  if (loading) {
-    return (
-      <div className="flex flex-1 items-center justify-center py-32">
-        <div className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
-      </div>
-    );
-  }
-
-  if (!event) return null;
-
-  const status = STATUS_STYLES[event.status] ?? STATUS_STYLES.Draft;
+  const { event, stats, pkg, peopleInvited, hasInvitation } = data;
+  const status = STATUS[event.status] ?? STATUS.Draft;
   const slug = publishSlug ?? event.slug;
   const publicUrl = slug ? `${PUBLIC_BASE.replace(/\/$/, "")}/e/${slug}` : null;
+  const published = event.status === "Published";
+  const venues = [...event.venues].sort((a, b) => a.sortOrder - b.sortOrder);
+  const when = countdown(daysUntil(event.eventDate));
+  const subtitle = [event.eventDate ? longDate(event.eventDate) : null, venues[0]?.name].filter(Boolean).join(", ");
+  const nextTier = pkg.tier ? NEXT_TIER[pkg.tier] : undefined;
+
+  const copyLink = async () => {
+    if (!publicUrl) return;
+    await navigator.clipboard.writeText(publicUrl);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2500);
+  };
+
+  const confirmed = stats?.confirmed ?? 0;
+  const declined = stats?.declined ?? 0;
+  const pending = stats?.pending ?? 0;
+  const textLink = buttonClass("text", "min-h-0 px-0");
 
   return (
-    <main className="flex flex-col gap-8 px-4 py-8 sm:px-6 md:px-12 md:py-10">
-      <section className="flex flex-col gap-4">
-        <nav className="flex items-center gap-2 text-[13px]">
-          <Link href="/dashboard" className="font-medium text-[#9C9293] hover:text-[#1C1516]">
-            Εκδηλώσεις
-          </Link>
-          <DashboardIcon name="chevron-right" className="size-3 text-[#9C9293]" />
-          <span className="font-semibold text-[#1C1516]">{event.title}</span>
-        </nav>
-
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <h1 className="font-display text-2xl text-[#1C1516] sm:text-4xl">{event.title}</h1>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.pill} ${status.text}`}
-            >
-              <span className={`size-1.5 rounded-full ${status.dot}`} />
-              {status.label}
-            </span>
+    <main className="mx-auto w-full max-w-[1000px] px-4 pb-16 pt-10 sm:px-6 md:pt-12 lg:px-8">
+      <header className="mb-9 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap items-center gap-3 text-sm text-muted">
+            <span>{EVENT_TYPE_LABELS[event.eventType] ?? event.eventType}</span>
+            <StatusPill tone={status.tone}>{status.label}</StatusPill>
           </div>
-          <div className="flex items-center gap-2 text-sm font-medium text-[#6E6263]">
-            <DashboardIcon name="calendar" className="size-4" />
-            {formatDate(event.eventDate)}
-          </div>
+          <h1 className="font-atelier text-[40px] leading-[1.05] text-burgundy-deep [overflow-wrap:anywhere] sm:text-[58px]">
+            {event.title}
+          </h1>
+          {subtitle ? <p className="mt-2.5 text-[17px] text-muted">{subtitle}</p> : null}
         </div>
-      </section>
+        {when ? <p className="font-atelier text-[26px] italic text-burgundy">{when}</p> : null}
+      </header>
 
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#EDE8E3] bg-white p-3">
-        <div className="flex flex-wrap gap-3">
-          {event.status === "Draft" ? (
-            <button
-              type="button"
-              onClick={handlePublish}
-              className="inline-flex items-center gap-2 rounded-md border border-[#C4993D] bg-[#FAF3DF] px-4 py-2 text-[13px] font-semibold text-[#8A661C]"
+      {!published ? (
+        <section
+          aria-labelledby="publish-title"
+          className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-4 border border-rule bg-card px-5 py-5 sm:px-6"
+        >
+          <WaxSeal text={monogram(event.title)} />
+          <div className="min-w-0 flex-[1_1_260px]">
+            <h2 id="publish-title" className="text-[17px] font-semibold">
+              Η πρόσκληση δεν έχει δημοσιευτεί ακόμα
+            </h2>
+            <p className="mt-0.5 text-[15px] text-muted">Μόλις τη δημοσιεύσετε, ο σύνδεσμος ανοίγει για τους καλεσμένους.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              variant="outline"
+              href={slug ? `/e/${slug}` : `/dashboard/events/${eventId}/editor`}
+              target={slug ? "_blank" : undefined}
             >
-              Δημοσίευση
-            </button>
-          ) : null}
+              Προεπισκόπηση
+            </Button>
+            <Button onClick={handlePublish}>Δημοσίευση πρόσκλησης</Button>
+          </div>
+        </section>
+      ) : null}
+
+      {publishError ? (
+        <Notice tone="danger" className="mb-3">
+          {publishError}{" "}
+          <Link href={`/dashboard/events/${eventId}/editor`} className="font-semibold underline">
+            Άνοιγμα επεξεργαστή
+          </Link>
+        </Notice>
+      ) : null}
+      {publishSlug ? (
+        <Notice tone="ok" className="mb-3">
+          Δημοσιεύτηκε:{" "}
+          <Link href={`/e/${publishSlug}`} target="_blank" className="font-semibold underline">
+            /e/{publishSlug}
+          </Link>
+        </Notice>
+      ) : null}
+
+      <LedgerSection id="next-steps" label="Τα επόμενα βήματα" className="mt-6">
+        <ul className="flex flex-col gap-3 text-base leading-normal">
+          <StepRow
+            done={hasInvitation || published}
+            label="Πρότυπο και κείμενο"
+            action={<Link href={`/dashboard/events/${eventId}/editor`}>Επιλογή προτύπου</Link>}
+          />
+          <StepRow
+            done={venues.length > 0}
+            label={venues.length > 0 ? `Τοποθεσίες: ${venues.map((v) => v.name).join(", ")}` : "Τοποθεσίες"}
+            action={
+              <button type="button" onClick={() => setShowManage(true)}>
+                Προσθήκη τοποθεσίας
+              </button>
+            }
+          />
+          <StepRow
+            done={(stats?.totalGuests ?? 0) > 0}
+            label={(stats?.totalGuests ?? 0) > 0 ? `Καλεσμένοι: ${stats?.totalGuests}` : "Λίστα καλεσμένων"}
+            action={<Link href={`/dashboard/events/${eventId}/guests`}>Εισαγωγή καλεσμένων</Link>}
+          />
+          <StepRow
+            done={false}
+            label="Αποστολή συνδέσμου"
+            action={
+              publicUrl && published ? (
+                <button type="button" onClick={copyLink} aria-live="polite">
+                  {copied ? "Αντιγράφηκε" : "Αντιγραφή συνδέσμου"}
+                </button>
+              ) : null
+            }
+            pendingText="Μετά τη δημοσίευση"
+          />
+        </ul>
+      </LedgerSection>
+
+      <LedgerSection id="answers" label="Απαντήσεις">
+        <p className="mb-3.5 text-[17px] leading-relaxed">
+          {confirmed} έρχονται, {declined} δεν μπορούν και {pending} από τους {stats?.totalGuests ?? 0} καλεσμένους δεν έχουν
+          απαντήσει ακόμα.
+        </p>
+        <div
+          role="img"
+          aria-label={`${confirmed} έρχονται, ${declined} δεν μπορούν, ${pending} δεν έχουν απαντήσει`}
+          className="flex h-2.5 bg-band"
+        >
+          <div className="bg-burgundy" style={{ flexGrow: confirmed }} />
+          <div className="bg-leader" style={{ flexGrow: declined }} />
+          <div style={{ flexGrow: confirmed + declined + pending === 0 ? 1 : pending }} />
+        </div>
+        <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
+          <Link href={`/dashboard/events/${eventId}/rsvps`} className={textLink}>
+            Όλες οι απαντήσεις
+          </Link>
+          <Link href={`/dashboard/events/${eventId}/wishes`} className={textLink}>
+            Ευχές
+          </Link>
+        </p>
+      </LedgerSection>
+
+      <LedgerSection id="package" label="Πακέτο">
+        <p className="mb-3 text-[17px] leading-relaxed">
+          {pkg.name ?? "Δεν υπάρχει ενεργό πακέτο"}
+          {pkg.maxPeople !== null ? `, ${peopleInvited} από ${pkg.maxPeople} άτομα.` : `, ${peopleInvited} άτομα.`}
+          {pkg.expiresAt
+            ? ` Η πρόσκληση μένει ενεργή έως ${new Date(pkg.expiresAt).toLocaleDateString("el-GR", {
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}.`
+            : null}
+        </p>
+        {pkg.maxPeople !== null ? (
+          <ProgressBar
+            value={peopleInvited}
+            max={pkg.maxPeople}
+            label={`${peopleInvited} από ${pkg.maxPeople} άτομα`}
+            className="mb-3 max-w-md"
+          />
+        ) : null}
+        <p className="text-[15px]">
+          <Link href={`/dashboard/events/${eventId}/pricing`} className={textLink}>
+            {!pkg.tier ? "Επιλογή πακέτου" : nextTier ? `Αναβάθμιση σε ${nextTier}` : "Λεπτομέρειες πακέτου"}
+          </Link>
+        </p>
+      </LedgerSection>
+
+      <LedgerSection id="details" label="Λεπτομέρειες">
+        <dl className="flex flex-col gap-3 text-[15px]">
+          <DetailRow label="Γλώσσα" value={LOCALE_LABELS[event.locale] ?? event.locale} />
+          <DetailRow
+            label="Ψηφιακός σύνδεσμος"
+            value={
+              publicUrl ? (
+                <a
+                  href={publicUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-burgundy underline [overflow-wrap:anywhere]"
+                >
+                  {publicUrl.replace(/^https?:\/\//, "")}
+                </a>
+              ) : (
+                <span className="text-muted">Δεν έχει δημοσιευτεί ακόμα</span>
+              )
+            }
+          />
+          <DetailRow
+            label="Τοποθεσίες"
+            value={
+              venues.length ? venues.map((v) => VENUE_TYPE_LABELS[v.venueType] ?? v.venueType).join(", ") : "Καμία καταχωρημένη"
+            }
+          />
+          <DetailRow
+            label="Πρόσωπα"
+            value={
+              event.persons.length
+                ? event.persons.map((p) => `${p.displayName} (${PERSON_ROLE_LABELS[p.role] ?? p.role})`).join(", ")
+                : "Κανένα καταχωρημένο"
+            }
+          />
+        </dl>
+        {event.description ? (
+          <p className="mt-5 whitespace-pre-wrap text-[15px] leading-relaxed text-muted">{event.description}</p>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => setShowManage((v) => !v)}
+          aria-expanded={showManage}
+          className={buttonClass("text", "mt-4 px-0")}
+        >
+          {showManage ? "Απόκρυψη διαχείρισης τοποθεσιών & προσώπων" : "Διαχείριση τοποθεσιών & προσώπων"}
+        </button>
+        {showManage ? <EventManageSections eventId={eventId} event={event} onUpdated={reload} /> : null}
+      </LedgerSection>
+
+      <LedgerSection id="tools" label="Εργαλεία">
+        <div className="flex flex-wrap gap-3">
           {slug ? (
             <>
-              <Link
-                href={`/e/${slug}`}
-                target="_blank"
-                className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
-              >
-                <DashboardIcon name="eye" className="size-3.5" />
-                Προεπισκόπηση
-              </Link>
-              <button
-                type="button"
-                onClick={() => downloadQr("invitation")}
-                className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
-              >
-                <DashboardIcon name="qr-code" className="size-3.5" />
+              <Button variant="outline" href={`/e/${slug}`} target="_blank">
+                Προβολή πρόσκλησης
+              </Button>
+              <Button variant="outline" onClick={() => downloadQr("invitation")}>
                 QR πρόσκλησης
-              </button>
+              </Button>
               {GUEST_UPLOADS_ENABLED ? (
-                <button
-                  type="button"
-                  onClick={() => downloadQr("upload")}
-                  className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
-                >
-                  <DashboardIcon name="images" className="size-3.5" />
+                <Button variant="outline" onClick={() => downloadQr("upload")}>
                   QR φωτογραφιών
-                </button>
+                </Button>
               ) : null}
             </>
           ) : null}
-          <Link
-            href={`/dashboard/events/${eventId}/editor`}
-            className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
-          >
-            <DashboardIcon name="edit" className="size-3.5" />
-            Επεξεργασία πρόσκλησης
-          </Link>
-          <Link
-            href={`/dashboard/events/${eventId}/seating`}
-            className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
-          >
-            <DashboardIcon name="users" className="size-3.5" />
-            Τραπέζια
-          </Link>
+          <Button variant="outline" href={`/dashboard/events/${eventId}/gallery`}>
+            Γκαλερί
+          </Button>
         </div>
         <button
           type="button"
           onClick={handleDelete}
-          className="inline-flex items-center gap-2 rounded-md bg-[#FDF2F2] px-4 py-2 text-[13px] font-semibold text-[#C43D41]"
+          className="mt-6 min-h-11 text-[15px] font-semibold text-danger underline underline-offset-4"
         >
-          <DashboardIcon name="trash" className="size-3.5" />
-          Διαγραφή
+          Διαγραφή εκδήλωσης
         </button>
-      </section>
-
-      {publishError ? (
-        <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-          {publishError}{" "}
-          <Link href={`/dashboard/events/${eventId}/editor`} className="font-medium underline">
-            Άνοιγμα επεξεργαστή
-          </Link>
-        </div>
-      ) : null}
-      {publishSlug ? (
-        <div className="rounded-lg bg-[#E3F3EA] px-4 py-3 text-sm text-[#1B5E3A]">
-          Δημοσιεύτηκε:{" "}
-          <Link href={`/e/${publishSlug}`} target="_blank" className="font-medium underline">
-            /e/{publishSlug}
-          </Link>
-        </div>
-      ) : null}
-
-      <EventDetailTabs eventId={eventId} guestCount={stats?.totalGuests ?? 0} />
-
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-        <section className="min-w-0 flex-1">
-          <h2 className="mb-4 text-[13px] font-semibold uppercase tracking-wide text-[#9C9293]">
-            Λεπτομέρειες πρόσκλησης
-          </h2>
-          <div className="overflow-hidden rounded-xl border border-[#EDE8E3]">
-            <InfoRow icon="heart" label="Τύπος Εκδήλωσης" value={EVENT_TYPE_LABELS[event.eventType] ?? event.eventType} />
-            <InfoRow icon="languages" label="Γλώσσα" value={LOCALE_LABELS[event.locale] ?? event.locale} />
-            <InfoRow
-              icon="link"
-              label="Ψηφιακός Σύνδεσμος"
-              value={
-                publicUrl ? (
-                  <a href={publicUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#C4993D] underline">
-                    {publicUrl.replace(/^https?:\/\//, "")}
-                  </a>
-                ) : (
-                  <span className="text-[#9C9293]">Δεν έχει δημοσιευτεί ακόμα</span>
-                )
-              }
-            />
-            <InfoRow icon="map-pin" label="Τοποθεσίες" value={summarizeVenues(event.venues)} />
-            <InfoRow icon="user" label="Πρόσωπα" value={summarizePersons(event.persons)} border={false} />
-          </div>
-
-          {event.description ? (
-            <div className="mt-6 rounded-xl border border-[#EDE8E3] bg-white p-5">
-              <h3 className="text-sm font-semibold text-[#1C1516]">Περιγραφή</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[#6E6263] whitespace-pre-wrap">{event.description}</p>
-            </div>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => setShowManage((v) => !v)}
-            className="mt-6 text-sm font-medium text-[#C4993D] hover:underline"
-          >
-            {showManage ? "Απόκρυψη διαχείρισης τοποθεσιών & προσώπων" : "Διαχείριση τοποθεσιών & προσώπων"}
-          </button>
-          {showManage ? (
-            <EventManageSections eventId={eventId} event={event} onUpdated={loadEvent} />
-          ) : null}
-        </section>
-
-        <aside className="w-full shrink-0 rounded-xl border border-[#EDE8E3] bg-white p-6 shadow-[0_2px_6px_rgba(28,21,22,0.02)] lg:w-[340px]">
-          <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#9C9293]">Κατάσταση RSVP</h2>
-          <div className="mt-6 flex flex-col gap-4">
-            <StatLine dotClass="bg-[#1B5E3A]" label="Επιβεβαιωμένοι" value={stats?.confirmed ?? 0} />
-            <StatLine dotClass="bg-[#C4993D]" label="Σε αναμονή" value={stats?.pending ?? 0} />
-            <div className="h-px bg-[#EDE8E3]" />
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold text-[#1C1516]">Σύνολο καλεσμένων</span>
-              <span className="text-lg font-bold text-[#1C1516]">{stats?.totalGuests ?? 0}</span>
-            </div>
-          </div>
-          <Link
-            href={`/dashboard/events/${eventId}/rsvps`}
-            className="mt-6 block text-center text-sm font-medium text-[#C4993D] hover:underline"
-          >
-            Προβολή απαντήσεων →
-          </Link>
-          <Link
-            href={`/dashboard/events/${eventId}/wishes`}
-            className="mt-3 block text-center text-sm font-medium text-[#C4993D] hover:underline"
-          >
-            Προβολή ευχών →
-          </Link>
-        </aside>
-      </div>
+      </LedgerSection>
     </main>
   );
 }
 
-function InfoRow({
-  icon,
+/** One "next step" with a dotted leader; a finished step reads "Ολοκληρώθηκε" instead of an action. */
+function StepRow({
+  done,
   label,
-  value,
-  border = true,
+  action,
+  pendingText,
 }: {
-  icon: "heart" | "languages" | "link" | "map-pin" | "user";
+  done: boolean;
   label: string;
-  value: ReactNode;
-  border?: boolean;
+  action: ReactNode;
+  pendingText?: string;
 }) {
   return (
-    <div
-      className={`flex items-center justify-between gap-4 bg-white px-5 py-5 ${
-        border ? "border-b border-[#EDE8E3]" : ""
-      }`}
-    >
-      <div className="flex items-center gap-3 text-sm font-medium text-[#6E6263]">
-        <DashboardIcon name={icon} className="size-4 shrink-0" />
-        {label}
-      </div>
-      <div className="text-right text-sm font-semibold text-[#1C1516]">{value}</div>
-    </div>
+    <li className={`flex items-baseline ${done ? "text-muted" : "font-semibold"}`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">{label}</span>
+      <span aria-hidden className="leader" />
+      <span className="shrink-0 text-right">
+        {done ? (
+          "Ολοκληρώθηκε"
+        ) : action ? (
+          <span className="text-burgundy underline decoration-gold underline-offset-4 hover:decoration-burgundy [&>button]:font-semibold">
+            {action}
+          </span>
+        ) : (
+          <span className="font-normal text-muted">{pendingText}</span>
+        )}
+      </span>
+    </li>
   );
 }
 
-function StatLine({
-  dotClass,
-  label,
-  value,
-}: {
-  dotClass: string;
-  label: string;
-  value: number;
-}) {
+function DetailRow({ label, value }: { label: string; value: ReactNode }) {
   return (
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2 text-sm font-medium text-[#6E6263]">
-        <span className={`size-2 rounded-full ${dotClass}`} />
-        {label}
-      </div>
-      <span className="text-base font-bold text-[#1C1516]">{value}</span>
+    <div className="flex flex-wrap items-baseline gap-x-2">
+      <dt className="text-muted">{label}</dt>
+      <span aria-hidden className="leader hidden sm:block" />
+      <dd className="min-w-0 font-medium sm:text-right">{value}</dd>
     </div>
   );
 }
