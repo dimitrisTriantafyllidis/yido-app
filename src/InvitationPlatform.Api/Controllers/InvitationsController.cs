@@ -250,12 +250,21 @@ public class InvitationsController(
 
         if (section is null) return NotFound();
 
-        // If editing a published version, clone a new draft first
-        if (section.InvitationVersion.IsPublished)
+        // Edits always go into one draft: the newest version, or a copy of it when that one is published.
+        // The editor saves several sections in a row and may still hold the ids of the published
+        // version, so the section is looked up again in the draft by type.
+        var latest = await GetLatestVersion(eventId);
+        if (latest is null) return NotFound();
+        if (latest.IsPublished || latest.Id != section.InvitationVersionId)
         {
-            var draft = await CloneAsDraftAsync(section.InvitationVersion);
-            section = draft.Sections.First(s =>
-                s.SectionType == section.SectionType && s.SortOrder == section.SortOrder);
+            var draft = latest.IsPublished ? await CloneAsDraftAsync(latest) : latest;
+            await db.Entry(draft).Collection(v => v.Sections).LoadAsync();
+            var wanted = section;
+            section = draft.Sections
+                .Where(s => s.SectionType == wanted.SectionType)
+                .OrderByDescending(s => s.SortOrder == wanted.SortOrder)
+                .FirstOrDefault();
+            if (section is null) return NotFound();
         }
 
         if (request.IsEnabled.HasValue)

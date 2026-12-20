@@ -448,16 +448,17 @@ export function WeddingTemplateEditor({
     },
   };
 
-  const patchSectionLocal = (sectionType: string, configurationJson: string) => {
-    const section = sectionByType(invitation.sections, sectionType);
-    if (!section) return;
-    const next: InvitationData = {
+  /** The invitation as it is after saving these sections. */
+  const withSavedSections = (updates: { type: string; json: string }[]): InvitationData => {
+    const saved = new Map(
+      updates.map((u) => [sectionByType(invitation.sections, u.type)?.id, u.json] as const)
+    );
+    return {
       ...invitation,
       sections: invitation.sections.map((s) =>
-        s.id === section.id ? { ...s, configurationJson } : s
+        saved.has(s.id) ? { ...s, configurationJson: saved.get(s.id) ?? null } : s
       ),
     };
-    onInvitationChange(next);
   };
 
   const saveVenueSlot = async (index: 0 | 1, draft: VenueDraft) => {
@@ -506,7 +507,8 @@ export function WeddingTemplateEditor({
     }
   };
 
-  const saveAll = async () => {
+  /** Returns the saved invitation, or null when saving failed (the error is already on screen). */
+  const saveAll = async (): Promise<InvitationData | null> => {
     setSaving(true);
     setSaved(false);
     setError("");
@@ -623,7 +625,6 @@ export function WeddingTemplateEditor({
           method: "PUT",
           body: JSON.stringify({ configurationJson: u.json }),
         });
-        patchSectionLocal(u.type, u.json);
       }
 
       await saveVenueSlot(0, venues[0]);
@@ -631,10 +632,14 @@ export function WeddingTemplateEditor({
 
       const evt = await api<EventDetail>(`/api/v1/events/${eventId}`);
       setEvent(evt);
+      const next = withSavedSections(updates);
+      onInvitationChange(next);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+      return next;
     } catch {
       setError("Η αποθήκευση απέτυχε. Δοκιμάστε ξανά.");
+      return null;
     } finally {
       setSaving(false);
     }
@@ -694,15 +699,17 @@ export function WeddingTemplateEditor({
 
   const publishInvitation = async () => {
     setError("");
+    const savedInvitation = await saveAll();
+    // Never publish over a failed save: guests would get the old text.
+    if (!savedInvitation) return;
     try {
-      await saveAll();
       const result = await api<{ slug: string }>(
         `/api/v1/events/${eventId}/invitation/publish`,
         { method: "POST" }
       );
       setPublishedSlug(result.slug);
       onInvitationChange({
-        ...invitation,
+        ...savedInvitation,
         isPublished: true,
         publishedAt: new Date().toISOString(),
       });
@@ -750,6 +757,29 @@ export function WeddingTemplateEditor({
       setEvent(evt);
     }
   };
+
+  // The fields are filled from the event. Showing them earlier let people type into fields that were
+  // about to be overwritten, or save them while still empty.
+  if (!event) {
+    return (
+      <div className="flex min-h-[60vh] flex-col items-center justify-center gap-4 px-4 text-center">
+        {error ? (
+          <>
+            <p role="alert" className="text-sm text-[#C43D41]">{error}</p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-md border border-[#C4993D] px-4 py-2 text-sm font-semibold text-[#8A661C]"
+            >
+              Δοκιμάστε ξανά
+            </button>
+          </>
+        ) : (
+          <div role="status" aria-label="Φόρτωση" className="size-8 animate-spin rounded-full border-2 border-[#C4993D] border-t-transparent" />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-[calc(100dvh-3.5rem)] flex-col overflow-hidden bg-[#F9F8F6] lg:h-dvh">

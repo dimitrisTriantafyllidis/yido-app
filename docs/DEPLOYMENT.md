@@ -229,6 +229,13 @@ az containerapp revision activate \
 ```
 
 
+## Reverse proxy
+
+`ReverseProxy:Hops` is the number of proxies in front of the API, so rate limits and the audit log use the
+visitor's own address. It is 1 on staging and production (the Container Apps ingress). When Cloudflare is put
+in front, set it to 2 **and** allow only Cloudflare's addresses to reach the ingress: otherwise someone calling
+the Azure address directly could invent an IP.
+
 ## Production safety (backlog §6)
 
 - **Manual approval:** in GitHub → Settings → Environments → `production`, turn on *Required reviewers*

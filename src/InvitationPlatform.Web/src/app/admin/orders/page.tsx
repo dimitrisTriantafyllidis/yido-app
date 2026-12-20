@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { api, ApiError, getApiErrorMessage } from "@/lib/api";
 
 interface AdminOrder {
   id: string;
@@ -14,6 +14,13 @@ interface AdminOrder {
   tenantName: string;
   tenantId: string;
   subscriptionId: string | null;
+  vatAmount: number | null;
+  billingName: string | null;
+  wantsInvoice: boolean;
+  companyName: string | null;
+  vatNumber: string | null;
+  taxOffice: string | null;
+  billingAddress: string | null;
 }
 
 interface PagedResult {
@@ -54,8 +61,12 @@ export default function AdminOrdersPage() {
   }, [fetchData]);
 
   async function handleRefund(orderId: string) {
-    if (!confirm("Επιστροφή χρημάτων για αυτή την παραγγελία;")) return;
-    await api(`/api/v1/admin/orders/${orderId}/refund`, { method: "POST" });
+    if (!confirm("Επιστροφή χρημάτων για αυτή την παραγγελία; Η εκδήλωση θα επιστρέψει στο προηγούμενο πακέτο της.")) return;
+    try {
+      await api(`/api/v1/admin/orders/${orderId}/refund`, { method: "POST" });
+    } catch (err) {
+      alert(err instanceof ApiError ? getApiErrorMessage(err) : "Η επιστροφή απέτυχε.");
+    }
     fetchData();
   }
 
@@ -116,10 +127,22 @@ export default function AdminOrdersPage() {
                   <td className="px-4 py-3 text-gray-500 font-mono text-xs">
                     {o.id.slice(0, 8)}...
                   </td>
-                  <td className="px-4 py-3 font-medium text-gray-900">{o.tenantName}</td>
+                  <td className="px-4 py-3 font-medium text-gray-900">
+                    {o.tenantName}
+                    {o.wantsInvoice ? (
+                      <p className="mt-0.5 text-xs font-normal text-gray-500">
+                        Τιμολόγιο: {o.companyName}, ΑΦΜ {o.vatNumber}, ΔΟΥ {o.taxOffice}, {o.billingAddress}
+                      </p>
+                    ) : o.billingName ? (
+                      <p className="mt-0.5 text-xs font-normal text-gray-500">Απόδειξη: {o.billingName}</p>
+                    ) : null}
+                  </td>
                   <td className="px-4 py-3 text-gray-500">{o.orderType}</td>
                   <td className="px-4 py-3 text-right text-gray-900 font-medium">
                     {o.amount.toFixed(2)}€
+                    {o.vatAmount !== null ? (
+                      <p className="text-xs font-normal text-gray-500">ΦΠΑ {o.vatAmount.toFixed(2)}€</p>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-center">
                     <span

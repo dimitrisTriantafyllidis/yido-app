@@ -1,9 +1,10 @@
-using InvitationPlatform.Domain.Common;
-using InvitationPlatform.Infrastructure.Services;
+using Hangfire;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Catalog;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Jobs;
+using InvitationPlatform.Infrastructure.Payments;
 using InvitationPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,84 +20,169 @@ public class CheckoutController(
     ITenantContext tenantContext,
     IStripeCheckoutService stripe,
     IConfiguration configuration,
-    IAuditService audit,
-    FunnelTracker funnel) : ControllerBase
+    OrderService orders,
+    IEmailSender emailSender,
+    ILogger<CheckoutController> logger) : ControllerBase
 {
-    public record CreateCheckoutRequest(Guid EventId, Guid PackageId, bool AcceptTerms = false);
-    public record CreateAddOnCheckoutRequest(Guid EventId, Guid AddOnId, bool AcceptTerms = false);
+    /// <summary>Who is billed. The invoice fields count only when WantsInvoice is true.</summary>
+    public record BillingInput(
+        string? Country, string? Name, bool WantsInvoice = false, string? CompanyName = null,
+        string? VatNumber = null, string? TaxOffice = null, string? Address = null);
+
+    public record CreateCheckoutRequest(
+        Guid EventId, Guid PackageId, bool AcceptTerms = false, bool AcceptWithdrawalWaiver = false, BillingInput? Billing = null);
+    public record CreateAddOnCheckoutRequest(
+        Guid EventId, Guid AddOnId, bool AcceptTerms = false, bool AcceptWithdrawalWaiver = false, BillingInput? Billing = null);
 
     private string TermsVersion => configuration["Legal:TermsVersion"] ?? "unversioned";
 
-    private BadRequestObjectResult TermsRequired() => BadRequest(new ProblemDetails
+    private BadRequestObjectResult Refuse(string code, string title) => BadRequest(new ProblemDetails
     {
-        Title = "You need to accept the terms before paying.",
-        Extensions = { ["code"] = "terms_required" }
+        Title = title,
+        Status = StatusCodes.Status400BadRequest,
+        Extensions = { ["code"] = code }
     });
+
+    /// <summary>Null when the customer may buy, otherwise the answer to return.</summary>
+    private IActionResult? CheckConsentAndBilling(bool acceptTerms, bool acceptWaiver, BillingInput? billing)
+    {
+        // Only the customer can accept terms and spend their money, not an admin acting as them.
+        if (tenantContext.IsImpersonating)
+            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            {
+                Title = "Only the customer can buy a package. End the customer session first.",
+                Status = StatusCodes.Status403Forbidden
+            });
+        if (!acceptTerms) return Refuse("terms_required", "You need to accept the terms before paying.");
+        if (!acceptWaiver) return Refuse("waiver_required", "You need to agree that the service starts immediately.");
+        if (!string.Equals(billing?.Country?.Trim(), Billing.OnlyCountry, StringComparison.OrdinalIgnoreCase))
+            return Refuse("country_not_supported", "YIDO is available only to customers in Greece for now.");
+        if (string.IsNullOrWhiteSpace(billing!.Name)) return Refuse("billing_name_required", "Enter the name for the receipt.");
+        if (!billing.WantsInvoice) return null;
+        if (!Billing.IsValidAfm(billing.VatNumber?.Trim())) return Refuse("invalid_vat_number", "The tax number (ΑΦΜ) is not valid.");
+        if (string.IsNullOrWhiteSpace(billing.CompanyName) || string.IsNullOrWhiteSpace(billing.TaxOffice)
+            || string.IsNullOrWhiteSpace(billing.Address))
+            return Refuse("invoice_details_required", "An invoice needs the company name, tax office and address.");
+        return null;
+    }
+
+    private Order NewOrder(OrderType type, Guid eventId, decimal amount, string currency, BillingInput billing)
+    {
+        static string? Clip(string? v, int max) => string.IsNullOrWhiteSpace(v) ? null : v.Trim()[..Math.Min(v.Trim().Length, max)];
+        var now = DateTime.UtcNow;
+        var order = new Order
+        {
+            Id = Guid.NewGuid(),
+            TenantId = tenantContext.TenantId!.Value,
+            EventId = eventId,
+            OrderType = type,
+            Currency = currency,
+            Status = OrderStatus.Pending,
+            TermsVersion = TermsVersion,
+            TermsAcceptedAt = now,
+            WithdrawalWaiverText = Billing.WithdrawalWaiverText,
+            WithdrawalWaiverAt = now,
+            BillingCountry = Billing.OnlyCountry,
+            BillingName = Clip(billing.Name, 200),
+            WantsInvoice = billing.WantsInvoice
+        };
+        if (billing.WantsInvoice)
+        {
+            order.CompanyName = Clip(billing.CompanyName, 200);
+            order.VatNumber = Clip(billing.VatNumber, 20);
+            order.TaxOffice = Clip(billing.TaxOffice, 100);
+            order.BillingAddress = Clip(billing.Address, 300);
+        }
+        orders.SetAmount(order, amount);
+        return order;
+    }
+
+    private sealed record Offer(Package Package, bool IsUpgrade, decimal AlreadyPaid, decimal Amount);
+
+    /// <summary>What buying this package for this event costs now, or why it cannot be bought.</summary>
+    private async Task<(Offer? Offer, IActionResult? Error)> PriceAsync(Guid eventId, Guid packageId)
+    {
+        if (!await db.Events.AnyAsync(e => e.Id == eventId && e.TenantId == tenantContext.TenantId))
+            return (null, NotFound(new { title = "Event not found" }));
+
+        var package = await db.Packages.FirstOrDefaultAsync(p => p.Id == packageId && p.IsActive);
+        if (package is null) return (null, NotFound(new { title = "Package not found" }));
+        if (package.Tier == PackageTier.Free || package.PriceAmount <= 0)
+            return (null, BadRequest(new { title = "The Free package is included with every event and cannot be purchased" }));
+
+        var active = await db.Subscriptions
+            .Include(s => s.Package)
+            .Where(s => s.TenantId == tenantContext.TenantId && s.EventId == eventId && s.Status == SubscriptionStatus.Active)
+            .OrderByDescending(s => s.Package.Tier)
+            .FirstOrDefaultAsync();
+        if (active is not null && active.PackageId == package.Id)
+            return (null, Conflict(new { title = "Event already has this package active" }));
+        if (active is not null && package.Tier <= active.Package.Tier)
+            return (null, Conflict(new { title = "Can only upgrade to a higher package tier" }));
+
+        // Free -> paid is a first purchase; paid -> higher charges the difference.
+        var isUpgrade = active is not null && active.Package.Tier != PackageTier.Free;
+        var alreadyPaid = isUpgrade ? active!.PaidAmount ?? 0m : 0m;
+        return (new Offer(package, isUpgrade, alreadyPaid, Billing.UpgradePrice(package.PriceAmount, alreadyPaid)), null);
+    }
+
+    /// <summary>Price, VAT and legal text for the checkout screen, so it shows exactly what will be stored.</summary>
+    [HttpGet("quote")]
+    public async Task<IActionResult> GetQuote([FromQuery] Guid eventId, [FromQuery] Guid packageId)
+    {
+        if (tenantContext.TenantId is null) return Forbid();
+        var (offer, error) = await PriceAsync(eventId, packageId);
+        if (offer is null) return error!;
+
+        var preview = new Order();
+        orders.SetAmount(preview, offer.Amount);
+        return Ok(new
+        {
+            packageName = offer.Package.DisplayName,
+            offer.IsUpgrade,
+            price = offer.Package.PriceAmount,
+            offer.AlreadyPaid,
+            total = offer.Amount,
+            net = preview.NetAmount,
+            vat = preview.VatAmount,
+            vatRate = preview.VatRate,
+            withdrawalWaiverText = Billing.WithdrawalWaiverText
+        });
+    }
 
     [HttpPost("create-session")]
     public async Task<IActionResult> CreateSession([FromBody] CreateCheckoutRequest request)
     {
         if (tenantContext.TenantId is null) return Forbid();
-        if (!request.AcceptTerms) return TermsRequired();
+        if (CheckConsentAndBilling(request.AcceptTerms, request.AcceptWithdrawalWaiver, request.Billing) is { } refused) return refused;
 
-        var ev = await db.Events
-            .FirstOrDefaultAsync(e => e.Id == request.EventId && e.TenantId == tenantContext.TenantId);
-        if (ev is null) return NotFound(new { title = "Event not found" });
-
-        var package = await db.Packages.FirstOrDefaultAsync(p => p.Id == request.PackageId && p.IsActive);
-        if (package is null) return NotFound(new { title = "Package not found" });
-        if (package.Tier == PackageTier.Free || package.PriceAmount <= 0)
-            return BadRequest(new { title = "The Free package is included with every event and cannot be purchased" });
-
-        var activeSub = await db.Subscriptions
-            .Include(s => s.Package)
-            .FirstOrDefaultAsync(s => s.TenantId == tenantContext.TenantId
-                                      && s.EventId == request.EventId
-                                      && s.Status == SubscriptionStatus.Active);
-
-        var isUpgrade = false;
-        if (activeSub is not null)
-        {
-            if (activeSub.PackageId == package.Id)
-                return Conflict(new { title = "Event already has this package active" });
-            if (package.Tier <= activeSub.Package.Tier)
-                return Conflict(new { title = "Can only upgrade to a higher package tier" });
-            isUpgrade = true;
-        }
+        var (offer, error) = await PriceAsync(request.EventId, request.PackageId);
+        if (offer is null) return error!;
 
         var subscription = new Subscription
         {
             Id = Guid.NewGuid(),
             TenantId = tenantContext.TenantId.Value,
             EventId = request.EventId,
-            PackageId = request.PackageId,
+            PackageId = offer.Package.Id,
             Status = SubscriptionStatus.Pending,
-            PaidAmount = package.PriceAmount,
-            PaidCurrency = package.PriceCurrency
+            PaidCurrency = offer.Package.PriceCurrency
         };
         db.Subscriptions.Add(subscription);
 
-        var order = new Order
-        {
-            Id = Guid.NewGuid(),
-            TenantId = tenantContext.TenantId.Value,
-            SubscriptionId = subscription.Id,
-            RelatedEntityId = request.EventId,
-            OrderType = isUpgrade ? OrderType.Upgrade : OrderType.Package,
-            Amount = package.PriceAmount,
-            Currency = package.PriceCurrency,
-            Status = OrderStatus.Pending,
-            TermsVersion = TermsVersion,
-            TermsAcceptedAt = DateTime.UtcNow
-        };
+        var order = NewOrder(offer.IsUpgrade ? OrderType.Upgrade : OrderType.Package, request.EventId,
+            offer.Amount, offer.Package.PriceCurrency, request.Billing!);
+        order.SubscriptionId = subscription.Id;
+        order.RelatedEntityId = request.EventId;
         db.Orders.Add(order);
         await db.SaveChangesAsync();
 
         return await BeginCheckoutAsync(
             order,
-            package.DisplayName,
-            package.PriceAmount,
-            package.StripePriceId,
+            offer.IsUpgrade ? $"Αναβάθμιση σε {offer.Package.DisplayName}" : offer.Package.DisplayName,
+            offer.Amount,
+            // A fixed Stripe price is the full price, so an upgrade must send its own amount.
+            offer.IsUpgrade ? null : offer.Package.StripePriceId,
             request.EventId,
             new Dictionary<string, string>
             {
@@ -104,7 +190,7 @@ public class CheckoutController(
                 ["subscriptionId"] = subscription.Id.ToString(),
                 ["tenantId"] = tenantContext.TenantId.Value.ToString(),
                 ["eventId"] = request.EventId.ToString(),
-                ["kind"] = isUpgrade ? "upgrade" : "package"
+                ["kind"] = offer.IsUpgrade ? "upgrade" : "package"
             },
             subscription);
     }
@@ -113,7 +199,7 @@ public class CheckoutController(
     public async Task<IActionResult> CreateAddOnSession([FromBody] CreateAddOnCheckoutRequest request)
     {
         if (tenantContext.TenantId is null) return Forbid();
-        if (!request.AcceptTerms) return TermsRequired();
+        if (CheckConsentAndBilling(request.AcceptTerms, request.AcceptWithdrawalWaiver, request.Billing) is { } refused) return refused;
 
         var addOn = await db.AddOnProducts.FirstOrDefaultAsync(a => a.Id == request.AddOnId && a.IsActive);
         if (addOn is null) return NotFound(new { title = "Add-on not found" });
@@ -121,28 +207,9 @@ public class CheckoutController(
         var evOk = await db.Events.AnyAsync(e => e.Id == request.EventId && e.TenantId == tenantContext.TenantId);
         if (!evOk) return NotFound(new { title = "Event not found" });
 
-        var order = new Order
-        {
-            Id = Guid.NewGuid(),
-            TenantId = tenantContext.TenantId.Value,
-            RelatedEntityId = addOn.Id,
-            OrderType = OrderType.AddOn,
-            Amount = addOn.PriceAmount,
-            Currency = addOn.PriceCurrency,
-            Status = OrderStatus.Pending,
-            TermsVersion = TermsVersion,
-            TermsAcceptedAt = DateTime.UtcNow
-        };
+        var order = NewOrder(OrderType.AddOn, request.EventId, addOn.PriceAmount, addOn.PriceCurrency, request.Billing!);
+        order.RelatedEntityId = addOn.Id;
         db.Orders.Add(order);
-        await db.SaveChangesAsync();
-
-        // stash event id on subscription id field via RelatedEntityId for add-on product;
-        // event id goes in metadata / we store event on order by using a second write:
-        // Use StripePaymentIntentId as temporary event id holder before payment — cleaner: metadata only.
-        // Persist eventId by encoding in session metadata and also on order notes via RelatedEntityId = addOn,
-        // and keep eventId in StripeSessionId until paid... Instead add EventId to order later.
-        // Workaround: store eventId in StripePaymentIntentId until paid (cleared on activate).
-        order.StripePaymentIntentId = $"event:{request.EventId}";
         await db.SaveChangesAsync();
 
         return await BeginCheckoutAsync(
@@ -175,6 +242,13 @@ public class CheckoutController(
         var apiBase = configuration["Frontend:ApiUrl"] ?? $"{Request.Scheme}://{Request.Host}";
         var successUrl = $"{frontend}/dashboard/events/{eventId}/pricing?checkout=success";
         var cancelUrl = $"{frontend}/dashboard/events/{eventId}/pricing?checkout=cancel";
+
+        // Nothing left to pay (the lower package already cost as much): activate without Stripe.
+        if (amount <= 0)
+        {
+            await ActivateAsync(order.Id, null, null);
+            return Ok(new { orderId = order.Id, subscriptionId = subscription?.Id, status = "paid", checkoutUrl = successUrl });
+        }
 
         if (stripe.IsConfigured)
         {
@@ -215,7 +289,7 @@ public class CheckoutController(
         if (!configuration.GetValue("Stripe:AllowDevBypass", false))
             return NotFound();
 
-        var eventId = await ActivateOrderAsync(orderId, "dev_bypass", null);
+        var eventId = await ActivateAsync(orderId, $"dev_{orderId:N}", null);
         if (eventId is null)
             return NotFound(new { title = "Order not found or already paid" });
 
@@ -247,12 +321,15 @@ public class CheckoutController(
 
         try
         {
-            if (parsed.EventType is "checkout.session.completed" or "payment_intent.succeeded"
+            // "completed" can arrive before the money does (SEPA and similar): then PaymentStatus is
+            // "unpaid" and Stripe sends async_payment_succeeded once it is really paid.
+            if (parsed.EventType is "checkout.session.completed" or "checkout.session.async_payment_succeeded"
+                && parsed.PaymentStatus is not "unpaid"
                 && parsed.Metadata.TryGetValue("orderId", out var orderIdStr)
                 && Guid.TryParse(orderIdStr, out var orderId))
             {
                 // Saves the processed-event row in the same SaveChanges as the activation.
-                await ActivateOrderAsync(orderId, parsed.SessionId, parsed.PaymentIntentId);
+                await ActivateAsync(orderId, parsed.SessionId, parsed.PaymentIntentId, parsed.AmountPaid);
             }
 
             if (db.ChangeTracker.HasChanges())
@@ -269,98 +346,29 @@ public class CheckoutController(
         return Ok();
     }
 
-    /// <summary>
-    /// Marks an order paid. Called from the anonymous Stripe webhook and dev bypass, where no
-    /// tenant is resolved, so tenant query filters are bypassed and the order is found by id.
-    /// </summary>
-    /// <returns>EventId for redirect, or null if failed.</returns>
-    private async Task<Guid?> ActivateOrderAsync(Guid orderId, string? sessionId, string? paymentIntentId)
+    /// <summary>Activates a paid order and queues the confirmation email. Returns the event id.</summary>
+    private async Task<Guid?> ActivateAsync(Guid orderId, string? sessionId, string? paymentIntentId, decimal? amountPaid = null)
     {
-        var order = await db.Orders.IgnoreQueryFilters().FirstOrDefaultAsync(o => o.Id == orderId);
-        if (order is null || order.Status == OrderStatus.Paid) return null;
-
-        Guid? eventId = null;
-
-        if (order.OrderType is OrderType.Package or OrderType.Upgrade)
+        var activated = await orders.ActivateAsync(orderId, sessionId, paymentIntentId, amountPaid);
+        if (activated is null) return null;
+        if (!activated.Confirm) return activated.EventId;
+        try
         {
-            var subscription = await db.Subscriptions
-                .IgnoreQueryFilters()
-                .Include(s => s.Package)
-                .FirstOrDefaultAsync(s => s.Id == order.SubscriptionId);
-            if (subscription is null) return null;
-            eventId = subscription.EventId;
-
-            if (order.OrderType == OrderType.Upgrade)
+            BackgroundJob.Enqueue<HangfireJobRunner>(j => j.SendPurchaseConfirmation(orderId));
+        }
+        catch
+        {
+            // No Hangfire (tests, misconfiguration): send directly. The order is paid either way.
+            try
             {
-                var previous = await db.Subscriptions
-                    .IgnoreQueryFilters()
-                    .Where(s => s.TenantId == subscription.TenantId
-                                && s.EventId == subscription.EventId
-                                && s.Status == SubscriptionStatus.Active
-                                && s.Id != subscription.Id)
-                    .ToListAsync();
-                foreach (var p in previous)
-                    p.Status = SubscriptionStatus.Cancelled;
+                await BackgroundJobs.SendPurchaseConfirmation(
+                    db, emailSender, configuration["Frontend:Url"] ?? "http://localhost:3000", orderId);
             }
-
-            var evt = await db.Events.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == subscription.EventId && !e.IsDeleted);
-
-            subscription.Status = SubscriptionStatus.Active;
-            subscription.ActivatedAt = DateTime.UtcNow;
-            subscription.PaidAt = DateTime.UtcNow;
-            // Paid access follows the event date (event + 3 months), not the purchase date.
-            subscription.ExpiresAt = EventLifecycle.PaidExpiry(evt?.EventDate, DateTime.UtcNow);
-            if (!string.IsNullOrEmpty(sessionId) && !sessionId.StartsWith("dev_"))
-                subscription.StripeSessionId = sessionId;
-            if (!string.IsNullOrEmpty(paymentIntentId))
-                subscription.StripePaymentIntentId = paymentIntentId;
-
-            if (evt is not null)
+            catch (Exception ex)
             {
-                evt.ExpiresAt = subscription.ExpiresAt;
-                // A Free invitation that went offline after 30 days comes back once paid.
-                if (evt.Status == EventStatus.Expired)
-                    evt.Status = EventStatus.Published;
+                logger.LogError(ex, "Could not send the purchase confirmation for order {OrderId}", orderId);
             }
         }
-        else if (order.OrderType == OrderType.AddOn && order.RelatedEntityId is Guid addOnId)
-        {
-            var addOn = await db.AddOnProducts.FirstOrDefaultAsync(a => a.Id == addOnId);
-            if (addOn is null) return null;
-
-            if (order.StripePaymentIntentId?.StartsWith("event:") == true
-                && Guid.TryParse(order.StripePaymentIntentId["event:".Length..], out var eid))
-            {
-                eventId = eid;
-            }
-
-            if (eventId is null) return null;
-
-            db.TenantFeatureOverrides.Add(new TenantFeatureOverride
-            {
-                Id = Guid.NewGuid(),
-                TenantId = order.TenantId,
-                EventId = eventId,
-                FeatureKey = addOn.FeatureKey,
-                IntegerValue = addOn.IntegerDelta > 0 ? addOn.IntegerDelta : null,
-                BooleanValue = addOn.BooleanValue,
-                Reason = $"Purchased add-on {addOn.Key}"
-            });
-        }
-
-        order.Status = OrderStatus.Paid;
-        order.PaidAt = DateTime.UtcNow;
-        if (!string.IsNullOrEmpty(sessionId)) order.StripeSessionId = sessionId;
-        if (!string.IsNullOrEmpty(paymentIntentId) && !paymentIntentId.StartsWith("event:"))
-            order.StripePaymentIntentId = paymentIntentId;
-        else if (order.StripePaymentIntentId?.StartsWith("event:") == true)
-            order.StripePaymentIntentId = paymentIntentId;
-
-        await db.SaveChangesAsync();
-        await funnel.TrackAsync(FunnelSteps.Purchased, order.TenantId, eventId, key: order.Id.ToString(),
-            detail: $"{order.OrderType}:{order.Amount:0.##}");
-        await audit.LogAsync("checkout.activated", tenantId: order.TenantId, eventId: eventId,
-            entityType: "Order", entityId: order.Id.ToString(), details: $"type={order.OrderType}");
-        return eventId;
+        return activated.EventId;
     }
 }

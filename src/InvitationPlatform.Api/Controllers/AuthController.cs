@@ -93,7 +93,8 @@ public class AuthController(
             FirstName = request.FirstName,
             LastName = request.LastName,
             Locale = request.Locale,
-            EmailConfirmed = env.IsDevelopment(),
+            // Only Development can skip verification, and only there can it be turned back on for testing.
+            EmailConfirmed = env.IsDevelopment() && configuration.GetValue("Security:AutoConfirmEmail", true),
             TermsVersion = TermsVersion,
             TermsAcceptedAt = DateTime.UtcNow
         };

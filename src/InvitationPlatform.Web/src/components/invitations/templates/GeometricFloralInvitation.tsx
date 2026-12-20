@@ -11,7 +11,7 @@ import {
   primaryVenueTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
-import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
+import { RsvpChangeAnswer, RsvpFormFooter } from "@/components/invitations/rsvp-extras";
 
 const F = {
   script: { fontFamily: '"Great Vibes", cursive' },
@@ -480,6 +480,7 @@ export function GeometricFloralInvitation({ data }: { data: InvitationViewModel 
               <div className="border border-white/20 p-10 text-center">
                 <Check className="mx-auto mb-3 h-5 w-5 text-white" />
                 <p style={{ ...F.script, fontSize: "2.5rem", color: "#FFFFFF" }}>Ευχαριστούμε!</p>
+                <div className="text-white"><RsvpChangeAnswer onChange={rsvp.canChange ? rsvp.change : undefined} /></div>
               </div>
             ) : (
               <form onSubmit={rsvp.submit} className="space-y-4">
@@ -520,7 +521,7 @@ export function GeometricFloralInvitation({ data }: { data: InvitationViewModel 
                     </button>
                   ))}
                 </div>
-                <RsvpPrivacyNotice className="mb-3 text-center" />
+                <RsvpFormFooter rsvp={rsvp} />
                 <button
                   type="submit"
                   disabled={!rsvp.name || !rsvp.attending || rsvp.submitting}

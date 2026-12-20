@@ -82,7 +82,8 @@ export function Turnstile({
     <>
       <Script
         src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
-        onLoad={() => setLoaded(true)}
+        // onReady also runs when the widget mounts again; onLoad runs once per page.
+        onReady={() => setLoaded(true)}
         strategy="lazyOnload"
       />
       <div ref={containerRef} className={className} />

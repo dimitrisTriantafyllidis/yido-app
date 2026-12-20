@@ -3,6 +3,7 @@ using System.Security.Claims;
 using InvitationPlatform.Application.Common.Interfaces;
 using InvitationPlatform.Domain.Entities;
 using InvitationPlatform.Domain.Enums;
+using InvitationPlatform.Infrastructure.Payments;
 using InvitationPlatform.Infrastructure.Persistence;
 using InvitationPlatform.Infrastructure.Services;
 using Microsoft.AspNetCore.Authentication;
@@ -24,7 +25,8 @@ public class AdminController(
     SignInManager<ApplicationUser> signInManager,
     IStripeCheckoutService stripe,
     IAuditService audit,
-    IFileStorageService fileStorage) : ControllerBase
+    IFileStorageService fileStorage,
+    OrderService orders) : ControllerBase
 {
     private IActionResult? AdminGuard()
     {
@@ -668,7 +670,15 @@ public class AdminController(
                 o.CreatedAt,
                 TenantName = o.Tenant.Name,
                 o.TenantId,
-                SubscriptionId = o.SubscriptionId
+                SubscriptionId = o.SubscriptionId,
+                o.NetAmount,
+                o.VatAmount,
+                o.BillingName,
+                o.WantsInvoice,
+                o.CompanyName,
+                o.VatNumber,
+                o.TaxOffice,
+                o.BillingAddress
             })
             .ToListAsync();
 
@@ -683,18 +693,18 @@ public class AdminController(
         var order = await db.Orders.FindAsync(orderId);
         if (order is null) return NotFound();
 
-        if (order.Status != OrderStatus.Paid)
-            return BadRequest(new { message = "Only paid orders can be refunded" });
+        if (await orders.WhyNotRefundableAsync(order) is { } reason)
+            return Conflict(new ProblemDetails { Title = reason, Status = StatusCodes.Status409Conflict });
 
         if (!string.IsNullOrWhiteSpace(order.StripePaymentIntentId) && stripe.IsConfigured)
             await stripe.RefundAsync(order.StripePaymentIntentId);
 
-        order.Status = OrderStatus.Refunded;
-        order.RefundedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync();
+        // Takes the package or add-on back as well as marking the order.
+        await orders.MarkRefundedAsync(order);
 
         await audit.LogAsync("admin.order_refund", actorUserId: tenantContext.UserId,
-            tenantId: order.TenantId, entityType: "Order", entityId: orderId.ToString());
+            tenantId: order.TenantId, eventId: order.EventId, entityType: "Order", entityId: orderId.ToString(),
+            details: $"amount={order.Amount:0.00}");
 
         return Ok(new { status = "Refunded" });
     }

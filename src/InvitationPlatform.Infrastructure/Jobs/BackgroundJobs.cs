@@ -106,6 +106,58 @@ public static class BackgroundJobs
         await emailSender.SendAsync(toEmail, "Επιβεβαιώστε την εγγραφή σας — YIDO", html, ct);
     }
 
+    /// <summary>
+    /// Purchase confirmation (backlog §2.3). Also the customer's written copy of the withdrawal-right
+    /// statement. The tax document is not mentioned: it waits for the provider decision.
+    /// </summary>
+    public static async Task SendPurchaseConfirmation(
+        ApplicationDbContext db, IEmailSender emailSender, string frontendUrl, Guid orderId, CancellationToken ct = default)
+    {
+        var order = await db.Orders.IgnoreQueryFilters()
+            .Include(o => o.Subscription).ThenInclude(s => s!.Package)
+            .FirstOrDefaultAsync(o => o.Id == orderId, ct);
+        if (order is null || order.Status != OrderStatus.Paid || order.ConfirmationSentAt is not null) return;
+
+        var evt = await db.Events.IgnoreQueryFilters().FirstOrDefaultAsync(e => e.Id == order.EventId, ct);
+        var owner = await db.UserTenants.IgnoreQueryFilters()
+            .Where(ut => ut.TenantId == order.TenantId && ut.IsOwner)
+            .Join(db.Users, ut => ut.UserId, u => u.Id, (_, u) => new { u.Email, u.FirstName })
+            .FirstOrDefaultAsync(ct);
+        if (string.IsNullOrWhiteSpace(owner?.Email)) return;
+
+        var product = order.OrderType == OrderType.AddOn
+            ? await db.AddOnProducts.Where(a => a.Id == order.RelatedEntityId).Select(a => a.DisplayName).FirstOrDefaultAsync(ct)
+            : $"Πακέτο {order.Subscription?.Package.DisplayName}";
+        var el = System.Globalization.CultureInfo.GetCultureInfo("el-GR");
+        string Euro(decimal? value) => $"{(value ?? 0).ToString("N2", el)} €";
+        static string H(string? value) => System.Net.WebUtility.HtmlEncode(value ?? "");
+
+        var site = frontendUrl.TrimEnd('/');
+        var eventUrl = $"{site}/dashboard/events/{order.EventId}";
+        var share = evt is { Status: EventStatus.Published, Slug: not null }
+            ? $"""<p>Η πρόσκλησή σας: <a href="{H($"{site}/e/{evt.Slug}")}">{H($"{site}/e/{evt.Slug}")}</a><br>Στείλτε τον σύνδεσμο με Viber, WhatsApp ή email, ή κατεβάστε το QR από τη σελίδα της εκδήλωσης.</p>"""
+            : "<p>Όταν δημοσιεύσετε την πρόσκληση, θα πάρετε έναν σύνδεσμο και ένα QR για να τα στείλετε στους καλεσμένους σας.</p>";
+        var waiver = order.WithdrawalWaiverAt is DateTime at
+            ? $"""<p style="font-size:12px;color:#777">Στις {at.ToString("dd/MM/yyyy", el)} δηλώσατε: «{H(order.WithdrawalWaiverText)}»</p>"""
+            : "";
+
+        var html = $"""
+            <p>Γεια σας {H(owner.FirstName)},</p>
+            <p>Η αγορά σας ολοκληρώθηκε. Ευχαριστούμε!</p>
+            <p><strong>{H(product)}</strong>{(evt is null ? "" : $" για «{H(evt.Title)}»")}<br>
+            Σύνολο: <strong>{Euro(order.Amount)}</strong> (καθαρή αξία {Euro(order.NetAmount)}, ΦΠΑ {((order.VatRate ?? 0) * 100).ToString("0.##", el)}%: {Euro(order.VatAmount)})<br>
+            Αριθμός παραγγελίας: {order.Id.ToString()[..8].ToUpperInvariant()}</p>
+            <p><a href="{H(eventUrl)}">Άνοιγμα της εκδήλωσης</a></p>
+            {share}
+            <p>Απορίες; Δείτε τις <a href="{H($"{site}/help")}">συχνές ερωτήσεις</a>.</p>
+            {waiver}
+            """;
+        await emailSender.SendAsync(owner.Email, $"Η αγορά σας στο YIDO — {product}", html, ct);
+
+        order.ConfirmationSentAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
+    }
+
     public static async Task SendInvitationEmail(
         ApplicationDbContext db,
         IEmailSender emailSender,
@@ -200,6 +252,9 @@ public class HangfireJobRunner(
 
     public Task SendWaitlistConfirmation(string toEmail, string confirmUrl, string unsubscribeUrl) =>
         BackgroundJobs.SendWaitlistConfirmation(emailSender, toEmail, confirmUrl, unsubscribeUrl);
+
+    public Task SendPurchaseConfirmation(Guid orderId) =>
+        BackgroundJobs.SendPurchaseConfirmation(db, emailSender, FrontendUrl, orderId);
 
     public Task SendInvitationEmail(Guid guestId) =>
         BackgroundJobs.SendInvitationEmail(db, emailSender, FrontendUrl, guestId, logger);

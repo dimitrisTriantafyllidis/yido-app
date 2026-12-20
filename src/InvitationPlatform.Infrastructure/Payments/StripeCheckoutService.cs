@@ -76,7 +76,7 @@ public class StripeCheckoutService(IConfiguration configuration, ILogger<StripeC
                         PriceData = new SessionLineItemPriceDataOptions
                         {
                             Currency = "eur",
-                            UnitAmount = (long)(amountEur * 100),
+                            UnitAmount = decimal.ToInt64(decimal.Round(amountEur * 100)),
                             ProductData = new SessionLineItemPriceDataProductDataOptions
                             {
                                 Name = productName
@@ -113,11 +113,15 @@ public class StripeCheckoutService(IConfiguration configuration, ILogger<StripeC
             var metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             string? sessionId = null;
             string? paymentIntentId = null;
+            decimal? amountPaid = null;
+            string? paymentStatus = null;
 
             if (stripeEvent.Data.Object is Session session)
             {
                 sessionId = session.Id;
                 paymentIntentId = session.PaymentIntentId;
+                amountPaid = session.AmountTotal / 100m;
+                paymentStatus = session.PaymentStatus;
                 if (session.Metadata is not null)
                 {
                     foreach (var kv in session.Metadata)
@@ -135,7 +139,7 @@ public class StripeCheckoutService(IConfiguration configuration, ILogger<StripeC
             }
 
             return Task.FromResult<StripeWebhookResult?>(
-                new StripeWebhookResult(stripeEvent.Id, stripeEvent.Type, sessionId, paymentIntentId, metadata));
+                new StripeWebhookResult(stripeEvent.Id, stripeEvent.Type, sessionId, paymentIntentId, metadata, amountPaid, paymentStatus));
         }
         catch (Exception ex)
         {

@@ -17,6 +17,10 @@ export default function CookiesPage() {
           <li>
             <code>yido-consent</code> (τοπική αποθήκευση του browser): θυμάται την επιλογή σας για τα cookies.
           </li>
+          <li>
+            <code>yido-rsvp</code> (τοπική αποθήκευση του browser): αν απαντήσετε σε πρόσκληση, σας επιτρέπει να
+            αλλάξετε την απάντησή σας αργότερα από την ίδια συσκευή.
+          </li>
           <li>Cloudflare Turnstile: ελέγχει ότι δεν είστε bot σε φόρμες όπως εγγραφή και RSVP.</li>
         </ul>
       </Section>

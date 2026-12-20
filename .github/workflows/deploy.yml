@@ -15,7 +15,7 @@ on:
           - production
 
 env:
-  DOTNET_VERSION: "9.0.x"
+  DOTNET_VERSION: "10.0.x"
   NODE_VERSION: "22"
   AZURE_RESOURCE_GROUP: rg-yido-${{ github.event.inputs.environment || 'staging' }}
   AZURE_LOCATION: northeurope
@@ -183,6 +183,9 @@ jobs:
     runs-on: ubuntu-latest
     needs: [deploy-infra]
     environment: ${{ github.event.inputs.environment || 'staging' }}
+    env:
+      # The database of the environment being deployed (names come from infra/main.bicep).
+      TARGET_ENV: ${{ github.event.inputs.environment || 'staging' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -193,7 +196,7 @@ jobs:
 
       - name: Pin SDK and restore
         run: |
-          dotnet new globaljson --sdk-version 9.0.0 --roll-forward latestFeature --force
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature --force
           dotnet restore src/InvitationPlatform.Api/InvitationPlatform.Api.csproj
 
       - name: Azure Login
@@ -206,19 +209,20 @@ jobs:
           IP=$(curl -4 -s https://api.ipify.org)
           az sql server firewall-rule create \
             --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
-            --server sql-yido-staging \
+            --server "sql-yido-${TARGET_ENV}" \
             --name "github-actions-${{ github.run_id }}" \
             --start-ip-address "$IP" \
             --end-ip-address "$IP"
 
       - name: Install EF Core Tools
-        run: dotnet tool install --global dotnet-ef --version 9.*
+        run: dotnet tool install --global dotnet-ef --version 10.*
 
       - name: Run Migrations
         env:
+          SQL_ADMIN_USERNAME: ${{ secrets.SQL_ADMIN_USERNAME }}
           SQL_ADMIN_PASSWORD: ${{ secrets.SQL_ADMIN_PASSWORD }}
         run: |
-          CONNECTION="Server=tcp:sql-yido-staging.database.windows.net,1433;Initial Catalog=yido-staging;User ID=yidoadmin;Password=${SQL_ADMIN_PASSWORD};Encrypt=True;TrustServerCertificate=False;"
+          CONNECTION="Server=tcp:sql-yido-${TARGET_ENV}.database.windows.net,1433;Initial Catalog=yido-${TARGET_ENV};User ID=${SQL_ADMIN_USERNAME};Password=${SQL_ADMIN_PASSWORD};Encrypt=True;TrustServerCertificate=False;"
           dotnet ef database update \
             --project src/InvitationPlatform.Infrastructure \
             --startup-project src/InvitationPlatform.Api \
@@ -229,5 +233,5 @@ jobs:
         run: |
           az sql server firewall-rule delete \
             --resource-group ${{ env.AZURE_RESOURCE_GROUP }} \
-            --server sql-yido-staging \
+            --server "sql-yido-${TARGET_ENV}" \
             --name "github-actions-${{ github.run_id }}"

@@ -82,4 +82,26 @@ public static class SqlTestData
             throw new InvalidOperationException($"Login failed: {login.StatusCode} {await login.Content.ReadAsStringAsync()}");
         return client;
     }
+
+    /// <summary>An admin with 2FA, signed in with a code (admin rights need it).</summary>
+    public static async Task<HttpClient> SignInAdminAsync(WebApplicationFactory<Program> factory)
+    {
+        var email = $"admin-{Guid.NewGuid():N}@example.com";
+        string key;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var admin = new ApplicationUser { UserName = email, Email = email, FirstName = "Ad", LastName = "Min", EmailConfirmed = true, IsSystemAdmin = true };
+            await users.CreateAsync(admin, Password);
+            await users.AddToRoleAsync(admin, "Admin");
+            await users.ResetAuthenticatorKeyAsync(admin);
+            key = (await users.GetAuthenticatorKeyAsync(admin))!;
+            await users.SetTwoFactorEnabledAsync(admin, true);
+        }
+        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        var login = await client.PostAsJsonAsync("/api/v1/auth/login",
+            new { email, password = Password, mfaCode = TestTotp.Code(key) });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        return client;
+    }
 }

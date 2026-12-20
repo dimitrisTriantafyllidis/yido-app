@@ -4,7 +4,6 @@ import { motion } from "motion/react";
 import { MapPin, Calendar, Clock, Check } from "lucide-react";
 import type { InvitationViewModel } from "../types";
 import { useInvitationRsvp } from "../use-invitation-rsvp";
-import { Turnstile } from "../../ui/Turnstile";
 import {
   formatEventDateShort,
   formatWeekday,
@@ -12,9 +11,8 @@ import {
   primaryVenueTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
-import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
+import { RsvpChangeAnswer, RsvpFormFooter } from "@/components/invitations/rsvp-extras";
 
-const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
 
 const F = {
   display: { fontFamily: '"Playfair Display", Georgia, serif' },
@@ -270,6 +268,7 @@ export function RusticInvitation({ data }: { data: InvitationViewModel }) {
                 <p className="text-xl text-white" style={F.display}>
                   Ευχαριστούμε!
                 </p>
+                <div className="text-white"><RsvpChangeAnswer onChange={rsvp.canChange ? rsvp.change : undefined} /></div>
               </div>
             ) : (
               <form onSubmit={rsvp.submit} className="space-y-4">
@@ -312,24 +311,13 @@ export function RusticInvitation({ data }: { data: InvitationViewModel }) {
                     </button>
                   ))}
                 </div>
-                {TURNSTILE_SITE_KEY ? (
-                  <div className="flex justify-center py-2">
-                    <Turnstile
-                      siteKey={TURNSTILE_SITE_KEY}
-                      onVerify={rsvp.onTurnstileVerify}
-                      onExpire={rsvp.onTurnstileExpire}
-                      theme="dark"
-                    />
-                  </div>
-                ) : null}
-                <RsvpPrivacyNotice className="mb-3 text-center" />
+                <RsvpFormFooter rsvp={rsvp} />
                 <button
                   type="submit"
                   disabled={
                     !rsvp.name ||
                     !rsvp.attending ||
-                    rsvp.submitting ||
-                    !!(TURNSTILE_SITE_KEY && !rsvp.turnstileToken)
+                    rsvp.submitting
                   }
                   className="w-full rounded-[2px] bg-white py-3 text-xs uppercase tracking-[0.35em] transition-all hover:bg-white/90 disabled:opacity-30"
                   style={{ ...F.body, color: C.accent }}

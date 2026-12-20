@@ -4,10 +4,12 @@ Short runbook for local and early Azure operations.
 
 ## Local stack
 
+- **Everything at once:** `powershell -File scripts/start-local.ps1`
 - **API:** `dotnet run --project src/InvitationPlatform.Api --urls "http://localhost:5000"`
 - **Web:** `cd src/InvitationPlatform.Web && npm run dev`
 - **DB:** SQL Server LocalDB (see `appsettings.Development.json`) or Docker Compose `sqlserver`
-- **Mail:** Mailpit on `:1025` SMTP / `:8025` UI (`docker compose up mailpit`)
+- **Mail:** `node scripts/mail-catcher.mjs`, inbox at http://localhost:8025 (no Docker). Mailpit works on the same ports if you use Docker Compose
+- **Email verification:** Development confirms new accounts automatically. Start the API with `-- --Security:AutoConfirmEmail=false` to test the real flow (`start-local.ps1` does)
 - **Swagger:** http://localhost:5000/swagger
 - **Hangfire:** http://localhost:5000/hangfire (Development)
 

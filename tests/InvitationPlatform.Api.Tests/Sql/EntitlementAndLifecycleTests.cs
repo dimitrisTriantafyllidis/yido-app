@@ -130,4 +130,54 @@ public class EntitlementAndLifecycleTests(SqlServerApiFactory factory) : IClassF
         Assert.Equal(("instagram", "social", "launch"), (tenant.UtmSource, tenant.UtmMedium, tenant.UtmCampaign));
         Assert.True(await db.FunnelEvents.AnyAsync(f => f.TenantId == tenantId && f.Name == FunnelSteps.SignedUp));
     }
+
+    [SqlFact]
+    public async Task EditingAfterPublish_KeepsEverySection_InOneDraft()
+    {
+        var data = await SqlTestData.CreateTenantAsync(factory.Services, "REEDIT");
+        var client = await SqlTestData.SignInAsync(factory, data.Email);
+        var welcomeId = Guid.NewGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var hero = await db.InvitationSections.IgnoreQueryFilters().SingleAsync(s => s.Id == data.SectionId);
+            db.InvitationSections.Add(new Domain.Entities.InvitationSection
+            {
+                Id = welcomeId, TenantId = data.TenantId, InvitationVersionId = hero.InvitationVersionId,
+                SectionType = "welcome_text", SortOrder = 1, ConfigurationJson = "{}"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var invitation = $"/api/v1/events/{data.EventId}/invitation";
+        async Task SaveBoth(string text)
+        {
+            // Like the editor: several saves in a row, always with the ids it loaded at first.
+            foreach (var (id, field) in new[] { (data.SectionId, "title"), (welcomeId, "text") })
+            {
+                var r = await client.PutAsJsonAsync($"{invitation}/sections/{id}",
+                    new { configurationJson = $"{{\"{field}\":\"{field}-{text}\"}}" });
+                Assert.True(r.IsSuccessStatusCode, await r.Content.ReadAsStringAsync());
+            }
+        }
+        async Task<string> PublishAndRead()
+        {
+            var r = await client.PostAsync($"{invitation}/publish", null);
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            var slug = (await r.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("slug").GetString();
+            return await factory.CreateClient().GetStringAsync($"/api/v1/invitations/by-slug/{slug}");
+        }
+
+        foreach (var round in new[] { "one", "two", "three" })
+        {
+            await SaveBoth(round);
+            var page = await PublishAndRead();
+            Assert.Contains($"title-{round}", page);
+            Assert.Contains($"text-{round}", page);
+        }
+
+        using var check = factory.Services.CreateScope();
+        Assert.Equal(3, await check.ServiceProvider.GetRequiredService<ApplicationDbContext>()
+            .InvitationVersions.IgnoreQueryFilters().CountAsync(v => v.EventId == data.EventId));
+    }
 }

@@ -6,6 +6,7 @@ using InvitationPlatform.Infrastructure;
 using InvitationPlatform.Infrastructure.Jobs;
 using InvitationPlatform.Infrastructure.Persistence;
 using InvitationPlatform.Infrastructure.Services;
+using Microsoft.AspNetCore.HttpOverrides;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -86,7 +87,24 @@ if (useHangfire)
     builder.Services.AddHangfireServer();
 }
 
-// Rate limiting
+// Behind a reverse proxy every request comes from the proxy's address. Without this, all visitors
+// share one rate limit and the audit log stores the proxy's IP. Hops = how many proxies we trust
+// (Container Apps ingress = 1). Only the last N addresses of X-Forwarded-For are read, the ones our
+// own proxies appended, so a visitor cannot invent an address.
+var proxyHops = builder.Configuration.GetValue("ReverseProxy:Hops", 0);
+if (proxyHops > 0)
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        options.ForwardLimit = proxyHops;
+        options.KnownIPNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
+
+// Rate limiting, per visitor IP. Limits can be changed per environment under RateLimiting.
+int Limit(string name, int fallback) => builder.Configuration.GetValue($"RateLimiting:{name}", fallback);
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -97,7 +115,7 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 100,
+                PermitLimit = Limit("GlobalPerMinute", 100),
                 Window = TimeSpan.FromMinutes(1)
             }));
 
@@ -107,7 +125,7 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
+                PermitLimit = Limit("AuthPer15Minutes", 10),
                 Window = TimeSpan.FromMinutes(15)
             }));
 
@@ -117,7 +135,7 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 20,
+                PermitLimit = Limit("UploadsPerHour", 20),
                 Window = TimeSpan.FromHours(1)
             }));
 
@@ -127,7 +145,7 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 5,
+                PermitLimit = Limit("PublicRsvpPerMinute", 5),
                 Window = TimeSpan.FromMinutes(1)
             }));
 
@@ -136,7 +154,7 @@ builder.Services.AddRateLimiter(options =>
             context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions
             {
-                PermitLimit = 10,
+                PermitLimit = Limit("WishesPerMinute", 10),
                 Window = TimeSpan.FromMinutes(1)
             }));
 });
@@ -174,6 +192,8 @@ else if (!app.Environment.IsEnvironment("Testing"))
     await DatabaseSeeder.SeedAsync(app.Services, includeDemoData: false);
 }
 
+// First, so everything after it sees the visitor's real address.
+if (proxyHops > 0) app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors("AllowFrontend");
 app.UseRateLimiter();

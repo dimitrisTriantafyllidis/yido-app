@@ -13,6 +13,9 @@ import {
 import { InvitationRenderer } from "@/components/invitations/templates";
 import { resolveInvitationStyle, toInvitationViewModel } from "@/components/invitations/to-view-model";
 import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
+import { RsvpChangeAnswer } from "@/components/invitations/rsvp-extras";
+import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
+import { forgetRsvp, readRsvp, rememberRsvp } from "@/lib/rsvp-memory";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -162,6 +165,9 @@ function PublicInvitationInner() {
   const [rsvpSubmitted, setRsvpSubmitted] = useState(false);
   const [rsvpSubmitting, setRsvpSubmitting] = useState(false);
   const [rsvpError, setRsvpError] = useState("");
+  const [updateToken, setUpdateToken] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileKey, setTurnstileKey] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -181,6 +187,12 @@ function PublicInvitationInner() {
           name: `${json.guest.firstName} ${json.guest.lastName}`.trim(),
         }));
       }
+      const previous = readRsvp(slug, inviteToken);
+      if (previous) {
+        setUpdateToken(previous.updateToken);
+        setRsvpForm((f) => ({ ...f, name: previous.name, attending: previous.attending }));
+        setRsvpSubmitted(true);
+      }
     } catch {
       setNotFound(true);
     } finally {
@@ -195,12 +207,17 @@ function PublicInvitationInner() {
   const submitRsvp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (rsvpForm.attending === null) return;
+    if (TURNSTILE_ENABLED && !updateToken && !turnstileToken) {
+      setRsvpError("Ολοκληρώστε τον έλεγχο ασφαλείας.");
+      return;
+    }
     setRsvpSubmitting(true);
     setRsvpError("");
 
     try {
-      const res = await fetch(`${API_BASE}/api/v1/public/rsvp`, {
-        method: "POST",
+      // With a token from an earlier answer this changes that answer instead of adding a second one.
+      const res = await fetch(`${API_BASE}/api/v1/public/rsvp${updateToken ? `/${updateToken}` : ""}`, {
+        method: updateToken ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           eventSlug: slug,
@@ -219,11 +236,27 @@ function PublicInvitationInner() {
             questionId,
             value,
           })),
+          turnstileToken,
         }),
       });
+      const body = await res.json().catch(() => null);
       if (!res.ok) {
-        const body = await res.json().catch(() => null);
+        if (updateToken && res.status === 404) {
+          forgetRsvp(slug, inviteToken);
+          setUpdateToken(null);
+          throw new Error("Η προηγούμενη απάντηση δεν υπάρχει πια. Στείλτε την ξανά.");
+        }
+        if (res.status === 429) throw new Error("Πολλές προσπάθειες. Δοκιμάστε ξανά σε ένα λεπτό.");
         throw new Error(body?.title ?? "Σφάλμα");
+      }
+      const token = (body?.updateToken as string | undefined) ?? updateToken;
+      if (token) {
+        setUpdateToken(token);
+        rememberRsvp(slug, inviteToken, {
+          updateToken: token,
+          name: rsvpForm.name,
+          attending: rsvpForm.attending,
+        });
       }
       setRsvpSubmitted(true);
     } catch (err) {
@@ -231,6 +264,8 @@ function PublicInvitationInner() {
         err instanceof Error ? err.message : "Σφάλμα. Δοκιμάστε ξανά."
       );
     } finally {
+      setTurnstileToken(null);
+      setTurnstileKey((k) => k + 1);
       setRsvpSubmitting(false);
     }
   };
@@ -1009,6 +1044,9 @@ function PublicInvitationInner() {
                           </p>
                         </>
                       )}
+                      <div className={isClassic ? "text-white" : ""}>
+                        <RsvpChangeAnswer onChange={updateToken ? () => setRsvpSubmitted(false) : undefined} />
+                      </div>
                     </div>
                   ) : (
                     <form onSubmit={submitRsvp} className="space-y-6">
@@ -1288,6 +1326,9 @@ function PublicInvitationInner() {
                         />
                       </div>
 
+                      {!updateToken ? (
+                        <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} />
+                      ) : null}
                       <RsvpPrivacyNotice className="mb-3 text-center" />
                       <button
                         type="submit"

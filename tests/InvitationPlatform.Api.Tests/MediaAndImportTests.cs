@@ -13,11 +13,12 @@ public class MediaSanitizerTests
     private static MemoryStream JpegWithGps(int width = 64, int height = 48)
     {
         using var image = new Image<Rgba32>(width, height, new Rgba32(200, 100, 50));
-        image.Metadata.ExifProfile = new ExifProfile();
-        image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitudeRef, "N");
-        image.Metadata.ExifProfile.SetValue(ExifTag.GPSLatitude,
+        var exif = new ExifProfile();
+        exif.SetValue(ExifTag.GPSLatitudeRef, "N");
+        exif.SetValue(ExifTag.GPSLatitude,
             [new Rational(37, 1), new Rational(58, 1), new Rational(0, 1)]);
-        image.Metadata.ExifProfile.SetValue(ExifTag.Make, "TestCam");
+        exif.SetValue(ExifTag.Make, "TestCam");
+        image.Metadata.ExifProfile = exif; // an empty profile is refused, so attach it once filled
         var ms = new MemoryStream();
         image.SaveAsJpeg(ms);
         ms.Position = 0;

@@ -6,6 +6,8 @@ public class TenantFeatureOverride : BaseEntity, ITenantEntity
 {
     public Guid TenantId { get; set; }
     public Guid? EventId { get; set; }
+    /// <summary>The add-on order that gave this, so a refund can take it back.</summary>
+    public Guid? OrderId { get; set; }
     public string FeatureKey { get; set; } = string.Empty;
     public bool? BooleanValue { get; set; }
     public int? IntegerValue { get; set; }

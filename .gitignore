@@ -65,3 +65,6 @@ blob-report/
 
 # Logs
 *.log
+
+# Figma export (design reference only, not part of the app)
+Classic Greek Wedding Invitation*/

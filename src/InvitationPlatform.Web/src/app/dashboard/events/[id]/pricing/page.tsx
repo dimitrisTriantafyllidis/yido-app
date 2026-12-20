@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { CheckoutDialog } from "@/components/pricing/checkout-dialog";
 
 interface FeatureInfo {
   key: string;
@@ -145,9 +146,8 @@ export default function PricingPage() {
   const [packages, setPackages] = useState<PackageInfo[]>([]);
   const [subscription, setSubscription] = useState<SubscriptionInfo | null>(null);
   const [loading, setLoading] = useState(true);
-  const [purchasing, setPurchasing] = useState<string | null>(null);
-  const [acceptTerms, setAcceptTerms] = useState(false);
-  const [termsError, setTermsError] = useState(false);
+  const [checkoutPackage, setCheckoutPackage] = useState<string | null>(null);
+  const [returned, setReturned] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -166,35 +166,16 @@ export default function PricingPage() {
 
   useEffect(() => {
     fetchData();
+    const result = new URLSearchParams(window.location.search).get("checkout");
+    // The address only exists in the browser, so it is read after mount.
+    setReturned(result);
+    if (result !== "success") return;
+    // Stripe tells the API about the payment separately, sometimes a few seconds later.
+    const timers = [3000, 8000].map((ms) => window.setTimeout(fetchData, ms));
+    return () => timers.forEach(window.clearTimeout);
   }, [fetchData]);
 
-  async function handlePurchase(packageId: string) {
-    // Terms must be accepted before every purchase; the API stores the version on the order.
-    if (!acceptTerms) {
-      setTermsError(true);
-      document.getElementById("checkout-terms")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
-    }
-    setPurchasing(packageId);
-    try {
-      const result = await api<{ checkoutUrl?: string; message?: string }>(
-        "/api/v1/checkout/create-session",
-        {
-          method: "POST",
-          body: JSON.stringify({ eventId, packageId, acceptTerms }),
-        }
-      );
-      if (result.checkoutUrl) {
-        window.location.href = result.checkoutUrl;
-        return;
-      }
-      await fetchData();
-    } catch {
-      alert("Σφάλμα κατά την αγορά. Δοκιμάστε ξανά.");
-    } finally {
-      setPurchasing(null);
-    }
-  }
+  const closeCheckout = useCallback(() => setCheckoutPackage(null), []);
 
   if (loading) {
     return (
@@ -222,6 +203,17 @@ export default function PricingPage() {
         </div>
       </section>
 
+      {returned === "success" ? (
+        <p role="status" className="rounded-lg bg-[#E3F3EA] px-4 py-3 text-sm font-medium text-[#1B5E3A]">
+          Ευχαριστούμε! Η πληρωμή ολοκληρώθηκε και σας στείλαμε επιβεβαίωση με email. Αν το πακέτο δεν έχει αλλάξει
+          ακόμη, ανανεώστε τη σελίδα σε λίγα δευτερόλεπτα.
+        </p>
+      ) : returned === "cancel" ? (
+        <p role="status" className="rounded-lg bg-[#FFF3E0] px-4 py-3 text-sm text-[#8A4700]">
+          Η πληρωμή ακυρώθηκε. Δεν χρεωθήκατε.
+        </p>
+      ) : null}
+
       {subscription ? (
         <div className="flex items-center gap-2 rounded-lg border border-[#1B5E3A]/15 bg-[#E3F3EA] p-4 text-sm text-[#1B5E3A]">
           <span className="size-2 shrink-0 rounded-full bg-[#1B5E3A]" aria-hidden />
@@ -241,34 +233,6 @@ export default function PricingPage() {
         </div>
       ) : null}
 
-      <label
-        id="checkout-terms"
-        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-4 text-sm leading-relaxed ${
-          termsError && !acceptTerms ? "border-red-300 bg-red-50 text-red-800" : "border-[#EDE8E3] bg-white text-[#1C1516]"
-        }`}
-      >
-        <input
-          type="checkbox"
-          checked={acceptTerms}
-          onChange={(e) => {
-            setAcceptTerms(e.target.checked);
-            setTermsError(false);
-          }}
-          className="mt-0.5 size-[18px] shrink-0 accent-[#C4993D]"
-        />
-        <span>
-          Αποδέχομαι τους{" "}
-          <Link href="/terms" target="_blank" className="font-semibold text-[#A87D2C] underline">
-            όρους χρήσης
-          </Link>{" "}
-          και την{" "}
-          <Link href="/refunds" target="_blank" className="font-semibold text-[#A87D2C] underline">
-            πολιτική επιστροφών
-          </Link>{" "}
-          για την αγορά πακέτου.
-        </span>
-      </label>
-
       <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {packages.map((pkg) => {
           const isActive =
@@ -284,10 +248,14 @@ export default function PricingPage() {
               pkg={pkg}
               isActive={isActive}
               isPopular={isPopular}
-              purchasing={purchasing === pkg.id}
+              upgradePrice={
+                currentRank > 0 && (TIER_RANK[pkg.tier] ?? 0) > currentRank
+                  ? Math.max(0, pkg.priceAmount - (subscription?.paidAmount ?? 0))
+                  : null
+              }
               isFree={isFree}
-              disabled={!!purchasing || isFree || (TIER_RANK[pkg.tier] ?? 0) <= currentRank}
-              onSelect={() => handlePurchase(pkg.id)}
+              disabled={isFree || (TIER_RANK[pkg.tier] ?? 0) <= currentRank}
+              onSelect={() => setCheckoutPackage(pkg.id)}
             />
           );
         })}
@@ -339,6 +307,9 @@ export default function PricingPage() {
           </table>
         </div>
       </section>
+      {checkoutPackage ? (
+        <CheckoutDialog eventId={eventId} packageId={checkoutPackage} onClose={closeCheckout} />
+      ) : null}
     </main>
   );
 }
@@ -347,7 +318,7 @@ function PricingCard({
   pkg,
   isActive,
   isPopular,
-  purchasing,
+  upgradePrice,
   isFree,
   disabled,
   onSelect,
@@ -355,7 +326,8 @@ function PricingCard({
   pkg: PackageInfo;
   isActive: boolean;
   isPopular: boolean;
-  purchasing: boolean;
+  /** What an upgrade costs now; null when this is not an upgrade. */
+  upgradePrice: number | null;
   isFree: boolean;
   disabled: boolean;
   onSelect: () => void;
@@ -386,6 +358,11 @@ function PricingCard({
           </span>
           <span className="text-base text-[#9C9293]">/ εκδήλωση</span>
         </div>
+        {upgradePrice !== null ? (
+          <p className="!mt-2 text-sm font-semibold text-[#8A661C]">
+            Πληρώνετε μόνο τη διαφορά: {upgradePrice.toLocaleString("el-GR")}€
+          </p>
+        ) : null}
 
         <div className="h-px bg-[#EDE8E3]" />
 
@@ -432,7 +409,7 @@ function PricingCard({
                 : "border border-[#C4993D] bg-white text-[#C4993D] hover:bg-[#FAF3DF]"
             }`}
           >
-            {purchasing ? "Αγορά..." : isFree ? "Περιλαμβάνεται" : "Επιλογή"}
+            {isFree ? "Περιλαμβάνεται" : upgradePrice !== null ? "Αναβάθμιση" : "Επιλογή"}
           </button>
         )}
       </div>

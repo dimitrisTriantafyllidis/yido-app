@@ -11,7 +11,7 @@ import {
   primaryVenueTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
-import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
+import { RsvpChangeAnswer, RsvpFormFooter } from "@/components/invitations/rsvp-extras";
 
 const F = {
   display: { fontFamily: '"Cinzel", Georgia, serif' },
@@ -373,6 +373,7 @@ export function ElegantInvitation({ data }: { data: InvitationViewModel }) {
                 >
                   ΕΥΧΑΡΙΣΤΟΥΜΕ
                 </p>
+                <RsvpChangeAnswer onChange={rsvp.canChange ? rsvp.change : undefined} />
               </div>
             ) : (
               <form onSubmit={rsvp.submit} className="space-y-3">
@@ -413,7 +414,7 @@ export function ElegantInvitation({ data }: { data: InvitationViewModel }) {
                     </button>
                   ))}
                 </div>
-                <RsvpPrivacyNotice className="mb-3 text-center" />
+                <RsvpFormFooter rsvp={rsvp} />
                 <button
                   type="submit"
                   disabled={!rsvp.name || !rsvp.attending || rsvp.submitting}

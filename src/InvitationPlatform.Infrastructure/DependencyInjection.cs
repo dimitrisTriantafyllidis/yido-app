@@ -82,6 +82,7 @@ public static class DependencyInjection
         services.AddScoped<IFeatureEntitlementService, FeatureEntitlementService>();
         services.AddScoped<EventLifecycleService>();
         services.AddScoped<FunnelTracker>();
+        services.AddScoped<Payments.OrderService>();
         
         // Email sender: use SendGrid in production, SMTP (Mailpit) in development
         var emailProvider = configuration["Email:Provider"]?.ToLowerInvariant();

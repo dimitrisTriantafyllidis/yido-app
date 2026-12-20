@@ -37,4 +37,8 @@ public sealed record StripeWebhookResult(
     string EventType,
     string? SessionId,
     string? PaymentIntentId,
-    IReadOnlyDictionary<string, string> Metadata);
+    IReadOnlyDictionary<string, string> Metadata,
+    /// <summary>What the customer was really charged, after promotion codes.</summary>
+    decimal? AmountPaid = null,
+    /// <summary>"paid", "unpaid" (the money arrives later) or "no_payment_required" (100% code).</summary>
+    string? PaymentStatus = null);

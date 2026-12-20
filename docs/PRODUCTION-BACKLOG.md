@@ -57,13 +57,14 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ## 1. Platform upkeep
 
-- [ ] **P0 · 1–2d · Upgrade .NET 9 → .NET 10 LTS.** .NET 9 left support on 10/11/2026, so it gets no more security fixes. .NET 10 is supported until November 2028.
+- [x] **P0 · 1–2d · Upgrade .NET 9 → .NET 10 LTS.** .NET 9 left support on 10/11/2026, so it gets no more security fixes. .NET 10 is supported until November 2028. Done 20/12/2026 (SDK 10.0.405, EF Core 10.0.16). Still to do: run the migrations against a copy of staging
   - Change `TargetFramework` to `net10.0` in all 5 projects, and EF Core and ASP.NET packages to `10.*`
   - Base images `mcr.microsoft.com/dotnet/aspnet:10.0` and `sdk:10.0` in `docker/*.Dockerfile` and in `src/*/Dockerfile`
   - Update `DOTNET_VERSION` in `.github/workflows/ci.yml` and `deploy.yml`
   - Re-run migrations against a copy of staging, then the full test suite
 - [x] **P0 · 0.5d** Commit the uncommitted template work: 12 modified files plus the new Baptism, Birthday, Video and EventLanding templates, `registry.ts` and `template-gallery.tsx`. Done 29/11/2026 (commit 539afed)
-- [ ] **P0 · 0.5d** Decide what happens to the Figma export folder `Classic Greek Wedding Invitation (3)`. Move it out of the repo or add it to `.gitignore`: it carries its own `package.json` and Unsplash photos
+- [x] **P0 · 0.5d** Decide what happens to the Figma export folder `Classic Greek Wedding Invitation (3)`. Move it out of the repo or add it to `.gitignore`: it carries its own `package.json` and Unsplash photos. Done 20/12/2026: added to `.gitignore`
+- [ ] **P0 · 0.5d** Six Labors licence key for ImageSharp (found 20/12/2026). Version 3.2+ refuses **Release** builds without a key, so CI and the Docker images fail until there is one. Community licences are free under US$1M revenue but need an application at licensing.sixlabors.com. 3.1.x needs no key but has known high-severity vulnerabilities. Alternative: SkiaSharp (MIT)
 - [x] **P0 · 0.5d** Pin wildcard package versions (`9.*`, `3.*`, `7.*`) to exact versions, so builds can be reproduced and license changes don't slip in (see §7)
 - [x] **P1 · 0.5d** Remove the duplicate expiry job in `InvitationPlatform.Worker`. Hangfire in the API already runs it daily. Drop the Worker container and Dockerfiles if nothing else uses them
 
@@ -75,7 +76,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 - [x] **P0** `DatabaseSeeder.cs`: new prices and feature values. Add `remove_branding` and `publish_days`, remove `event_duration_months`
 - [x] **P0** Free tier: every new event gets an active Free subscription, so publishing works without paying. Done: existing events without a subscription get Free on next start
 - [x] **P0** `max_guests` counts people (guest + allowed companions + children), not guest records (`GuestsController` line 179). Done: guest + `AllowedPlusOnes`. Children are not counted, because a guest has no allowed-children field yet
-- [ ] **P1** Upgrades: Silver→Gold→Platinum checkout charges the difference (`CheckoutController` refuses a second purchase today)
+- [x] **P1** Upgrades: Silver→Gold→Platinum checkout charges the difference (`CheckoutController` refuses a second purchase today). Done 20/12/2026: charges the price minus what was really paid for the event, so a discounted Silver does not count as 49€
 - [ ] **P1** "Made with YIDO" footer with UTM link on Free and Silver invitations
 - [x] **P0** Update the pricing page, homepage pricing, `CLAUDE.md` and `docs/TECHNICAL-PLAN.md`. They still say Mini/Digital/Video 49/99/179€
 
@@ -93,13 +94,14 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 - [x] **P0** Make `Stripe:AllowDevBypass` default to `false` in code, and refuse to start in Production if it is on (Bicep already sets it to false in production)
 - [x] **P0** `ProcessedStripeEvents` table, so a repeated webhook never activates an order twice. Also fixed: the anonymous webhook could not see the order through the tenant query filter, so real Stripe payments never activated
 - [x] **P0** Stripe promotion codes on Checkout (beta and partner codes). Done: `AllowPromotionCodes`; create the codes in the Stripe dashboard
-- [ ] **P1** `Order`: add `NetAmount`, `VatAmount`, `VatRate`, `BillingCountry` and billing details. Optional invoice details: ΑΦΜ, ΔΟΥ, company name, address
-- [ ] **P1** Sell only within Greece at launch (country check), so EU OSS VAT rules can wait
+- [x] **P1** `Order`: add `NetAmount`, `VatAmount`, `VatRate`, `BillingCountry` and billing details. Optional invoice details: ΑΦΜ, ΔΟΥ, company name, address. Done 20/12/2026, also shown on the admin orders page. VAT rate in `Tax:VatRate`; ΑΦΜ check digit verified
+- [x] **P1** Sell only within Greece at launch (country check), so EU OSS VAT rules can wait. Done 20/12/2026: the customer states the country at checkout. The card's own country is not compared
 - [ ] **P1** `ITaxDocumentProvider` interface in Application and the provider's API client in Infrastructure. Hangfire job `IssueTaxDocument(orderId)`, idempotent per order. Store MARK, UID, QR URL and PDF on the order
 - [ ] **P1** Refund → `IssueCreditDocument(orderId)` against the original MARK
 - [ ] **P1** Document types (accountant to confirm): 11.2 for consumers, 2.1 for businesses, 11.4 / 5.1 for credits. Payment method recorded as card/e-POS
-- [ ] **P1** Purchase email with the PDF document, sharing instructions and FAQ link
-- [ ] **P1** Required checkbox at checkout giving up the 14-day withdrawal right, with its text and time stored on the order (lawyer to confirm wording)
+- [ ] **P1** Purchase email with the PDF document, sharing instructions and FAQ link. _Partly done 20/12/2026: the email goes out with price, VAT, sharing instructions and FAQ link; the PDF waits for the tax-document provider_
+- [x] **P1** Required checkbox at checkout giving up the 14-day withdrawal right, with its text and time stored on the order (lawyer to confirm wording). Done 20/12/2026: the exact text is stored on each order. The wording in `Billing.WithdrawalWaiverText` is a draft until the lawyer confirms it
+- [x] **P0** Found and fixed 20/12/2026: refunds left the package active; orders with a promotion code stored the full price; delayed payments (SEPA) activated before the money arrived; an abandoned checkout hid the event's real package; an admin could buy while acting as a customer
 
 ### 2.4 Paid services (extras) — 4–5d
 
@@ -112,7 +114,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 
 ### 2.5 Media — 2–3d
 
-- [x] **P0** Feature flags: hide guest photo uploads (the 29€ add-on). Video by YouTube/Vimeo link only. Background audio only from a library YIDO owns. Done 29/11/2026 as server-side flags (`Media:*`, all off). The editor does not have a video-link field or an audio library picker yet
+- [x] **P0** Feature flags: hide guest photo uploads (the 29€ add-on). Video by YouTube/Vimeo link only. Background audio only from a library YIDO owns. Done 29/11/2026 as server-side flags (`Media:*`, all off). The wedding editor takes a YouTube ID; there is no Vimeo field or audio library picker yet
 - [x] **P0** Storage quota per event in MB, on top of photo counts. Done: `max_storage_mb` 25 / 50 / 200 / 500
 - [x] **P0** Check each file's real type from its first bytes, not only the declared type
 - [x] **P0** Re-encode every original (not only thumbnails) and strip metadata, including GPS location (ImageSharp). Done for owner media, people photos and guest uploads; originals are capped at 2560 px
@@ -186,8 +188,8 @@ Today there are 20 domain tests, 5 health-check tests and 1 Playwright smoke tes
 - [x] **P0** Cross-tenant isolation: one test per customer-owned endpoint (events, guests, RSVPs, media, tables, invitations, persons, venues), proving tenant A gets 404 on tenant B's data. Done: 49 read/change/create attempts against another tenant. Found and fixed: manual RSVP could be added to another tenant's event
 - [x] **P0** Entitlements: people limits 30/100/300/1,000, gated features per package. Done for Free (30 people) and Gold gates over HTTP; Silver/Platinum limits are covered by catalog tests
 - [x] **P0** Lifecycle: date rules, expiry recalculation, stage changes. Done: 12-month limit, 2 date changes + audit, expiry recalculation, Free 30 days. The Closed/Deleted stages are P1
-- [ ] **P1** Payments: a webhook replayed twice activates once, one tax document per order, a refund creates a credit document
-- [ ] **P0** Playwright on mobile (390 px) and desktop: sign up and verify, create an event, edit and publish (Free), guest RSVP and change, guest import/export
+- [x] **P1** Payments: a webhook replayed twice activates once, one tax document per order, a refund creates a credit document. Done 20/12/2026 except tax and credit documents, which wait for the provider
+- [x] **P0** Playwright on mobile (390 px) and desktop: sign up and verify, create an event, edit and publish (Free), guest RSVP and change, guest import/export. Done 20/12/2026: `npm run test:e2e`, with its own database. Runs locally; not yet part of CI
 - [ ] **P1** Playwright: buy Silver in Stripe test mode, upgrade to Gold, refund, admin impersonation
 - [ ] **P1** Load test (k6): 300 guests opening one invitation and sending RSVPs at the same time
 - [ ] **P1** Restore test: restore the latest Azure SQL backup into a temporary database and check row counts (monthly from then on)
@@ -196,7 +198,7 @@ Today there are 20 domain tests, 5 health-check tests and 1 Playwright smoke tes
 
 ## 5. Documentation — 2–3d
 
-- [ ] **P0** `CLAUDE.md`: new package names and prices. Hangfire, storage and email are built. .NET 10
+- [x] **P0** `CLAUDE.md`: new package names and prices. Hangfire, storage and email are built. .NET 10. Done 20/12/2026, with .NET 10 and the burgundy/gold colours
 - [x] **P0** `docs/TECHNICAL-PLAN.md`: packages, lifecycle, media scope
 - [x] **P0** `docs/TEMPLATE-INTEGRATION-GUIDE.md`: template switching is done, so remove it from TODO
 - [ ] **P1** `docs/OPERATOR.md`: production runbook covering deploys, rollback, restore test, failed tax documents, refunds, GDPR requests, impersonation rules
@@ -228,14 +230,14 @@ revenue is under a limit, and a few common .NET libraries went commercial in 202
 
 | Package | Version | License | Paid? | Action |
 | --- | --- | --- | --- | --- |
-| **SixLabors.ImageSharp** | 3.* | Six Labors Split License | **Free under US$1M annual gross revenue**, commercial license above that | Pin the version. Check revenue every year. Alternative: SkiaSharp (MIT) |
+| **SixLabors.ImageSharp** | 3.2.1 | Six Labors Split License | **Free under US$1M annual gross revenue**, commercial license above that. Release builds need a licence key (§1) | Version pinned. Check revenue every year. Alternative: SkiaSharp (MIT) |
 | **Hangfire.Core / .SqlServer / .AspNetCore** | 1.8.24 | LGPL v3 | No. Free for commercial use; Pro add-ons are paid and not used | Keep the license notice |
 | ClosedXML | 0.104.2 | MIT | No | — |
 | QRCoder | 1.6.0 | MIT | No | — |
 | Stripe.net | 47.4.0 | Apache 2.0 | No (Stripe charges per payment) | — |
 | SendGrid | 9.29.3 | MIT | No (the email service is paid per plan) | Or Azure Communication Services over SMTP |
 | Azure.Storage.Blobs | 12.29.2 | MIT | No | — |
-| Swashbuckle.AspNetCore | 7.* | MIT | No | Pin the version |
+| Swashbuckle.AspNetCore.SwaggerUI | 10.3.1 | MIT | No | Only the UI page; .NET creates the OpenAPI document |
 | Microsoft.AspNetCore.*, EF Core, Identity, OpenApi, Extensions | 9.* → 10.x | MIT | No | Upgrade to 10 (§1) |
 | xunit, xunit.runner.visualstudio | 2.9.2 / 2.8.2 | Apache 2.0 | No | — |
 | coverlet.collector, Microsoft.NET.Test.Sdk, Mvc.Testing | — | MIT | No | — |

@@ -16,34 +16,12 @@ namespace InvitationPlatform.Api.Tests.Sql;
 /// <summary>Admin UI backends (backlog §3) on real SQL Server.</summary>
 public class AdminToolsTests(SqlServerApiFactory factory) : IClassFixture<SqlServerApiFactory>
 {
-    /// <summary>An admin with 2FA, signed in with a code (admin rights need it).</summary>
-    private async Task<HttpClient> SignInAdminAsync()
-    {
-        var email = $"admin-{Guid.NewGuid():N}@example.com";
-        string key;
-        using (var scope = factory.Services.CreateScope())
-        {
-            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-            var admin = new ApplicationUser { UserName = email, Email = email, FirstName = "Ad", LastName = "Min", EmailConfirmed = true, IsSystemAdmin = true };
-            Assert.True((await users.CreateAsync(admin, SqlTestData.Password)).Succeeded);
-            await users.AddToRoleAsync(admin, "Admin");
-            await users.ResetAuthenticatorKeyAsync(admin);
-            key = (await users.GetAuthenticatorKeyAsync(admin))!;
-            await users.SetTwoFactorEnabledAsync(admin, true);
-        }
-        var client = factory.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
-        var login = await client.PostAsJsonAsync("/api/v1/auth/login",
-            new { email, password = SqlTestData.Password, mfaCode = TestTotp.Code(key) });
-        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
-        return client;
-    }
-
     [SqlFact]
     public async Task Impersonation_NeedsReason_ActsAsCustomer_AuditsChanges_AndStops()
     {
         var customer = await SqlTestData.CreateTenantAsync(factory.Services, "IMPCUST");
         var other = await SqlTestData.CreateTenantAsync(factory.Services, "IMPOTHER");
-        var admin = await SignInAdminAsync();
+        var admin = await SqlTestData.SignInAdminAsync(factory);
 
         // A reason is required.
         var noReason = await admin.PostAsJsonAsync($"/api/v1/admin/impersonate/{customer.TenantId}", new { reason = "short" });
@@ -121,7 +99,7 @@ public class AdminToolsTests(SqlServerApiFactory factory) : IClassFixture<SqlSer
             await db.SaveChangesAsync();
         }
 
-        var admin = await SignInAdminAsync();
+        var admin = await SqlTestData.SignInAdminAsync(factory);
         var kpis = await admin.GetFromJsonAsync<JsonElement>("/api/v1/admin/kpis");
         var revenue = kpis.GetProperty("revenue");
         Assert.True(revenue.GetProperty("total").GetDecimal() >= 148);
@@ -163,7 +141,7 @@ public class AdminToolsTests(SqlServerApiFactory factory) : IClassFixture<SqlSer
         var customerClient = await SqlTestData.SignInAsync(factory, customer.Email);
         Assert.Equal(HttpStatusCode.Forbidden, (await customerClient.GetAsync("/api/v1/admin/gdpr-requests")).StatusCode);
 
-        var admin = await SignInAdminAsync();
+        var admin = await SqlTestData.SignInAdminAsync(factory);
         var created = await admin.PostAsJsonAsync("/api/v1/admin/gdpr-requests",
             new { email = customer.Email, type = "Deletion", receivedAt = new DateTime(2027, 1, 10) });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);

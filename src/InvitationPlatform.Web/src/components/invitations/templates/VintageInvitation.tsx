@@ -11,7 +11,7 @@ import {
   primaryVenueTime,
 } from "../format";
 import { InvitationExtraSections } from "../InvitationExtraSections";
-import { RsvpPrivacyNotice } from "@/components/invitations/rsvp-privacy-notice";
+import { RsvpChangeAnswer, RsvpFormFooter } from "@/components/invitations/rsvp-extras";
 
 const F = {
   display: { fontFamily: '"Playfair Display", Georgia, serif' },
@@ -353,6 +353,7 @@ export function VintageInvitation({ data }: { data: InvitationViewModel }) {
                 >
                   Ευχαριστούμε πολύ!
                 </p>
+                <div className="text-white"><RsvpChangeAnswer onChange={rsvp.canChange ? rsvp.change : undefined} /></div>
               </div>
             ) : (
               <form onSubmit={rsvp.submit} className="space-y-4">
@@ -393,7 +394,7 @@ export function VintageInvitation({ data }: { data: InvitationViewModel }) {
                     </button>
                   ))}
                 </div>
-                <RsvpPrivacyNotice className="mb-3 text-center" />
+                <RsvpFormFooter rsvp={rsvp} />
                 <button
                   type="submit"
                   disabled={!rsvp.name || !rsvp.attending || rsvp.submitting}

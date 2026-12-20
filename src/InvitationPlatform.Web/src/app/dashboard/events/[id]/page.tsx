@@ -112,6 +112,9 @@ const STATUS_STYLES: Record<string, { label: string; pill: string; dot: string; 
   },
 };
 
+/** Guest photo uploads are hidden at launch; matches the API setting Media:GuestUploadsEnabled. */
+const GUEST_UPLOADS_ENABLED = process.env.NEXT_PUBLIC_GUEST_UPLOADS_ENABLED === "true";
+
 export default function EventDetailPage() {
   const params = useParams();
   const router = useRouter();
@@ -309,14 +312,16 @@ export default function EventDetailPage() {
                 <DashboardIcon name="qr-code" className="size-3.5" />
                 QR πρόσκλησης
               </button>
-              <button
-                type="button"
-                onClick={() => downloadQr("upload")}
-                className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
-              >
-                <DashboardIcon name="images" className="size-3.5" />
-                QR φωτογραφιών
-              </button>
+              {GUEST_UPLOADS_ENABLED ? (
+                <button
+                  type="button"
+                  onClick={() => downloadQr("upload")}
+                  className="inline-flex items-center gap-2 rounded-md border border-[#EDE8E3] bg-[#F9F8F6] px-4 py-2 text-[13px] font-semibold text-[#6E6263] hover:text-[#1C1516]"
+                >
+                  <DashboardIcon name="images" className="size-3.5" />
+                  QR φωτογραφιών
+                </button>
+              ) : null}
             </>
           ) : null}
           <Link

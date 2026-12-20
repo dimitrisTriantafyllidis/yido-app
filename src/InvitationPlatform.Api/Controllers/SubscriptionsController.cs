@@ -1,4 +1,5 @@
 using InvitationPlatform.Application.Common.Interfaces;
+using InvitationPlatform.Domain.Enums;
 using InvitationPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -55,7 +56,10 @@ public class SubscriptionsController(
             .Include(s => s.Package)
                 .ThenInclude(p => p.PackageFeatures)
                     .ThenInclude(pf => pf.Feature)
-            .OrderByDescending(s => s.ActivatedAt ?? s.CreatedAt)
+            // An abandoned checkout leaves a Pending row: never show it instead of the real package.
+            .Where(s => s.Status != SubscriptionStatus.Pending)
+            .OrderByDescending(s => s.Status == SubscriptionStatus.Active)
+            .ThenByDescending(s => s.ActivatedAt ?? s.CreatedAt)
             .FirstOrDefaultAsync();
 
         if (subscription is null) return NotFound();
