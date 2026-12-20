@@ -22,7 +22,7 @@ async function latestMail(request: APIRequestContext, to: string) {
   await expect
     .poll(
       async () => {
-        const res = await request.get(`http://localhost:8025/api/messages?to=${encodeURIComponent(to)}`);
+        const res = await request.get(`${process.env.E2E_INBOX_URL ?? "http://localhost:8025"}/api/messages?to=${encodeURIComponent(to)}`);
         html = (await res.json())[0]?.html ?? "";
         return html.length;
       },
@@ -146,7 +146,7 @@ test("a guest answers without an account and changes the answer later", async ({
 
   // The host sees one answer, the latest.
   const eventId = eventUrl.split("/").pop();
-  const res = await page.request.get(`http://localhost:5000/api/v1/events/${eventId}/rsvps`);
+  const res = await page.request.get(`${process.env.E2E_API_URL ?? "http://localhost:5000"}/api/v1/events/${eventId}/rsvps`);
   const answers = await res.json();
   expect(answers).toHaveLength(1);
   expect(answers[0].attendingReception).toBe(false);
