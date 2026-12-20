@@ -74,28 +74,28 @@ const FAQS = [
 ] as const;
 
 const btnPrimary =
-  "inline-flex items-center justify-center rounded-sm bg-[var(--landing-burgundy)] px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-[var(--landing-burgundy-deep)]";
+  "inline-flex items-center justify-center rounded-sm bg-burgundy px-6 py-3.5 text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep";
 const btnOutline =
-  "inline-flex items-center justify-center rounded-sm border border-[var(--landing-burgundy)] px-6 py-3.5 text-[15px] font-semibold text-[var(--landing-burgundy)] transition-colors hover:bg-[var(--landing-burgundy)] hover:text-white";
+  "inline-flex items-center justify-center rounded-sm border border-burgundy px-6 py-3.5 text-[15px] font-semibold text-burgundy transition-colors hover:bg-burgundy hover:text-white";
 
 export default function Home() {
   return (
-    <div className="landing min-h-full bg-[var(--landing-paper)] text-[var(--landing-ink)]">
+    <div className="landing min-h-full bg-paper text-ink">
       <LandingNav />
 
       <main>
         <section className="px-5 pb-16 pt-12 md:px-10 md:pb-24 md:pt-16 lg:px-20">
           <div className="mx-auto flex max-w-[1200px] flex-col items-center gap-14 lg:flex-row lg:gap-20">
             <div className="flex min-w-0 flex-1 flex-col items-start gap-7">
-              <p className="text-xs font-semibold tracking-[0.08em] text-[var(--landing-muted)]">
+              <p className="text-xs font-semibold tracking-[0.08em] text-muted">
                 YIDO – YOUR IMPORTANT DAY ONLINE
               </p>
-              <h1 className="font-atelier text-[44px] leading-[1.05] tracking-[-0.01em] text-[var(--landing-burgundy-deep)] sm:text-[56px] lg:text-[68px]">
+              <h1 className="font-atelier text-[44px] leading-[1.05] tracking-[-0.01em] text-burgundy-deep sm:text-[56px] lg:text-[68px]">
                 Όλα όσα χρειάζονται οι
                 <br />
                 καλεσμένοι σας, σε ένα link.
               </h1>
-              <p className="max-w-xl text-lg leading-relaxed text-[var(--landing-muted)]">
+              <p className="max-w-xl text-lg leading-relaxed text-muted">
                 Δημιουργήστε κομψές ψηφιακές προσκλήσεις για γάμους, βαπτίσεις και πάρτι γενεθλίων.
                 Διαχειριστείτε τους καλεσμένους σας και τις επιβεβαιώσεις παρουσίας (RSVP), όλα από ένα μέρος.
               </p>
@@ -117,12 +117,12 @@ export default function Home() {
               >
                 <span
                   aria-hidden
-                  className="absolute bottom-3 left-0 right-0 h-[52%] bg-[var(--landing-burgundy)] shadow-[0_18px_30px_rgba(42,12,20,0.25)]"
+                  className="absolute bottom-3 left-0 right-0 h-[52%] bg-burgundy shadow-[0_18px_30px_rgba(42,12,20,0.25)]"
                 />
                 <span
-                  className="absolute bottom-[22%] left-[12%] right-[12%] top-0 -rotate-2 border border-[var(--landing-rule)] bg-[var(--landing-card)] p-3 shadow-[0_8px_18px_rgba(42,12,20,0.15)]"
+                  className="absolute bottom-[22%] left-[12%] right-[12%] top-0 -rotate-2 border border-rule bg-card p-3 shadow-[0_8px_18px_rgba(42,12,20,0.15)]"
                 >
-                  <span className="flex h-full flex-col overflow-hidden border border-[var(--landing-gold)]">
+                  <span className="flex h-full flex-col overflow-hidden border border-gold">
                     <span className="relative block h-[34%] w-full shrink-0">
                       <Image
                         src="/landing/hero.png"
@@ -134,15 +134,15 @@ export default function Home() {
                       />
                     </span>
                     <span className="flex flex-1 flex-col items-center justify-center gap-1.5 px-3 text-center">
-                      <span className="font-atelier text-[30px] leading-none text-[var(--landing-burgundy-deep)]">
+                      <span className="font-atelier text-[30px] leading-none text-burgundy-deep">
                         Γιώργος &amp; Μαρία
                       </span>
-                      <span className="font-atelier text-[15px] italic text-[var(--landing-muted)]">
+                      <span className="font-atelier text-[15px] italic text-muted">
                         Σας προσκαλούν στον γάμο τους
                       </span>
-                      <span className="mt-1 block h-px w-10 bg-[var(--landing-gold)]" />
-                      <span className="text-xs text-[var(--landing-ink)]">Σάββατο, 18 Σεπτεμβρίου 2027</span>
-                      <span className="mt-1 rounded-sm bg-[var(--landing-burgundy)] px-4 py-2 text-[11px] font-semibold text-white">
+                      <span className="mt-1 block h-px w-10 bg-gold" />
+                      <span className="text-xs text-ink">Σάββατο, 18 Σεπτεμβρίου 2027</span>
+                      <span className="mt-1 rounded-sm bg-burgundy px-4 py-2 text-[11px] font-semibold text-white">
                         Επιβεβαίωση Παρουσίας
                       </span>
                     </span>
@@ -154,7 +154,7 @@ export default function Home() {
                 />
                 <span
                   aria-hidden
-                  className="font-atelier absolute bottom-[19%] left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-[var(--landing-seal)] text-lg text-[var(--landing-gold-text)] shadow-[inset_0_0_0_4px_var(--landing-burgundy),0_3px_8px_rgba(0,0,0,0.35)]"
+                  className="font-atelier absolute bottom-[19%] left-1/2 flex size-14 -translate-x-1/2 items-center justify-center rounded-full bg-seal text-lg text-gold-on-dark shadow-[inset_0_0_0_4px_var(--color-burgundy),0_3px_8px_rgba(0,0,0,0.35)]"
                 >
                   Γ&amp;Μ
                 </span>
@@ -166,10 +166,10 @@ export default function Home() {
         <LedgerSection id="how" kicker="Πώς λειτουργεί" title="Τρία απλά βήματα προς την τέλεια διοργάνωση" tone="warm">
           <ol className="grid gap-10 md:grid-cols-3 md:gap-12">
             {STEPS.map((step) => (
-              <li key={step.n} className="flex flex-col gap-3 border-t border-[var(--landing-gold)] pt-5">
-                <span className="font-atelier text-5xl leading-none text-[var(--landing-burgundy)]">{step.n}</span>
-                <h3 className="font-atelier text-2xl leading-snug text-[var(--landing-ink)]">{step.title}</h3>
-                <p className="text-[15px] leading-relaxed text-[var(--landing-muted)]">{step.body}</p>
+              <li key={step.n} className="flex flex-col gap-3 border-t border-gold pt-5">
+                <span className="font-atelier text-5xl leading-none text-burgundy">{step.n}</span>
+                <h3 className="font-atelier text-2xl leading-snug text-ink">{step.title}</h3>
+                <p className="text-[15px] leading-relaxed text-muted">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -178,10 +178,10 @@ export default function Home() {
         <LedgerSection id="features" kicker="Τι περιλαμβάνεται" title="Όλα όσα χρειάζεστε σε μία πλατφόρμα">
           <div className="grid gap-x-14 sm:grid-cols-2">
             {FEATURES.map((feature) => (
-              <article key={feature.title} className="flex gap-4 border-t border-[var(--landing-rule)] py-6">
+              <article key={feature.title} className="flex gap-4 border-t border-rule py-6">
                 <FeatureIcon src={feature.icon} />
                 <div className="min-w-0">
-                  <h3 className="font-atelier text-[22px] leading-snug text-[var(--landing-ink)]">
+                  <h3 className="font-atelier text-[22px] leading-snug text-ink">
                     {feature.title}
                     {"badge" in feature ? (
                       <span className="ml-2 rounded-full bg-[#f6edd8] px-2 py-0.5 align-middle font-sans text-xs font-semibold text-[#6b4e10]">
@@ -189,7 +189,7 @@ export default function Home() {
                       </span>
                     ) : null}
                   </h3>
-                  <p className="mt-1 text-[15px] leading-relaxed text-[var(--landing-muted)]">{feature.body}</p>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted">{feature.body}</p>
                 </div>
               </article>
             ))}
@@ -232,7 +232,7 @@ export default function Home() {
 
         <LedgerSection id="waitlist" kicker="Σύντομα" title="Μάθετε πρώτοι πότε ανοίγουμε">
           <div className="max-w-xl">
-            <p className="text-[15px] leading-relaxed text-[var(--landing-muted)]">
+            <p className="text-[15px] leading-relaxed text-muted">
               Αφήστε το email σας και θα σας ειδοποιήσουμε μόλις το YIDO είναι διαθέσιμο.
             </p>
             <div className="mt-8">
@@ -242,17 +242,17 @@ export default function Home() {
         </LedgerSection>
 
         <LedgerSection id="faq" kicker="FAQ" title="Συχνές ερωτήσεις" tone="warm">
-          <div className="max-w-3xl divide-y divide-[var(--landing-rule)] border-y border-[var(--landing-rule)]">
+          <div className="max-w-3xl divide-y divide-rule border-y border-rule">
             {FAQS.map((item) => (
               <div key={item.q} className="py-6">
-                <h3 className="font-atelier text-2xl text-[var(--landing-ink)]">{item.q}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-[var(--landing-muted)]">{item.a}</p>
+                <h3 className="font-atelier text-2xl text-ink">{item.q}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted">{item.a}</p>
               </div>
             ))}
           </div>
         </LedgerSection>
 
-        <section className="bg-[var(--landing-burgundy-deep)] px-5 py-20 text-center md:px-10 md:py-24 lg:px-20">
+        <section className="bg-burgundy-deep px-5 py-20 text-center md:px-10 md:py-24 lg:px-20">
           <div className="mx-auto flex max-w-[720px] flex-col items-center gap-10">
             <div className="flex flex-col gap-4">
               <h2 className="font-atelier text-4xl leading-tight text-white md:text-[52px]">
@@ -264,7 +264,7 @@ export default function Home() {
             </div>
             <Link
               href="/register"
-              className="inline-flex items-center justify-center rounded-sm bg-[var(--landing-paper)] px-6 py-3.5 text-[15px] font-semibold text-[var(--landing-burgundy-deep)] transition-colors hover:bg-white"
+              className="inline-flex items-center justify-center rounded-sm bg-paper px-6 py-3.5 text-[15px] font-semibold text-burgundy-deep transition-colors hover:bg-white"
             >
               Ξεκινήστε Δωρεάν
             </Link>
@@ -272,12 +272,12 @@ export default function Home() {
         </section>
       </main>
 
-      <footer id="contact" className="scroll-mt-24 border-t border-[var(--landing-rule)] bg-[var(--landing-card)] px-5 pb-10 pt-16 md:px-10 lg:px-20 lg:pt-20">
+      <footer id="contact" className="scroll-mt-24 border-t border-rule bg-card px-5 pb-10 pt-16 md:px-10 lg:px-20 lg:pt-20">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-16">
           <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-[300px]">
               <LandingLogo />
-              <p className="mt-4 text-sm leading-relaxed text-[var(--landing-muted)]">
+              <p className="mt-4 text-sm leading-relaxed text-muted">
                 Ψηφιακές προσκλήσεις υψηλής αισθητικής για τις πιο σημαντικές στιγμές της ζωής σας.
               </p>
             </div>
@@ -308,23 +308,23 @@ export default function Home() {
                 ]}
               />
               <div className="flex flex-col gap-4">
-                <p className="text-sm font-semibold text-[var(--landing-ink)]">Ακολουθήστε μας</p>
+                <p className="text-sm font-semibold text-ink">Ακολουθήστε μας</p>
                 <div className="flex gap-3">
                   <SocialIcon src="/landing/instagram.svg" label="Instagram" href="https://instagram.com" />
                   <SocialIcon src="/landing/facebook.svg" label="Facebook" href="https://facebook.com" />
                   <SocialIcon src="/landing/x.svg" label="X" href="https://x.com" />
                 </div>
-                <a href="mailto:hello@yido.gr" className="text-sm text-[var(--landing-muted)] hover:text-[var(--landing-burgundy)]">
+                <a href="mailto:hello@yido.gr" className="text-sm text-muted hover:text-burgundy">
                   hello@yido.gr
                 </a>
               </div>
             </div>
           </div>
 
-          <div className="border-t border-[var(--landing-rule)] pt-8">
+          <div className="border-t border-rule pt-8">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[13px] text-[var(--landing-muted)]">© 2026 YIDO. Όλα τα δικαιώματα διατηρούνται.</p>
-              <CookieSettingsButton className="text-[13px] text-[var(--landing-muted)] underline hover:text-[var(--landing-burgundy)]" />
+              <p className="text-[13px] text-muted">© 2026 YIDO. Όλα τα δικαιώματα διατηρούνται.</p>
+              <CookieSettingsButton className="text-[13px] text-muted underline hover:text-burgundy" />
             </div>
           </div>
         </div>
@@ -350,14 +350,14 @@ function LedgerSection({
     <section
       id={id}
       aria-labelledby={`${id}-title`}
-      className={`scroll-mt-24 border-t border-[var(--landing-rule)] px-5 py-20 md:px-10 md:py-24 lg:px-20 ${
+      className={`scroll-mt-24 border-t border-rule px-5 py-20 md:px-10 md:py-24 lg:px-20 ${
         tone === "warm" ? "bg-[#efe8dc]" : ""
       }`}
     >
       <div className="mx-auto grid max-w-[1200px] gap-6 lg:grid-cols-[200px_1fr] lg:gap-12">
-        <p className="font-atelier text-xl italic text-[var(--landing-burgundy)] lg:pt-3">{kicker}</p>
+        <p className="font-atelier text-xl italic text-burgundy lg:pt-3">{kicker}</p>
         <div className="min-w-0">
-          <h2 id={`${id}-title`} className="font-atelier text-3xl leading-tight text-[var(--landing-burgundy-deep)] md:text-[44px]">
+          <h2 id={`${id}-title`} className="font-atelier text-3xl leading-tight text-burgundy-deep md:text-[44px]">
             {title}
           </h2>
           <div className="mt-12">{children}</div>
@@ -385,29 +385,29 @@ function PricingCard({
   return (
     <article
       className={`flex flex-col gap-6 border-t-[3px] pt-5 ${
-        featured ? "border-[var(--landing-burgundy)]" : "border-[var(--landing-rule)]"
+        featured ? "border-burgundy" : "border-rule"
       }`}
     >
       <div className="flex flex-col gap-1.5">
-        <h3 className="font-atelier text-[30px] leading-none text-[var(--landing-ink)]">
-          <span className={featured ? "text-[var(--landing-burgundy)]" : ""}>{name}</span>
+        <h3 className="font-atelier text-[30px] leading-none text-ink">
+          <span className={featured ? "text-burgundy" : ""}>{name}</span>
           {featured ? (
-            <span className="ml-2 rounded-full bg-[var(--landing-burgundy)] px-2.5 py-0.5 align-middle font-sans text-xs font-semibold text-white">
+            <span className="ml-2 rounded-full bg-burgundy px-2.5 py-0.5 align-middle font-sans text-xs font-semibold text-white">
               Πιο δημοφιλές
             </span>
           ) : null}
         </h3>
-        <p className="text-sm text-[var(--landing-muted)]">{blurb}</p>
+        <p className="text-sm text-muted">{blurb}</p>
       </div>
       <p className="flex items-baseline gap-1.5">
-        <span className={`font-atelier text-5xl ${featured ? "text-[var(--landing-burgundy)]" : "text-[var(--landing-ink)]"}`}>
+        <span className={`font-atelier text-5xl ${featured ? "text-burgundy" : "text-ink"}`}>
           {price}
         </span>
-        <span className="text-sm text-[var(--landing-muted)]">/ εκδήλωση</span>
+        <span className="text-sm text-muted">/ εκδήλωση</span>
       </p>
-      <ul className="flex flex-col gap-3.5 border-t border-[var(--landing-rule)] pt-5">
+      <ul className="flex flex-col gap-3.5 border-t border-rule pt-5">
         {items.map((item) => (
-          <li key={item} className="flex items-start gap-2 text-sm text-[var(--landing-ink)]">
+          <li key={item} className="flex items-start gap-2 text-sm text-ink">
             <span className="mt-0.5">
               <CheckIcon variant={featured ? "burgundy" : "gold"} />
             </span>
@@ -431,9 +431,9 @@ function FooterCol({
 }) {
   return (
     <div className="flex min-w-[140px] flex-col gap-4">
-      <p className="text-sm font-semibold text-[var(--landing-ink)]">{title}</p>
+      <p className="text-sm font-semibold text-ink">{title}</p>
       {links.map((link) => (
-        <Link key={link.label} href={link.href} className="text-[13px] text-[var(--landing-muted)] hover:text-[var(--landing-burgundy)]">
+        <Link key={link.label} href={link.href} className="text-[13px] text-muted hover:text-burgundy">
           {link.label}
         </Link>
       ))}

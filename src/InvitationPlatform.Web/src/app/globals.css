@@ -1,23 +1,68 @@
 @import "tailwindcss";
 
+/*
+ * YIDO "Atelier" tokens: warm paper, burgundy ink, gold only as fine detail.
+ * Use these utilities everywhere (bg-paper, text-ink, border-rule, ...). No raw hex in components;
+ * the invitation templates keep their own palettes.
+ *
+ * Contrast: ink, muted and burgundy pass 4.5:1 on paper and card. Gold never carries text on a
+ * light background and never sits behind white text; on dark backgrounds use gold-on-dark.
+ */
+@theme {
+  --color-paper: #f6f1e9;
+  --color-card: #fffdf8;
+  --color-band: #efe8dc;
+  --color-rule: #d9cdb8;
+  --color-leader: #b9a98c;
+
+  --color-burgundy: #4a1221;
+  --color-burgundy-deep: #3a1112;
+  --color-nav-hover: #5a2224;
+  --color-seal: #7a1f36;
+
+  --color-gold: #c4993d;
+  --color-gold-on-dark: #e3c27a;
+  --color-on-dark: #ebdcd6;
+
+  --color-ink: #1c1516;
+  --color-muted: #5e5253;
+
+  /* Status tones: always shown with words, never colour alone. */
+  --color-ok: #1b5e3a;
+  --color-ok-bg: #e3f3ea;
+  --color-warn: #8a4700;
+  --color-warn-bg: #fff3e0;
+  --color-danger: #a82020;
+  --color-danger-bg: #fdf0f0;
+  --color-danger-rule: #f0c4c4;
+  --color-info: #1f4e79;
+  --color-info-bg: #e3eef9;
+
+  --font-atelier: var(--font-garamond), "EB Garamond", Georgia, serif;
+}
+
+/*
+ * Older names, still used by a few basic pages and the classic invitation shell. They now point at
+ * the Atelier palette so those pages match without a rewrite.
+ */
 :root {
-  --color-bg: #FAFAF7;
-  --color-surface: #FFFFFF;
-  --color-surface-elevated: #FFFFFF;
-  --color-border: #E8E5E0;
-  --color-border-strong: #D4D0C8;
-  --color-text-primary: #1A1A18;
-  --color-text-secondary: #5C5A54;
-  --color-text-muted: #9C9A94;
-  --color-accent: #2E5A4C;
-  --color-accent-hover: #234539;
-  --color-accent-light: #EDF3F0;
-  --color-destructive: #C43E3E;
-  --color-destructive-light: #FEF2F2;
-  --color-warning: #B8860B;
-  --color-warning-light: #FFFBEB;
-  --color-success: #2E7D5B;
-  --color-success-light: #ECFDF5;
+  --color-bg: var(--color-paper);
+  --color-surface: var(--color-card);
+  --color-surface-elevated: var(--color-card);
+  --color-border: var(--color-rule);
+  --color-border-strong: var(--color-leader);
+  --color-text-primary: var(--color-ink);
+  --color-text-secondary: var(--color-muted);
+  --color-text-muted: var(--color-muted);
+  --color-accent: var(--color-burgundy);
+  --color-accent-hover: var(--color-burgundy-deep);
+  --color-accent-light: var(--color-band);
+  --color-destructive: var(--color-danger);
+  --color-destructive-light: var(--color-danger-bg);
+  --color-warning: var(--color-warn);
+  --color-warning-light: var(--color-warn-bg);
+  --color-success: var(--color-ok);
+  --color-success-light: var(--color-ok-bg);
 
   --radius-sm: 4px;
   --radius-md: 8px;
@@ -44,6 +89,7 @@
   --color-success-light: var(--color-success-light);
 
   --font-sans: var(--font-inter);
+  /* Literata: only the invitation templates use font-display. App screens use font-atelier. */
   --font-display: var(--font-literata);
 
   --radius-sm: var(--radius-sm);
@@ -58,39 +104,39 @@
 }
 
 body {
-  background-color: var(--color-bg);
-  color: var(--color-text-primary);
+  background-color: var(--color-paper);
+  color: var(--color-ink);
 }
 
-.landing {
-  --landing-burgundy: #4a1221;
-  --landing-gold: #c39c5e;
-  --landing-cream: #fbf9f4;
-  --landing-warm: #f4ede2;
-  --landing-ink: #1f0f12;
-  --landing-muted: #6e5b60;
-  --landing-border: #eadfcb;
-  --landing-paper: #f6f1e9;
-  --landing-card: #fffdf8;
-  --landing-rule: #d9cdb8;
-  --landing-burgundy-deep: #3a1112;
-  --landing-seal: #7a1f36;
-  --landing-gold-text: #e3c27a;
+/* Visible keyboard focus everywhere; gold on the dark bars, where burgundy would vanish. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-burgundy);
+  outline-offset: 2px;
 }
 
-.landing .font-atelier {
-  font-family: var(--font-garamond), "EB Garamond", Georgia, serif;
+.on-dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--color-gold-on-dark);
 }
 
-.dashboard {
-  --dashboard-sidebar: #3a1112;
-  --dashboard-gold: #c4993d;
-  --dashboard-bg: #f9f8f6;
-  --dashboard-border: #ede8e3;
-  --dashboard-ink: #1c1516;
-  --dashboard-muted: #6e6263;
+/* Dotted leader between a label and its value, as in a printed programme. */
+.leader {
+  flex: 1;
+  min-width: 1.5rem;
+  margin: 0 0.75rem;
+  border-bottom: 1px dotted var(--color-leader);
+  transform: translateY(-0.3em);
 }
 
+/* Phones: tab bars scroll sideways instead of wrapping. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Invitation template skins (template designs: unchanged). */
 .invitation-skin-birthday time {
   letter-spacing: 0.12em;
   text-transform: uppercase;
