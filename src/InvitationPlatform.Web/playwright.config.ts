@@ -59,6 +59,7 @@ export default defineConfig({
         ASPNETCORE_ENVIRONMENT: "Development",
         ASPNETCORE_URLS: `http://localhost:${ports.api}`,
         Frontend__Url: `http://localhost:${ports.web}`,
+        Frontend__ApiUrl: `http://localhost:${ports.api}`,
         Email__SmtpPort: String(ports.smtp),
         ConnectionStrings__DefaultConnection:
           process.env.YIDO_E2E_SQL ??
