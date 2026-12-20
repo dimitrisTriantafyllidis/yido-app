@@ -70,6 +70,16 @@ body {
   --landing-ink: #1f0f12;
   --landing-muted: #6e5b60;
   --landing-border: #eadfcb;
+  --landing-paper: #f6f1e9;
+  --landing-card: #fffdf8;
+  --landing-rule: #d9cdb8;
+  --landing-burgundy-deep: #3a1112;
+  --landing-seal: #7a1f36;
+  --landing-gold-text: #e3c27a;
+}
+
+.landing .font-atelier {
+  font-family: var(--font-garamond), "EB Garamond", Georgia, serif;
 }
 
 .dashboard {

@@ -17,7 +17,7 @@ export function LandingNav() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[#EADFCB] bg-white">
+    <header className="sticky top-0 z-50 border-b border-[var(--landing-rule)] bg-[var(--landing-paper)]">
       <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-5 md:px-10 lg:px-20">
         <LandingLogo />
 
@@ -42,7 +42,7 @@ export function LandingNav() {
           </Link>
           <Link
             href="/register"
-            className="inline-flex items-center justify-center rounded-lg bg-[#C39C5E] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B38C4E]"
+            className="inline-flex items-center justify-center rounded-sm bg-[var(--landing-burgundy)] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--landing-burgundy-deep)]"
           >
             Δημιουργήστε Εκδήλωση
           </Link>
@@ -50,7 +50,7 @@ export function LandingNav() {
 
         <button
           type="button"
-          className="inline-flex size-10 items-center justify-center rounded-lg border border-[#EADFCB] text-[#4A1221] lg:hidden"
+          className="inline-flex size-10 items-center justify-center rounded-sm border border-[var(--landing-rule)] text-[#4A1221] lg:hidden"
           aria-expanded={open}
           aria-label={open ? "Κλείσιμο μενού" : "Άνοιγμα μενού"}
           onClick={() => setOpen((value) => !value)}
@@ -64,7 +64,7 @@ export function LandingNav() {
       </div>
 
       {open ? (
-        <div className="border-t border-[#EADFCB] bg-white px-5 py-4 lg:hidden">
+        <div className="border-t border-[var(--landing-rule)] bg-[var(--landing-paper)] px-5 py-4 lg:hidden">
           <nav className="flex flex-col gap-3 text-sm font-medium text-[#1F0F12]">
             {NAV_LINKS.map((link) => (
               <Link
@@ -87,7 +87,7 @@ export function LandingNav() {
             </Link>
             <Link
               href="/register"
-              className="inline-flex items-center justify-center rounded-lg bg-[#C39C5E] px-6 py-3 text-sm font-semibold text-white"
+              className="inline-flex items-center justify-center rounded-sm bg-[var(--landing-burgundy)] px-6 py-3 text-sm font-semibold text-white"
               onClick={() => setOpen(false)}
             >
               Δημιουργήστε Εκδήλωση

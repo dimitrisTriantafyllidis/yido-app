@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { Inter, Literata } from "next/font/google";
+import { EB_Garamond, Inter, Literata } from "next/font/google";
 import { AuthProvider } from "@/lib/auth-context";
 import { CookieConsent } from "@/components/consent/cookie-consent";
 import "./globals.css";
@@ -8,6 +8,12 @@ import "./globals.css";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "greek"],
+});
+
+const garamond = EB_Garamond({
+  variable: "--font-garamond",
+  subsets: ["latin", "greek"],
+  style: ["normal", "italic"],
 });
 
 const literata = Literata({
@@ -28,7 +34,7 @@ export default async function RootLayout({
 }>) {
   await connection();
   return (
-    <html lang="el" className={`${inter.variable} ${literata.variable} h-full antialiased`}>
+    <html lang="el" className={`${inter.variable} ${literata.variable} ${garamond.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans">
         <AuthProvider>{children}</AuthProvider>
         <CookieConsent />
