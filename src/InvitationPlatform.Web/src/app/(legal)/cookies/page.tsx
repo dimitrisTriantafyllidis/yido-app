@@ -36,7 +36,7 @@ export default function CookiesPage() {
 
       <Section title="3. Αλλαγή επιλογής">
         <p>Μπορείτε να αλλάξετε την επιλογή σας οποτεδήποτε:</p>
-        <CookieSettingsButton className="rounded-lg border border-[#4A1221] px-4 py-2 text-sm font-semibold text-[#4A1221] hover:bg-[#4A1221] hover:text-white" />
+        <CookieSettingsButton className="rounded-xs border border-burgundy px-4 py-2 text-sm font-semibold text-burgundy hover:bg-burgundy hover:text-white" />
       </Section>
     </LegalPage>
   );

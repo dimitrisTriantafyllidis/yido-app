@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, ApiError, getApiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
+import { inputClass } from "@/components/atelier/ui";
 
 /**
  * "Report a problem" (backlog §3). Signed-in customers send their account automatically; the page
@@ -49,27 +50,26 @@ export function ReportProblemForm({ fromPage, eventId }: { fromPage?: string; ev
 
   if (state === "done") {
     return (
-      <p className="rounded-lg bg-[#E3F3EA] px-4 py-3 text-sm text-[#1B5E3A]">
+      <p className="rounded-xs bg-ok-bg px-4 py-3 text-sm text-ok">
         Ευχαριστούμε! Λάβαμε την αναφορά σας και θα σας απαντήσουμε με email.
       </p>
     );
   }
 
-  const input =
-    "w-full rounded-lg border border-[#EADFCB] bg-white px-4 py-3 text-sm text-[#1F0F12] outline-none focus:border-[#4A1221] focus:ring-1 focus:ring-[#4A1221]";
+  const input = inputClass;
 
   return (
     <form onSubmit={submit} className="space-y-3">
       {!signedIn ? (
         <div>
-          <label htmlFor="report-email" className="mb-1 block text-sm font-medium text-[#1F0F12]">Email για απάντηση</label>
+          <label htmlFor="report-email" className="mb-1 block text-sm font-medium text-ink">Email για απάντηση</label>
           <input id="report-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
         </div>
       ) : (
-        <p className="text-sm text-[#6E5B60]">Θα σας απαντήσουμε στο {user.email}.</p>
+        <p className="text-sm text-muted">Θα σας απαντήσουμε στο {user.email}.</p>
       )}
       <div>
-        <label htmlFor="report-message" className="mb-1 block text-sm font-medium text-[#1F0F12]">Τι συνέβη;</label>
+        <label htmlFor="report-message" className="mb-1 block text-sm font-medium text-ink">Τι συνέβη;</label>
         <textarea
           id="report-message"
           required
@@ -83,12 +83,12 @@ export function ReportProblemForm({ fromPage, eventId }: { fromPage?: string; ev
         />
       </div>
       {!signedIn ? <FormTurnstile key={turnstileKey} onToken={setTurnstileToken} /> : null}
-      {error ? <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
-      <p className="text-xs text-[#6E5B60]">Μαζί με το μήνυμα στέλνουμε τη σελίδα από την οποία ήρθατε και τον τύπο του browser σας.</p>
+      {error ? <p className="rounded-xs bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p> : null}
+      <p className="text-xs text-muted">Μαζί με το μήνυμα στέλνουμε τη σελίδα από την οποία ήρθατε και τον τύπο του browser σας.</p>
       <button
         type="submit"
         disabled={state === "busy"}
-        className="h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white hover:bg-[#3A0E1A] disabled:opacity-50"
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-xs bg-burgundy text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:cursor-not-allowed disabled:opacity-50"
       >
         {state === "busy" ? "Αποστολή..." : "Αποστολή αναφοράς"}
       </button>

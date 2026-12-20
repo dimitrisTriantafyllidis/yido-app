@@ -80,12 +80,12 @@ export function CookieConsent() {
       role="dialog"
       aria-live="polite"
       aria-label="Ρυθμίσεις cookies"
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-[#EADFCB] bg-white px-4 py-4 shadow-[0_-8px_24px_rgba(31,15,18,0.08)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm:rounded-2xl sm:border"
+      className="fixed inset-x-0 bottom-0 z-[60] border-t border-rule bg-card px-4 py-4 sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-md sm: sm:border"
     >
-      <p className="text-sm leading-relaxed text-[#3A2A2E]">
+      <p className="text-sm leading-relaxed text-ink">
         Χρησιμοποιούμε μόνο τα απαραίτητα cookies για να λειτουργεί ο ιστότοπος. Με τη συγκατάθεσή σας μετράμε
         επισκέψεις με το Plausible, χωρίς cookies και χωρίς παρακολούθηση.{" "}
-        <Link href="/cookies" className="font-medium text-[#4A1221] underline">
+        <Link href="/cookies" className="font-medium text-burgundy underline">
           Περισσότερα
         </Link>
       </p>
@@ -93,14 +93,14 @@ export function CookieConsent() {
         <button
           type="button"
           onClick={() => choose(false)}
-          className="h-11 rounded-lg border border-[#4A1221] text-sm font-semibold text-[#4A1221] hover:bg-[#FBF9F4]"
+          className="h-11 rounded-xs border border-burgundy text-sm font-semibold text-burgundy hover:bg-paper"
         >
           Μόνο απαραίτητα
         </button>
         <button
           type="button"
           onClick={() => choose(true)}
-          className="h-11 rounded-lg border border-[#4A1221] bg-[#4A1221] text-sm font-semibold text-white hover:bg-[#3A0E1A]"
+          className="h-11 rounded-xs border border-burgundy bg-burgundy text-sm font-semibold text-white hover:bg-burgundy-deep"
         >
           Αποδοχή
         </button>

@@ -8,6 +8,7 @@ import { AuthEyeIcon } from "@/components/auth/auth-eye-icon";
 import { useAuth } from "@/lib/auth-context";
 import { api, ApiError, getApiErrorCode, getApiErrorMessage } from "@/lib/api";
 import { FormTurnstile } from "@/components/auth/form-turnstile";
+import { inputClass } from "@/components/atelier/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -80,26 +81,24 @@ export default function LoginPage() {
     }
   };
 
-  const inputClass =
-    "h-12 w-full rounded-lg border border-[#EADFCB] bg-[#FBF9F4] px-4 text-sm text-[#1F0F12] placeholder:text-[#6E5B60] outline-none focus:border-[#4A1221] focus:ring-1 focus:ring-[#4A1221]";
 
   return (
-    <div className="w-full max-w-[460px] rounded-2xl border border-[#EADFCB] bg-white p-6 shadow-[0_8px_16px_rgba(31,15,18,0.05)] sm:p-10">
+    <div className="w-full max-w-[460px] border border-rule bg-card p-6 sm:p-10">
       <div className="mb-8 flex flex-col items-center gap-4 text-center">
         <LandingLogo href="/" size="lg" />
         <div className="space-y-1.5">
-          <h1 className="font-display text-4xl text-[#4A1221]">Καλωσήρθατε</h1>
-          <p className="text-sm text-[#6E5B60]">Συνδεθείτε στον λογαριασμό σας</p>
+          <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep">Καλωσήρθατε</h1>
+          <p className="text-sm text-muted">Συνδεθείτε στον λογαριασμό σας</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {error ? (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+          <div className="rounded-xs bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
         ) : null}
 
         {unverified ? (
-          <div className="space-y-2 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <div className="space-y-2 rounded-xs bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <p>Επιβεβαιώστε πρώτα το email σας. Σας στείλαμε έναν σύνδεσμο κατά την εγγραφή.</p>
             {resent ? (
               <p className="font-medium">Αν ο λογαριασμός υπάρχει, στάλθηκε νέος σύνδεσμος.</p>
@@ -113,7 +112,7 @@ export default function LoginPage() {
 
         {mfaStep ? (
           <div className="space-y-2">
-            <label htmlFor="mfaCode" className="block text-sm font-medium text-[#1F0F12]">
+            <label htmlFor="mfaCode" className="block text-sm font-medium text-ink">
               Κωδικός από την εφαρμογή επαλήθευσης
             </label>
             <input
@@ -132,7 +131,7 @@ export default function LoginPage() {
         ) : null}
 
         <div className="space-y-2">
-          <label htmlFor="email" className="block text-sm font-medium text-[#1F0F12]">
+          <label htmlFor="email" className="block text-sm font-medium text-ink">
             Email
           </label>
           <input
@@ -148,7 +147,7 @@ export default function LoginPage() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className="block text-sm font-medium text-[#1F0F12]">
+          <label htmlFor="password" className="block text-sm font-medium text-ink">
             Κωδικός
           </label>
           <div className="relative">
@@ -165,7 +164,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E5B60] hover:text-[#4A1221]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-burgundy"
               aria-label={showPassword ? "Απόκρυψη κωδικού" : "Εμφάνιση κωδικού"}
             >
               <AuthEyeIcon open={showPassword} />
@@ -174,16 +173,16 @@ export default function LoginPage() {
         </div>
 
         <div className="flex items-center justify-between text-[13px]">
-          <label className="flex cursor-pointer items-center gap-2 text-[#1F0F12]">
+          <label className="flex cursor-pointer items-center gap-2 text-ink">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="size-[18px] rounded border-[#EADFCB] accent-[#4A1221]"
+              className="size-[18px] rounded border-rule accent-burgundy"
             />
             Να με θυμάσαι
           </label>
-          <Link href="/forgot-password" className="font-medium text-[#4A1221] hover:underline">
+          <Link href="/forgot-password" className="font-medium text-burgundy hover:underline">
             Ξεχάσατε τον κωδικό;
           </Link>
         </div>
@@ -193,14 +192,14 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white transition-colors hover:bg-[#3A0E1A] disabled:opacity-50"
+          className="inline-flex min-h-12 w-full items-center justify-center rounded-xs bg-burgundy text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? "Σύνδεση..." : mfaStep ? "Επαλήθευση" : "Σύνδεση"}
         </button>
 
-        <p className="text-center text-[13px] text-[#6E5B60]">
+        <p className="text-center text-[13px] text-muted">
           Δεν έχετε λογαριασμό;{" "}
-          <Link href="/register" className="font-semibold text-[#4A1221] hover:underline">
+          <Link href="/register" className="font-semibold text-burgundy hover:underline">
             Εγγραφή
           </Link>
         </p>

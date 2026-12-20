@@ -7,7 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { api, ApiError } from "./api";
+import { api } from "./api";
 import type { AuthUser } from "./types";
 
 interface AuthContextValue {
@@ -57,7 +57,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    refresh().finally(() => setLoading(false));
+    // Ask the API who is signed in after the first render.
+    void Promise.resolve()
+      .then(refresh)
+      .finally(() => setLoading(false));
   }, [refresh]);
 
   const login = async (

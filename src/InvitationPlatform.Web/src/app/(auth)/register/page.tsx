@@ -9,6 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 import { ApiError, getApiErrorMessage, getApiFieldErrors } from "@/lib/api";
 import { FormTurnstile, TURNSTILE_ENABLED } from "@/components/auth/form-turnstile";
 import { readFirstTouchUtm } from "@/lib/utm";
+import { inputClass } from "@/components/atelier/ui";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -88,18 +89,18 @@ export default function RegisterPage() {
 
   if (verifyEmailSent) {
     return (
-      <div className="w-full max-w-[480px] rounded-2xl bg-white px-5 py-8 text-center shadow-[0_8px_16px_rgba(18,28,23,0.05)] sm:px-10">
+      <div className="w-full max-w-[480px] bg-card px-5 py-8 text-center sm:px-10">
         <div className="mb-6 flex justify-center">
           <LandingLogo href="/" size="lg" />
         </div>
-        <h1 className="font-display text-[28px] text-[#1F0F12]">Ελέγξτε το email σας</h1>
-        <p className="mt-3 text-sm leading-relaxed text-[#6E5B60]">
-          Στείλαμε έναν σύνδεσμο επιβεβαίωσης στο <span className="font-semibold text-[#1F0F12]">{form.email}</span>.
+        <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep">Ελέγξτε το email σας</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted">
+          Στείλαμε έναν σύνδεσμο επιβεβαίωσης στο <span className="font-semibold text-ink">{form.email}</span>.
           Ανοίξτε τον για να ενεργοποιήσετε τον λογαριασμό σας και μετά συνδεθείτε.
         </p>
         <Link
           href="/login"
-          className="mt-6 inline-flex h-12 w-full items-center justify-center rounded-lg bg-[#4A1221] text-sm font-semibold text-white hover:bg-[#3A0E1A]"
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-xs bg-burgundy text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep"
         >
           Σύνδεση
         </Link>
@@ -107,22 +108,20 @@ export default function RegisterPage() {
     );
   }
 
-  const inputClass =
-    "h-12 w-full rounded-lg border border-[#E6DFD5] bg-white px-4 text-sm text-[#1F0F12] placeholder:text-[#6E5B60] outline-none focus:border-[#4A1221] focus:ring-1 focus:ring-[#4A1221]";
 
   return (
-    <div className="w-full max-w-[480px] rounded-2xl bg-white px-5 py-6 shadow-[0_8px_16px_rgba(18,28,23,0.05)] sm:px-10 sm:py-8">
+    <div className="w-full max-w-[480px] bg-card px-5 py-6 sm:px-10 sm:py-8">
       <div className="mb-6 flex flex-col items-center gap-3 text-center">
         <LandingLogo href="/" size="lg" />
         <div className="space-y-1">
-          <h1 className="font-display text-[32px] text-[#1F0F12]">Δημιουργία λογαριασμού</h1>
-          <p className="text-sm text-[#6E5B60]">Ξεκινήστε δωρεάν σε λίγα λεπτά</p>
+          <h1 className="font-atelier text-4xl leading-tight text-burgundy-deep">Δημιουργία λογαριασμού</h1>
+          <p className="text-sm text-muted">Ξεκινήστε δωρεάν σε λίγα λεπτά</p>
         </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         {error ? (
-          <div className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-xs bg-red-50 px-4 py-3 text-sm text-red-700">
             <p>{error}</p>
             {fieldErrors.length > 0 ? (
               <ul className="mt-1 list-disc pl-4">
@@ -136,7 +135,7 @@ export default function RegisterPage() {
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <label htmlFor="firstName" className="block text-sm font-medium text-[#1F0F12]">
+            <label htmlFor="firstName" className="block text-sm font-medium text-ink">
               Όνομα
             </label>
             <input
@@ -151,7 +150,7 @@ export default function RegisterPage() {
             />
           </div>
           <div className="space-y-2">
-            <label htmlFor="lastName" className="block text-sm font-medium text-[#1F0F12]">
+            <label htmlFor="lastName" className="block text-sm font-medium text-ink">
               Επώνυμο
             </label>
             <input
@@ -168,7 +167,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="email" className="block text-sm font-medium text-[#1F0F12]">
+          <label htmlFor="email" className="block text-sm font-medium text-ink">
             Email
           </label>
           <input
@@ -184,7 +183,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="orgName" className="block text-sm font-medium text-[#1F0F12]">
+          <label htmlFor="orgName" className="block text-sm font-medium text-ink">
             Όνομα οργάνωσης (Προαιρετικό)
           </label>
           <input
@@ -198,7 +197,7 @@ export default function RegisterPage() {
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="password" className="block text-sm font-medium text-[#1F0F12]">
+          <label htmlFor="password" className="block text-sm font-medium text-ink">
             Κωδικός
           </label>
           <div className="relative">
@@ -216,19 +215,19 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E5B60] hover:text-[#4A1221]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-burgundy"
               aria-label={showPassword ? "Απόκρυψη κωδικού" : "Εμφάνιση κωδικού"}
             >
               <AuthEyeIcon open={showPassword} />
             </button>
           </div>
-          <p className="text-xs leading-snug text-[#6E5B60]">
+          <p className="text-xs leading-snug text-muted">
             Τουλάχιστον 8 χαρακτήρες, με κεφαλαίο, πεζό και αριθμό.
           </p>
         </div>
 
         <div className="space-y-2">
-          <label htmlFor="confirmPassword" className="block text-sm font-medium text-[#1F0F12]">
+          <label htmlFor="confirmPassword" className="block text-sm font-medium text-ink">
             Επιβεβαίωση κωδικού
           </label>
           <div className="relative">
@@ -246,7 +245,7 @@ export default function RegisterPage() {
             <button
               type="button"
               onClick={() => setShowConfirmPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E5B60] hover:text-[#4A1221]"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-burgundy"
               aria-label={showConfirmPassword ? "Απόκρυψη κωδικού" : "Εμφάνιση κωδικού"}
             >
               <AuthEyeIcon open={showConfirmPassword} />
@@ -254,21 +253,21 @@ export default function RegisterPage() {
           </div>
         </div>
 
-        <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-[#1F0F12]">
+        <label className="flex cursor-pointer items-start gap-2.5 text-[13px] leading-relaxed text-ink">
           <input
             type="checkbox"
             required
             checked={acceptTerms}
             onChange={(e) => setAcceptTerms(e.target.checked)}
-            className="mt-0.5 size-[18px] shrink-0 rounded border-[#E6DFD5] accent-[#4A1221]"
+            className="mt-0.5 size-[18px] shrink-0 rounded border-rule accent-burgundy"
           />
           <span>
             Αποδέχομαι τους{" "}
-            <Link href="/terms" target="_blank" className="font-semibold text-[#4A1221] underline">
+            <Link href="/terms" target="_blank" className="font-semibold text-burgundy underline">
               όρους χρήσης
             </Link>{" "}
             και έχω διαβάσει την{" "}
-            <Link href="/privacy" target="_blank" className="font-semibold text-[#4A1221] underline">
+            <Link href="/privacy" target="_blank" className="font-semibold text-burgundy underline">
               πολιτική απορρήτου
             </Link>
             .
@@ -281,14 +280,14 @@ export default function RegisterPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="h-12 w-full rounded-lg bg-[#4A1221] text-sm font-semibold text-white transition-colors hover:bg-[#3A0E1A] disabled:opacity-50"
+            className="inline-flex min-h-12 w-full items-center justify-center rounded-xs bg-burgundy text-[15px] font-semibold text-white transition-colors hover:bg-burgundy-deep disabled:cursor-not-allowed disabled:opacity-50"
           >
             {submitting ? "Εγγραφή..." : "Δημιουργία λογαριασμού"}
           </button>
 
-          <p className="text-center text-[13px] text-[#6E5B60]">
+          <p className="text-center text-[13px] text-muted">
             Έχετε ήδη λογαριασμό;{" "}
-            <Link href="/login" className="font-semibold text-[#4A1221] hover:underline">
+            <Link href="/login" className="font-semibold text-burgundy hover:underline">
               Σύνδεση
             </Link>
           </p>
