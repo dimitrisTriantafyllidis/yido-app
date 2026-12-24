@@ -30,7 +30,7 @@ const C = {
 };
 
 const FALLBACK_VENUE =
-  "https://images.unsplash.com/photo-1605016093827-a6b6d4d85792?w=900&h=600&fit=crop&auto=format";
+  "https://images.unsplash.com/photo-1469371670807-013ccf25f16a?w=900&h=600&fit=crop&auto=format";
 const FALLBACK_GARDEN =
   "https://images.unsplash.com/photo-1519741196428-6a2175fa2557?w=900&h=600&fit=crop&auto=format";
 const FALLBACK_CARD =
@@ -450,7 +450,7 @@ export function BotanicalWreathInvitation({ data }: { data: InvitationViewModel 
       />
 
       {data.rsvp.enabled ? (
-        <section className="px-6 py-24" style={{ backgroundColor: C.accent }}>
+        <section className="px-6 py-24" style={{ backgroundColor: C.accent, color: "#FFFFFF" }}>
           <motion.div className="mx-auto max-w-md" {...fadeUp}>
             <div className="mb-10 text-center">
               <div className="relative mx-auto mb-5 h-14 w-14">

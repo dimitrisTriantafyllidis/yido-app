@@ -9,7 +9,7 @@ const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 /** RSVP state shared by every template: first answer, and changing it later. */
 export function useInvitationRsvp(data: InvitationViewModel) {
-  const { slug, isPreview } = data;
+  const { slug, isPreview, isDemo = false } = data;
   const inviteToken = data.rsvp.inviteToken;
   const [name, setName] = useState(data.rsvp.guestName ?? "");
   const [attending, setAttending] = useState<"yes" | "no" | "">("");
@@ -21,7 +21,7 @@ export function useInvitationRsvp(data: InvitationViewModel) {
   const [turnstileKey, setTurnstileKey] = useState(0);
 
   useEffect(() => {
-    if (isPreview || !slug) return;
+    if (isPreview || isDemo || !slug) return;
     const previous = readRsvp(slug, inviteToken);
     if (!previous) return;
     // Browser storage can only be read after mount (it does not exist on the server).
@@ -31,18 +31,23 @@ export function useInvitationRsvp(data: InvitationViewModel) {
     setAttending(previous.attending ? "yes" : "no");
     setSubmitted(true);
     /* eslint-enable react-hooks/set-state-in-effect */
-  }, [slug, inviteToken, isPreview]);
+  }, [slug, inviteToken, isPreview, isDemo]);
 
   const onTurnstileToken = useCallback((token: string | null) => setTurnstileToken(token), []);
 
   // Changing an answer uses its secret token, so the bot check is only for new answers.
-  const needsTurnstile = TURNSTILE_ENABLED && !isPreview && !updateToken;
+  const needsTurnstile = TURNSTILE_ENABLED && !isPreview && !isDemo && !updateToken;
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
     if (isPreview) return;
     if (!name.trim() || !attending) {
       setError("Γράψτε το όνομά σας και επιλέξτε αν θα έρθετε.");
+      return;
+    }
+    if (isDemo) {
+      setError("");
+      setSubmitted(true);
       return;
     }
     if (needsTurnstile && !turnstileToken) {
@@ -111,7 +116,8 @@ export function useInvitationRsvp(data: InvitationViewModel) {
     submitting,
     error,
     submit,
-    canChange: submitted && !!updateToken,
+    canChange: submitted && (isDemo || !!updateToken),
+    isDemo,
     change: () => {
       setError("");
       setSubmitted(false);

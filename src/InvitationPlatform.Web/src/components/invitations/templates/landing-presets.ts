@@ -33,7 +33,7 @@ export const LANDING_THEMES: Record<string, LandingTheme> = {
     muted: "#6A8AA0",
     border: "rgba(74,144,217,0.15)",
     dark: false,
-    fallbackPhoto: "https://images.unsplash.com/photo-1578926078693-4f7a5dfe39f0?w=1600&h=1000&fit=crop&auto=format",
+    fallbackPhoto: "https://images.unsplash.com/photo-1555252333-9f8e92e65df9?w=1600&h=1000&fit=crop&auto=format",
     categoryLabel: "Βάπτιση",
     defaultEyebrow: "Προσκλητήριο Βάπτισης",
   },

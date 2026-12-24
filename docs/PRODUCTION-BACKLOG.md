@@ -145,7 +145,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 - [x] **P0** Consent-based analytics. Store the first UTM source, medium and campaign on the tenant at sign-up. Done: first-touch UTM is kept in the browser only after analytics consent and saved on the tenant at sign-up
 - [x] **P0** Funnel events in the database: `signed_up`, `event_created`, `invitation_completed`, `purchased`, `published`, `first_rsvp`. Done: `FunnelEvents` table via `FunnelTracker`. "invitation_completed" = first section save once the event has a date and a venue
 - [ ] **P1** Four Greek landing pages: wedding invitation, baptism invitation, wedding RSVP, event QR. Each has a demo, prices and FAQ
-- [ ] **P1** Three demos (wedding, baptism, birthday) with a test RSVP that needs no sign-up
+- [x] **P1** Three demos (wedding, baptism, birthday) with a test RSVP that needs no sign-up
 - [ ] **P1** `sitemap.xml`, `robots.txt`, canonical URLs, structured data (FAQ, Offer)
 - [ ] **P1** `Partner` entity with its own code and discount, and `PartnerId` on the order. Commission report at 10–15% after the refund window
 - [ ] **P1** Lifecycle emails, sent by Hangfire with an `EmailLog` and an unsubscribe link: welcome, unfinished setup, purchase confirmation, export reminder, review request + referral code

@@ -98,7 +98,7 @@ export function InvitationExtraSections({
           }
           subtitle={asString(data.sections.wishes.config.subtitle)}
           initialWishes={data.wishes}
-          slug={data.isPreview ? undefined : data.slug}
+          slug={data.isPreview || data.isDemo ? undefined : data.slug}
           {...fonts}
         />
       ) : null}

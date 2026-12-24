@@ -7,7 +7,7 @@ import type { InvitationSectionState, InvitationViewModel } from "../types";
 import { useInvitationRsvp } from "../use-invitation-rsvp";
 import { InvitationExtraSections } from "../InvitationExtraSections";
 import { parseSchedule } from "../extra-section-config";
-import { formatEventDateShort, formatVenueLocation, primaryVenueTime } from "../format";
+import { formatEventDateShort, formatVenueLocation, primaryVenueTime, venueTypeLabel } from "../format";
 import { LANDING_FONTS, type LandingTheme } from "./landing-presets";
 import { RsvpChangeAnswer, RsvpFormFooter } from "@/components/invitations/rsvp-extras";
 
@@ -163,7 +163,8 @@ export function EventLandingInvitation({
                 style={{ backgroundColor: C.card, border: `1px solid ${C.border}` }}
               >
                 <div className="tabular-nums" style={{ ...LANDING_FONTS.display, fontSize: "clamp(1.4rem, 4vw, 2.4rem)" }}>
-                  {String(c.v).padStart(2, "0")}
+                  {/* The seconds move on between the server render and the browser. */}
+                  <span suppressHydrationWarning>{String(c.v).padStart(2, "0")}</span>
                 </div>
                 <div className="mt-1 text-[9px] uppercase tracking-[0.35em]" style={{ ...LANDING_FONTS.mono, color: C.muted }}>
                   {c.l === "days"
@@ -221,7 +222,7 @@ export function EventLandingInvitation({
                   Icon: Clock,
                   label: cfgStr(data.sections.details, "timeLabel", "Ώρα"),
                   value: time || "—",
-                  sub: venue?.venueType,
+                  sub: venue ? venueTypeLabel(venue.venueType, data.locale) : undefined,
                 },
                 {
                   Icon: MapPin,
@@ -291,7 +292,7 @@ export function EventLandingInvitation({
                   style={{ backgroundColor: C.card, border: `1px solid ${C.border}` }}
                 >
                   <p className="mb-2 text-[9px] uppercase tracking-[0.4em]" style={{ ...LANDING_FONTS.mono, color: C.muted }}>
-                    {v.venueType}
+                    {venueTypeLabel(v.venueType, data.locale)}
                   </p>
                   <p className="mb-1 text-xl" style={LANDING_FONTS.display}>{v.name}</p>
                   <p className="text-[13px]" style={{ color: C.muted }}>{formatVenueLocation(v.city, v.address)}</p>

@@ -309,7 +309,7 @@ export function VintageInvitation({ data }: { data: InvitationViewModel }) {
       />
 
       {data.rsvp.enabled ? (
-        <section className="px-6 py-24" style={{ backgroundColor: C.accent }}>
+        <section className="px-6 py-24" style={{ backgroundColor: C.accent, color: "#FFFFFF" }}>
           <motion.div className="mx-auto max-w-md" {...fadeUp}>
             <div className="mb-10 text-center">
               <div style={{ color: "rgba(255,255,255,0.4)", marginBottom: "1rem" }}>

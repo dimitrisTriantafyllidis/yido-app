@@ -442,7 +442,7 @@ export function DustyBlueInvitation({ data }: { data: InvitationViewModel }) {
       />
 
       {data.rsvp.enabled ? (
-        <section className="px-6 py-24" style={{ backgroundColor: C.accent }}>
+        <section className="px-6 py-24" style={{ backgroundColor: C.accent, color: "#FFFFFF" }}>
           <motion.div className="mx-auto max-w-md" {...fadeUp}>
             <div className="mb-10 text-center">
               <h2

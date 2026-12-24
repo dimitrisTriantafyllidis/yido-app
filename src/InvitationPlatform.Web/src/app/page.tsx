@@ -69,7 +69,7 @@ const FAQS = [
   },
   {
     q: "Μπορώ να δω ένα παράδειγμα;",
-    a: "Ναι — το Demo είναι μια πλήρης δημοσιευμένη πρόσκληση, όπως θα τη δουν οι καλεσμένοι σας.",
+    a: "Ναι. Στο Demo θα βρείτε προσκλήσεις για γάμο, βάπτιση και γενέθλια, όπως θα τις δουν οι καλεσμένοι σας. Μπορείτε να δοκιμάσετε και το RSVP, χωρίς εγγραφή.",
   },
 ] as const;
 
@@ -103,7 +103,7 @@ export default function Home() {
                 <Link href="/register" className={btnPrimary}>
                   Δημιουργήστε Εκδήλωση
                 </Link>
-                <Link href="/e/maria-giorgos-gamos" className={btnOutline}>
+                <Link href="/demo" className={btnOutline}>
                   Δείτε Demo
                 </Link>
               </div>
@@ -111,7 +111,7 @@ export default function Home() {
 
             <div className="flex w-full flex-1 items-center justify-center">
               <Link
-                href="/e/maria-giorgos-gamos"
+                href="/demo/gamos"
                 aria-label="Άνοιγμα demo πρόσκλησης"
                 className="relative block h-[470px] w-full max-w-[400px] sm:h-[520px] sm:max-w-[440px]"
               >
@@ -287,7 +287,7 @@ export default function Home() {
                 title="Εταιρεία"
                 links={[
                   { href: "#how", label: "Σχετικά" },
-                  { href: "/e/maria-giorgos-gamos", label: "Πρότυπα" },
+                  { href: "/demo", label: "Demo" },
                   { href: "#packages", label: "Τιμολόγηση" },
                 ]}
               />

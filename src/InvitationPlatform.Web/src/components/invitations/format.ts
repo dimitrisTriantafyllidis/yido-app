@@ -58,3 +58,16 @@ export function primaryVenueTime(
     venues[0];
   return formatTime(ceremony?.time ?? null);
 }
+
+const VENUE_TYPES_EL: Record<string, string> = {
+  Church: "Εκκλησία",
+  Ceremony: "Τελετή",
+  Reception: "Δεξίωση",
+  Party: "Πάρτι",
+  Custom: "Χώρος",
+};
+
+/** The API sends venue types as English names; Greek invitations show them in Greek. */
+export function venueTypeLabel(venueType: string, locale: string): string {
+  return locale.startsWith("en") ? venueType : (VENUE_TYPES_EL[venueType] ?? venueType);
+}

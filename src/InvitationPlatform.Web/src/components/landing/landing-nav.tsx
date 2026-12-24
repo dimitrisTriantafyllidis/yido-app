@@ -8,7 +8,7 @@ const NAV_LINKS = [
   { href: "#how", label: "Πώς λειτουργεί" },
   { href: "#features", label: "Λειτουργίες" },
   { href: "#packages", label: "Πακέτα" },
-  { href: "/e/maria-giorgos-gamos", label: "Demo" },
+  { href: "/demo", label: "Demo" },
   { href: "#faq", label: "FAQ" },
   { href: "#contact", label: "Επικοινωνία" },
 ] as const;

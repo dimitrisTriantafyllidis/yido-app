@@ -32,7 +32,7 @@ const C = {
 const FALLBACK_HERO =
   "https://images.unsplash.com/photo-1519741497674-611481863552?w=1600&h=900&fit=crop&auto=format";
 const FALLBACK_COUPLE =
-  "https://images.unsplash.com/photo-1511285560929-80b456fe9cab?w=900&h=1100&fit=crop&auto=format";
+  "https://images.unsplash.com/photo-1529636798458-92182e662485?w=900&h=1100&fit=crop&auto=format";
 
 const fadeUp = {
   initial: { opacity: 0, y: 24 },
@@ -244,7 +244,7 @@ export function RusticInvitation({ data }: { data: InvitationViewModel }) {
       />
 
       {data.rsvp.enabled ? (
-        <section className="px-6 py-24" style={{ backgroundColor: C.accent }}>
+        <section className="px-6 py-24" style={{ backgroundColor: C.accent, color: "#FFFFFF" }}>
           <motion.div className="mx-auto max-w-md" {...fadeUp}>
             <div className="mb-10 text-center">
               <p

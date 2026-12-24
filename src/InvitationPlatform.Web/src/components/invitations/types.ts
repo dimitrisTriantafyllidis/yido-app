@@ -102,6 +102,8 @@ export interface InvitationViewModel {
   slug: string;
   styleId: InvitationStyleId;
   isPreview?: boolean;
+  /** Public demo: the guest can try every form, but nothing is sent or saved. */
+  isDemo?: boolean;
   /** Short hero line above the title (from hero.subtitle). */
   eyebrow: string | null;
   dressCode: string | null;

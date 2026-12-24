@@ -9,7 +9,13 @@ export function RsvpFormFooter({ rsvp }: { rsvp: InvitationRsvp }) {
   return (
     <>
       {rsvp.needsTurnstile ? <FormTurnstile key={rsvp.turnstileKey} onToken={rsvp.onTurnstileToken} /> : null}
-      <RsvpPrivacyNotice className="mb-3 text-center" />
+      {rsvp.isDemo ? (
+        <p className="mb-3 text-center text-xs leading-relaxed opacity-90">
+          Αυτό είναι demo. Η απάντησή σας δεν αποστέλλεται και δεν αποθηκεύεται.
+        </p>
+      ) : (
+        <RsvpPrivacyNotice className="mb-3 text-center" />
+      )}
     </>
   );
 }
