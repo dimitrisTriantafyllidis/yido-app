@@ -20,13 +20,9 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 EXPOSE 8080
 
-RUN addgroup --system --gid 1001 appgroup && \
-    adduser --system --uid 1001 --ingroup appgroup appuser
-
-COPY --from=build /app/publish .
-
-RUN chown -R appuser:appgroup /app
-USER appuser
+# The .NET image has a non-root user ready (its id is in APP_UID); it has no adduser command.
+COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
+USER $APP_UID
 
 ENV ASPNETCORE_URLS=http://+:8080
 
