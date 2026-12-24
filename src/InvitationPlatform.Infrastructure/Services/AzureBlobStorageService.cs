@@ -1,8 +1,7 @@
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
 using Azure.Storage.Sas;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using InvitationPlatform.Infrastructure.Media;
 
 namespace InvitationPlatform.Infrastructure.Services;
 
@@ -53,19 +52,10 @@ public class AzureBlobStorageService : IFileStorageService
         await sourceBlobClient.DownloadToAsync(downloadStream);
         downloadStream.Position = 0;
 
-        using var image = await Image.LoadAsync(downloadStream);
-        if (image.Width > maxWidth)
-        {
-            image.Mutate(x => x.Resize(maxWidth, 0));
-        }
-
-        var thumbPath = Path.ChangeExtension(storedFileName, null);
         var thumbBlobPath = $"{Path.GetDirectoryName(storedFileName)}/thumb_{Path.GetFileNameWithoutExtension(storedFileName)}.webp"
             .Replace('\\', '/');
 
-        using var thumbStream = new MemoryStream();
-        await image.SaveAsWebpAsync(thumbStream);
-        thumbStream.Position = 0;
+        using var thumbStream = await MediaSanitizer.CreateThumbnailAsync(downloadStream, maxWidth);
 
         var thumbBlobClient = _containerClient.GetBlobClient(thumbBlobPath);
         var options = new BlobUploadOptions

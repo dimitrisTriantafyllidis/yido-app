@@ -1,9 +1,4 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
+using SkiaSharp;
 
 namespace InvitationPlatform.Infrastructure.Media;
 
@@ -72,72 +67,96 @@ public static class MediaSanitizer
 
     /// <summary>
     /// Decode, auto-rotate, scale down to <see cref="MaxStoredDimension"/>, strip all metadata and
-    /// re-encode in the same format (PNG and WebP keep transparency).
+    /// re-encode in the same format (PNG and WebP keep transparency; animations keep the first frame).
     /// </summary>
     public static async Task<SanitizedImage> SanitizeImageAsync(Stream input, CancellationToken ct = default)
     {
-        var buffered = await BufferAsync(input, ct);
+        using var buffered = await BufferAsync(input, ct);
         var type = Sniff(buffered.GetBuffer().AsSpan(0, (int)Math.Min(16, buffered.Length)));
         if (!IsImage(type))
             throw new MediaRejectedException("The file is not a JPEG, PNG or WebP image.");
 
-        ImageInfo info;
-        try { info = await Image.IdentifyAsync(buffered, ct); }
-        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or ImageFormatException)
+        using var bitmap = Decode(buffered, MaxStoredDimension, MaxStoredDimension);
+        (string ext, string contentType, SKEncodedImageFormat format) = type switch
         {
-            throw new MediaRejectedException("The image is damaged or not a real image.");
-        }
-        if ((long)info.Width * info.Height > MaxDecodePixels)
+            SniffedType.Png => (".png", "image/png", SKEncodedImageFormat.Png),
+            SniffedType.Webp => (".webp", "image/webp", SKEncodedImageFormat.Webp),
+            _ => (".jpg", "image/jpeg", SKEncodedImageFormat.Jpeg)
+        };
+        return new SanitizedImage(Encode(bitmap, format), ext, contentType, bitmap.Width, bitmap.Height);
+    }
+
+    /// <summary>A WebP copy no wider than <paramref name="maxWidth"/>, for galleries.</summary>
+    public static async Task<MemoryStream> CreateThumbnailAsync(Stream input, int maxWidth, CancellationToken ct = default)
+    {
+        using var buffered = await BufferAsync(input, ct);
+        using var bitmap = Decode(buffered, maxWidth, int.MaxValue);
+        return Encode(bitmap, SKEncodedImageFormat.Webp);
+    }
+
+    /// <summary>Pixels only: the metadata of the file is read for its rotation and then left behind.</summary>
+    private static SKBitmap Decode(MemoryStream file, int maxWidth, int maxHeight)
+    {
+        using var data = SKData.CreateCopy(file.GetBuffer().AsSpan(0, (int)file.Length));
+        using var codec = SKCodec.Create(data)
+            ?? throw new MediaRejectedException("The image is damaged or not a real image.");
+        if ((long)codec.Info.Width * codec.Info.Height > MaxDecodePixels)
             throw new MediaRejectedException("The image has too many pixels (max 50 megapixels).");
-        buffered.Position = 0;
 
-        Image image;
-        try { image = await Image.LoadAsync(new DecoderOptions(), buffered, ct); }
-        catch (Exception ex) when (ex is UnknownImageFormatException or InvalidImageContentException or ImageFormatException)
+        // Colours are converted to sRGB, because the original colour profile is not kept.
+        using var srgb = SKColorSpace.CreateSrgb();
+        var alpha = codec.Info.AlphaType == SKAlphaType.Opaque ? SKAlphaType.Opaque : SKAlphaType.Premul;
+        var decoded = new SKBitmap(new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, alpha, srgb));
+        if (codec.GetPixels(decoded.Info, decoded.GetPixels()) != SKCodecResult.Success)
         {
+            decoded.Dispose();
             throw new MediaRejectedException("The image is damaged or not a real image.");
         }
 
-        using (image)
+        // Apply the camera's rotation, or portrait photos turn sideways once EXIF is gone.
+        var origin = codec.EncodedOrigin;
+        var turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+            or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+        var (uprightWidth, uprightHeight) = turned ? (decoded.Height, decoded.Width) : (decoded.Width, decoded.Height);
+        var scale = Math.Min(1.0, Math.Min((double)maxWidth / uprightWidth, (double)maxHeight / uprightHeight));
+        if (scale >= 1.0 && origin is SKEncodedOrigin.TopLeft) return decoded;
+
+        using (decoded)
         {
-            // Apply the camera's rotation before dropping EXIF, or portrait photos turn sideways.
-            image.Mutate(x => x.AutoOrient());
-            if (image.Width > MaxStoredDimension || image.Height > MaxStoredDimension)
-            {
-                image.Mutate(x => x.Resize(new ResizeOptions
-                {
-                    Mode = ResizeMode.Max,
-                    Size = new Size(MaxStoredDimension, MaxStoredDimension)
-                }));
-            }
-
-            image.Metadata.ExifProfile = null;
-            image.Metadata.XmpProfile = null;
-            image.Metadata.IptcProfile = null;
-            image.Metadata.IccProfile = null;
-
-            var output = new MemoryStream();
-            (string ext, string contentType) = type switch
-            {
-                SniffedType.Png => (".png", "image/png"),
-                SniffedType.Webp => (".webp", "image/webp"),
-                _ => (".jpg", "image/jpeg")
-            };
-            switch (type)
-            {
-                case SniffedType.Png:
-                    await image.SaveAsPngAsync(output, new PngEncoder(), ct);
-                    break;
-                case SniffedType.Webp:
-                    await image.SaveAsWebpAsync(output, new WebpEncoder { Quality = 85 }, ct);
-                    break;
-                default:
-                    await image.SaveAsJpegAsync(output, new JpegEncoder { Quality = 85 }, ct);
-                    break;
-            }
-            output.Position = 0;
-            return new SanitizedImage(output, ext, contentType, image.Width, image.Height);
+            var width = Math.Max(1, (int)Math.Round(uprightWidth * scale));
+            var height = Math.Max(1, (int)Math.Round(uprightHeight * scale));
+            var result = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, alpha, srgb));
+            using var canvas = new SKCanvas(result);
+            using var image = SKImage.FromBitmap(decoded);
+            canvas.Clear(SKColors.Transparent);
+            canvas.Scale((float)width / uprightWidth, (float)height / uprightHeight);
+            canvas.Concat(UprightMatrix(origin, decoded.Width, decoded.Height));
+            canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+            return result;
         }
+    }
+
+    /// <summary>Maps stored pixels to how the photo should be seen, for each EXIF orientation.</summary>
+    private static SKMatrix UprightMatrix(SKEncodedOrigin origin, float w, float h) => origin switch
+    {
+        SKEncodedOrigin.TopRight => new SKMatrix(-1, 0, w, 0, 1, 0, 0, 0, 1),
+        SKEncodedOrigin.BottomRight => new SKMatrix(-1, 0, w, 0, -1, h, 0, 0, 1),
+        SKEncodedOrigin.BottomLeft => new SKMatrix(1, 0, 0, 0, -1, h, 0, 0, 1),
+        SKEncodedOrigin.LeftTop => new SKMatrix(0, 1, 0, 1, 0, 0, 0, 0, 1),
+        SKEncodedOrigin.RightTop => new SKMatrix(0, -1, h, 1, 0, 0, 0, 0, 1),
+        SKEncodedOrigin.RightBottom => new SKMatrix(0, -1, h, -1, 0, w, 0, 0, 1),
+        SKEncodedOrigin.LeftBottom => new SKMatrix(0, 1, 0, -1, 0, w, 0, 0, 1),
+        _ => SKMatrix.Identity
+    };
+
+    private static MemoryStream Encode(SKBitmap bitmap, SKEncodedImageFormat format)
+    {
+        using var data = bitmap.Encode(format, 85)
+            ?? throw new InvalidOperationException($"Could not encode the image as {format}.");
+        var output = new MemoryStream();
+        data.SaveTo(output);
+        output.Position = 0;
+        return output;
     }
 
     private static async Task<MemoryStream> BufferAsync(Stream input, CancellationToken ct)

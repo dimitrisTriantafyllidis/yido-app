@@ -1362,7 +1362,7 @@ Sensitive values (connection strings, API keys, Stripe secrets) are **never** st
 
 | File Type | Max Size | Allowed MIME Types | Validation |
 |-----------|----------|-------------------|------------|
-| Image | 10 MB | image/jpeg, image/png, image/webp | MIME + magic bytes, re-encode via ImageSharp |
+| Image | 10 MB | image/jpeg, image/png, image/webp | MIME + magic bytes, re-encode via SkiaSharp |
 | PDF | 20 MB | application/pdf | MIME + magic bytes, page count check |
 | Audio | 15 MB | audio/mpeg, audio/ogg, audio/wav | MIME + magic bytes |
 | Video | Not uploaded directly | — | External provider embed URL only |
@@ -1371,7 +1371,7 @@ Sensitive values (connection strings, API keys, Stripe secrets) are **never** st
 
 - **Random filenames**: Server-generated GUID-based names, original name stored in DB only
 - **Tenant isolation**: `tenants/{tenantId}/events/{eventId}/{mediaType}/{filename}`
-- **Image re-encoding**: All uploaded images re-encoded via SixLabors.ImageSharp to strip EXIF/metadata and prevent image-based exploits
+- **Image re-encoding**: All uploaded images re-encoded via SkiaSharp to strip EXIF/metadata and prevent image-based exploits
 - **Thumbnail generation**: Background job creates thumbnails (400px wide) for gallery images
 - **Signed URLs**: Private blob containers with time-limited SAS tokens (1 hour expiry)
 - **MIME validation**: Both Content-Type header AND file magic bytes must match

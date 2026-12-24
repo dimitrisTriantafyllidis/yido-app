@@ -16,7 +16,8 @@
     </PackageReference>
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="SendGrid" Version="9.29.3" />
-    <PackageReference Include="SixLabors.ImageSharp" Version="3.2.1" /> <!-- Do not go back to 3.1.x: known high-severity vulnerabilities. Release builds need a Six Labors licence key. -->
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" /> <!-- The containers run Linux. -->
     <PackageReference Include="Stripe.net" Version="47.4.0" />
   </ItemGroup>
 

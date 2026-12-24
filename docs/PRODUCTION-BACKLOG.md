@@ -64,7 +64,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
   - Re-run migrations against a copy of staging, then the full test suite
 - [x] **P0 · 0.5d** Commit the uncommitted template work: 12 modified files plus the new Baptism, Birthday, Video and EventLanding templates, `registry.ts` and `template-gallery.tsx`. Done 29/11/2026 (commit 539afed)
 - [x] **P0 · 0.5d** Decide what happens to the Figma export folder `Classic Greek Wedding Invitation (3)`. Move it out of the repo or add it to `.gitignore`: it carries its own `package.json` and Unsplash photos. Done 20/12/2026: added to `.gitignore`
-- [ ] **P0 · 0.5d** Six Labors licence key for ImageSharp (found 20/12/2026). Version 3.2+ refuses **Release** builds without a key, so CI and the Docker images fail until there is one. Community licences are free under US$1M revenue but need an application at licensing.sixlabors.com. 3.1.x needs no key but has known high-severity vulnerabilities. Alternative: SkiaSharp (MIT)
+- [x] **P0 · 0.5d** Replace ImageSharp, whose 3.2+ versions refuse Release builds without a licence key, with SkiaSharp (MIT). Done 24/12/2026
 - [x] **P0 · 0.5d** Pin wildcard package versions (`9.*`, `3.*`, `7.*`) to exact versions, so builds can be reproduced and license changes don't slip in (see §7)
 - [x] **P1 · 0.5d** Remove the duplicate expiry job in `InvitationPlatform.Worker`. Hangfire in the API already runs it daily. Drop the Worker container and Dockerfiles if nothing else uses them
 
@@ -117,7 +117,7 @@ The total is higher than the guide's 50–65 days because it adds the .NET 10 up
 - [x] **P0** Feature flags: hide guest photo uploads (the 29€ add-on). Video by YouTube/Vimeo link only. Background audio only from a library YIDO owns. Done 29/11/2026 as server-side flags (`Media:*`, all off). The wedding editor takes a YouTube ID; there is no Vimeo field or audio library picker yet
 - [x] **P0** Storage quota per event in MB, on top of photo counts. Done: `max_storage_mb` 25 / 50 / 200 / 500
 - [x] **P0** Check each file's real type from its first bytes, not only the declared type
-- [x] **P0** Re-encode every original (not only thumbnails) and strip metadata, including GPS location (ImageSharp). Done for owner media, people photos and guest uploads; originals are capped at 2560 px
+- [x] **P0** Re-encode every original (not only thumbnails) and strip metadata, including GPS location (SkiaSharp). Done for owner media, people photos and guest uploads; originals are capped at 2560 px
 - [ ] **P1** Delete media at the Deleted stage, with a ZIP download during Closed
 - [ ] **P1** Serve images through Cloudflare cache
 
@@ -230,7 +230,7 @@ revenue is under a limit, and a few common .NET libraries went commercial in 202
 
 | Package | Version | License | Paid? | Action |
 | --- | --- | --- | --- | --- |
-| **SixLabors.ImageSharp** | 3.2.1 | Six Labors Split License | **Free under US$1M annual gross revenue**, commercial license above that. Release builds need a licence key (§1) | Version pinned. Check revenue every year. Alternative: SkiaSharp (MIT) |
+| **SkiaSharp** | 4.159.0 | MIT | Free, no key. Replaced ImageSharp on 24/12/2026 | None |
 | **Hangfire.Core / .SqlServer / .AspNetCore** | 1.8.24 | LGPL v3 | No. Free for commercial use; Pro add-ons are paid and not used | Keep the license notice |
 | ClosedXML | 0.104.2 | MIT | No | — |
 | QRCoder | 1.6.0 | MIT | No | — |
@@ -323,7 +323,6 @@ Added 29/11/2026 after analysis. Not counted in the 56–72 day total. Schedule 
 ### Sources
 
 - .NET support policy and the end of .NET 8/9 support: https://dotnet.microsoft.com/platform/support/policy/dotnet-core · https://devblogs.microsoft.com/dotnet/dotnet-8-9-end-of-support/
-- ImageSharp Six Labors Split License: https://github.com/SixLabors/ImageSharp/blob/main/LICENSE
 - Hangfire licensing: https://www.hangfire.io/pricing/
 - FluentAssertions v8 license: https://www.infoq.com/news/2025/01/fluent-assertions-v8-license
 - AutoMapper / MediatR commercial editions: https://www.jimmybogard.com/automapper-and-mediatr-commercial-editions-launch-today/

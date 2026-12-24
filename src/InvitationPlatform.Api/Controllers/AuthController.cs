@@ -93,8 +93,7 @@ public class AuthController(
             FirstName = request.FirstName,
             LastName = request.LastName,
             Locale = request.Locale,
-            // Only Development can skip verification, and only there can it be turned back on for testing.
-            EmailConfirmed = env.IsDevelopment() && configuration.GetValue("Security:AutoConfirmEmail", true),
+            EmailConfirmed = AutoConfirmEmail,
             TermsVersion = TermsVersion,
             TermsAcceptedAt = DateTime.UtcNow
         };
@@ -166,6 +165,13 @@ public class AuthController(
         // Same answer whether or not the account exists, so emails cannot be probed.
         return Ok(new { message = "If the account exists and is not verified, a new link has been sent." });
     }
+
+    /// <summary>
+    /// Skips the confirmation email. On by default in Development, set in appsettings.Staging.json
+    /// because staging sends no email, and never possible in Production.
+    /// </summary>
+    private bool AutoConfirmEmail =>
+        !env.IsProduction() && configuration.GetValue("Security:AutoConfirmEmail", env.IsDevelopment());
 
     private async Task SendEmailVerificationAsync(ApplicationUser user)
     {
@@ -249,7 +255,14 @@ public class AuthController(
                 return Unauthorized(new ProblemDetails { Title = "Invalid email or password." });
             }
 
-            return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+            if (AutoConfirmEmail)
+            {
+                // An account from before confirmation was skipped here: confirm it and carry on.
+                user.EmailConfirmed = true;
+                await userManager.UpdateAsync(user);
+                result = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
+            }
+            else return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
             {
                 Title = "Please verify your email before signing in.",
                 Status = StatusCodes.Status403Forbidden,

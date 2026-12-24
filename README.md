@@ -17,4 +17,6 @@ npm run dev
 - App: http://localhost:3000
 - API / Swagger: http://localhost:5000/swagger
 
+New here? Follow the step-by-step guide in `docs/LOCAL-SETUP.md`.
+
 See `CLAUDE.md` and `docs/DEPLOYMENT.md` for seed users, migrations, and Azure.

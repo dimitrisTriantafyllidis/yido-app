@@ -48,6 +48,24 @@ public class AuthSecurityTests(ApiWebApplicationFactory factory) : IClassFixture
     }
 
     [Fact]
+    public async Task Staging_ConfirmsAccountsWithoutAnEmail()
+    {
+        var user = await CreateUserAsync(emailConfirmed: false);
+        using var staging = factory.WithWebHostBuilder(b => b.UseSetting("Security:AutoConfirmEmail", "true"));
+        using var scope = staging.Services.CreateScope();
+        await DatabaseSeeder.EnsureRolesAsync(staging.Services);
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        if (await users.FindByEmailAsync(user.Email!) is null)
+            await users.CreateAsync(new ApplicationUser
+            {
+                UserName = user.Email, Email = user.Email, FirstName = "Test", LastName = "User", EmailConfirmed = false
+            }, Password);
+
+        var response = await LoginAsync(staging.CreateClient(), user.Email!);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task WrongPassword_ForUnverifiedEmail_StillLooksLikeWrongPassword()
     {
         var user = await CreateUserAsync(emailConfirmed: false);

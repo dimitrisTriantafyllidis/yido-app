@@ -1,5 +1,4 @@
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
+using InvitationPlatform.Infrastructure.Media;
 
 namespace InvitationPlatform.Infrastructure.Services;
 
@@ -50,14 +49,10 @@ public class LocalFileStorageService : IFileStorageService
 
         var thumbFullPath = Path.Combine(_basePath, thumbRelative.Replace('/', Path.DirectorySeparatorChar));
 
-        using var image = await Image.LoadAsync(sourcePath);
-        if (image.Width > maxWidth)
-        {
-            image.Mutate(x => x.Resize(maxWidth, 0));
-        }
-
-        // Re-encode as WebP for thumbnails
-        await image.SaveAsWebpAsync(thumbFullPath.Replace(Path.GetExtension(thumbFullPath), ".webp"));
+        using var source = File.OpenRead(sourcePath);
+        using var thumb = await MediaSanitizer.CreateThumbnailAsync(source, maxWidth);
+        await using var target = File.Create(thumbFullPath.Replace(Path.GetExtension(thumbFullPath), ".webp"));
+        await thumb.CopyToAsync(target);
         return thumbRelative.Replace(Path.GetExtension(thumbRelative), ".webp");
     }
 
